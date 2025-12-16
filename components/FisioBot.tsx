@@ -7,12 +7,13 @@ interface Props {
 type EyeExpression = 'normal' | 'happy' | 'wink' | 'surprised';
 
 const FUN_PHRASES = [
-  "Bip bip! Pulmões expandindo... 🫁",
+  "Oi! Eu sou o Pulmi, seu assistente! 🤖",
+  "Bip bip! Pulmi na área! 💙",
   "Já checou a pressão do cuff hoje?",
+  "Pode me chamar de Pulmi!",
   "Ventilação mecânica é minha paixão!",
   "Não esqueça de lavar as mãos! 🧼",
-  "Hora de aspirar ou só observar?",
-  "Fisioterapia: movimento é vida! ⚡",
+  "Pulmi recomenda: Movimento é vida! ⚡",
   "Cuidado com a extubação acidental!",
   "Você está fazendo um ótimo trabalho! 💙",
   "Modo CPAP ativado... Bzzzz...",
@@ -20,7 +21,7 @@ const FUN_PHRASES = [
   "O paciente do leito 5 está evoluindo bem?",
   "Hidrate-se, guerreiro(a)! 💧",
   "Protocolo de desmame em andamento...",
-  "Alguém disse 'Parada'? Ah, era só o alarme...",
+  "Sou o Pulmi, e estou de olho nos parâmetros!",
   "Opa! Tudo sob controle na UTI?"
 ];
 
@@ -117,7 +118,7 @@ const FisioBot: React.FC<Props> = ({ greeting }) => {
     <div 
       className="relative group cursor-pointer mt-4 select-none" 
       onClick={triggerInteraction}
-      title="Clique em mim para conversar!"
+      title="Clique no Pulmi!"
     >
       {/* Speech Bubble */}
       <div className={`
