@@ -157,6 +157,25 @@ export const EVOLUTION_LINKS: ResourceItem[] = [
   },
 ];
 
+export const ATTENDANCE_LINKS: ResourceItem[] = [
+  {
+    title: "Controle Lado A",
+    icon: "fas fa-clipboard-list",
+    url: "https://docs.google.com/spreadsheets/d/1hQtYudLSruP-AOJdsU9bY5ohUagogm9i/edit?gid=1791788095#gid=1791788095",
+    category: "controle",
+    description: "Atendimentos Lado A",
+    theme: "blue"
+  },
+  {
+    title: "Controle Lado B",
+    icon: "fas fa-clipboard-list",
+    url: "https://docs.google.com/spreadsheets/d/15wvx-LH-YVAY9tD2sn6nso-GNiN4eHbP/edit?gid=171597497#gid=171597497",
+    category: "controle",
+    description: "Atendimentos Lado B",
+    theme: "pink"
+  }
+];
+
 export const STATION_LINKS = [
   { name: "Posto A", url: "https://drive.google.com/drive/folders/1IHIQnfmUqNPOuRk2iATKZfNGIo7yQFxL" },
   { name: "Posto B", url: "https://drive.google.com/drive/folders/1Bj6GJTpr-buvYPqXAAw0jPQDAW2mLcqX" },

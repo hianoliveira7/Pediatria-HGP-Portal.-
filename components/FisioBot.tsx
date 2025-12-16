@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 
 interface Props {
   greeting?: string;
@@ -37,14 +37,17 @@ const FisioBot: React.FC<Props> = ({ greeting }) => {
     }
   }, [greeting, isAnimating]);
 
-  const triggerInteraction = () => {
+  const triggerInteraction = useCallback(() => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
 
     // 1. Escolher frase aleatória (diferente da atual)
     let newPhrase = message;
-    while (newPhrase === message) {
+    // Tenta encontrar uma frase nova (limite de tentativas para evitar loop infinito teórico)
+    let attempts = 0;
+    while ((newPhrase === message || newPhrase === greeting) && attempts < 10) {
       const randomIndex = Math.floor(Math.random() * FUN_PHRASES.length);
       newPhrase = FUN_PHRASES[randomIndex];
+      attempts++;
     }
     
     // 2. Escolher expressão aleatória
@@ -55,13 +58,22 @@ const FisioBot: React.FC<Props> = ({ greeting }) => {
     setEyeState(randomExpression);
     setIsAnimating(true);
 
-    // 3. Resetar para o estado normal após 4 segundos
+    // 3. Resetar para o estado normal após 5 segundos (aumentado levemente para leitura)
     timeoutRef.current = setTimeout(() => {
       setEyeState('normal');
       setIsAnimating(false);
       if (greeting) setMessage(greeting); // Volta para a saudação padrão
-    }, 4000);
-  };
+    }, 5000);
+  }, [greeting, message]);
+
+  // Efeito para acionar o mascote automaticamente a cada 12 segundos
+  useEffect(() => {
+    const interval = setInterval(() => {
+      triggerInteraction();
+    }, 12000); // Ciclo de 12 segundos
+
+    return () => clearInterval(interval);
+  }, [triggerInteraction]);
 
   // Renderização condicional dos olhos baseada no estado
   const renderEyes = () => {

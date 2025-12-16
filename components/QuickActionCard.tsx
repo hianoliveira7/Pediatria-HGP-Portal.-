@@ -12,44 +12,39 @@ const QuickActionCard: React.FC<Props> = ({ item }) => {
     switch (t) {
       case 'pink':
         return {
-          bg: 'bg-fun-pink/40 hover:bg-fun-pink/60 dark:bg-pink-900/30 dark:hover:bg-pink-900/50',
-          border: 'border-pink-300 dark:border-pink-700',
-          iconBg: 'bg-white text-pink-500 dark:bg-pink-800 dark:text-pink-200',
-          text: 'text-pink-900 dark:text-pink-100',
-          subtext: 'text-pink-700/70 dark:text-pink-200/60'
+          iconBg: 'bg-pink-100 text-pink-500 dark:bg-pink-900/30 dark:text-pink-300',
+          hoverBg: 'group-hover:bg-pink-50/80 dark:group-hover:bg-pink-900/10',
+          border: 'group-hover:border-pink-200 dark:group-hover:border-pink-800',
+          shadow: 'hover:shadow-pink-100 dark:hover:shadow-none'
         };
       case 'yellow':
         return {
-          bg: 'bg-fun-yellow/50 hover:bg-fun-yellow/70 dark:bg-yellow-900/30 dark:hover:bg-yellow-900/50',
-          border: 'border-yellow-300 dark:border-yellow-700',
-          iconBg: 'bg-white text-yellow-500 dark:bg-yellow-800 dark:text-yellow-200',
-          text: 'text-yellow-900 dark:text-yellow-100',
-          subtext: 'text-yellow-800/70 dark:text-yellow-200/60'
+          iconBg: 'bg-yellow-100 text-yellow-600 dark:bg-yellow-900/30 dark:text-yellow-300',
+          hoverBg: 'group-hover:bg-yellow-50/80 dark:group-hover:bg-yellow-900/10',
+          border: 'group-hover:border-yellow-200 dark:group-hover:border-yellow-800',
+          shadow: 'hover:shadow-yellow-100 dark:hover:shadow-none'
         };
       case 'green':
         return {
-          bg: 'bg-fun-green/50 hover:bg-fun-green/70 dark:bg-emerald-900/30 dark:hover:bg-emerald-900/50',
-          border: 'border-emerald-300 dark:border-emerald-700',
-          iconBg: 'bg-white text-emerald-500 dark:bg-emerald-800 dark:text-emerald-200',
-          text: 'text-emerald-900 dark:text-emerald-100',
-          subtext: 'text-emerald-800/70 dark:text-emerald-200/60'
+          iconBg: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-300',
+          hoverBg: 'group-hover:bg-emerald-50/80 dark:group-hover:bg-emerald-900/10',
+          border: 'group-hover:border-emerald-200 dark:group-hover:border-emerald-800',
+          shadow: 'hover:shadow-emerald-100 dark:hover:shadow-none'
         };
       case 'purple':
         return {
-          bg: 'bg-fun-purple/50 hover:bg-fun-purple/70 dark:bg-purple-900/30 dark:hover:bg-purple-900/50',
-          border: 'border-purple-300 dark:border-purple-700',
-          iconBg: 'bg-white text-purple-500 dark:bg-purple-800 dark:text-purple-200',
-          text: 'text-purple-900 dark:text-purple-100',
-          subtext: 'text-purple-800/70 dark:text-purple-200/60'
+          iconBg: 'bg-purple-100 text-purple-500 dark:bg-purple-900/30 dark:text-purple-300',
+          hoverBg: 'group-hover:bg-purple-50/80 dark:group-hover:bg-purple-900/10',
+          border: 'group-hover:border-purple-200 dark:group-hover:border-purple-800',
+          shadow: 'hover:shadow-purple-100 dark:hover:shadow-none'
         };
       case 'blue':
       default:
         return {
-          bg: 'bg-fun-blue/40 hover:bg-fun-blue/60 dark:bg-blue-900/30 dark:hover:bg-blue-900/50',
-          border: 'border-blue-300 dark:border-blue-700',
-          iconBg: 'bg-white text-blue-500 dark:bg-blue-800 dark:text-blue-200',
-          text: 'text-blue-900 dark:text-blue-100',
-          subtext: 'text-blue-800/70 dark:text-blue-200/60'
+          iconBg: 'bg-blue-100 text-blue-500 dark:bg-blue-900/30 dark:text-blue-300',
+          hoverBg: 'group-hover:bg-blue-50/80 dark:group-hover:bg-blue-900/10',
+          border: 'group-hover:border-blue-200 dark:group-hover:border-blue-800',
+          shadow: 'hover:shadow-blue-100 dark:hover:shadow-none'
         };
     }
   };
@@ -62,50 +57,47 @@ const QuickActionCard: React.FC<Props> = ({ item }) => {
       target="_blank"
       rel="noopener noreferrer"
       className={`
-        group relative flex items-center 
-        p-6 md:p-7
-        ${styles.bg} ${styles.border}
-        border-2 
-        backdrop-blur-sm
-        rounded-[2rem] 
-        shadow-[0_4px_0_0_rgba(0,0,0,0.05)] hover:shadow-[0_8px_0_0_rgba(0,0,0,0.05)]
-        dark:shadow-none
-        transition-all duration-300 transform 
-        hover:-translate-y-2 hover:rotate-1
-        cursor-pointer
-        h-full
+        group relative flex flex-col h-full
+        bg-white dark:bg-slate-800
+        rounded-[2rem] /* Super rounded corners */
+        border border-slate-100 dark:border-slate-700
+        ${styles.border}
+        shadow-sm hover:shadow-xl ${styles.shadow}
+        transition-all duration-300 ease-out
+        hover:-translate-y-1
+        overflow-hidden
       `}
     >
-      <div className={`
-        flex-shrink-0 w-16 h-16 
-        flex items-center justify-center 
-        rounded-full 
-        ${styles.iconBg}
-        text-3xl 
-        shadow-sm
-        group-hover:scale-110 group-hover:rotate-6 
-        transition-transform duration-300
-      `}>
-        <i className={`${item.icon} group-hover:animate-pulse`}></i>
-      </div>
-      
-      <div className="ml-5 flex-1">
-        <h3 className={`font-display font-bold text-xl leading-tight ${styles.text} transition-transform duration-300 origin-left group-hover:scale-105`}>
+      {/* Background Soft Glow on Hover */}
+      <div className={`absolute inset-0 opacity-0 transition-opacity duration-500 ${styles.hoverBg}`}></div>
+
+      <div className="relative p-6 flex-1 flex flex-col items-start z-10">
+        <div className="flex justify-between w-full mb-4">
+            <div className={`
+                w-14 h-14 
+                flex items-center justify-center 
+                rounded-2xl
+                ${styles.iconBg}
+                text-2xl
+                shadow-sm
+                transition-transform duration-300
+                group-hover:scale-110 group-hover:rotate-3
+            `}>
+                <i className={`${item.icon}`}></i>
+            </div>
+            
+            <div className="w-8 h-8 rounded-full bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-300 group-hover:text-slate-500 transition-colors">
+                 <i className="fas fa-arrow-right text-xs -rotate-45 group-hover:rotate-0 transition-transform duration-300"></i>
+            </div>
+        </div>
+        
+        <h3 className="font-display font-bold text-lg text-slate-700 dark:text-slate-100 mb-2 leading-tight">
           {item.title}
         </h3>
-        <p className={`text-sm font-sans mt-1.5 font-medium ${styles.subtext}`}>
+        
+        <p className="text-sm font-sans font-medium text-slate-400 dark:text-slate-500 leading-snug">
           {item.description}
         </p>
-      </div>
-
-      <div className={`
-        opacity-0 group-hover:opacity-100 
-        transition-all duration-300 
-        ${styles.text} 
-        transform translate-x-2 group-hover:translate-x-0
-        text-lg
-      `}>
-        <i className="fas fa-arrow-right"></i>
       </div>
     </a>
   );
