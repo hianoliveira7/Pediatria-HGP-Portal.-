@@ -109,7 +109,7 @@ const FisioBot: React.FC<Props> = ({ greeting }) => {
     >
       {/* Speech Bubble */}
       <div className={`
-        absolute -top-24 left-1/2 transform -translate-x-1/2 
+        absolute -top-28 left-1/2 transform -translate-x-1/2 
         bg-white dark:bg-slate-800 
         px-5 py-3 rounded-2xl shadow-xl 
         border-2 border-indigo-100 dark:border-slate-600 

@@ -155,7 +155,7 @@ const App: React.FC = () => {
 
       {/* --- Notification Toast --- */}
       {showToast && (
-          <div className="fixed top-24 right-5 z-50 bg-white dark:bg-slate-800 border-l-4 border-fun-pink text-slate-800 dark:text-white px-5 py-4 rounded-r-xl shadow-xl flex items-center gap-4 animate-slideIn max-w-sm">
+          <div className="fixed top-24 right-5 z-[60] bg-white dark:bg-slate-800 border-l-4 border-fun-pink text-slate-800 dark:text-white px-5 py-4 rounded-r-xl shadow-xl flex items-center gap-4 animate-slideIn max-w-sm">
               <div className="w-10 h-10 rounded-full bg-fun-pink/50 flex items-center justify-center shrink-0 text-pink-700 dark:text-pink-200">
                   <i className="fas fa-bell"></i>
               </div>
@@ -168,7 +168,7 @@ const App: React.FC = () => {
       )}
 
       {/* --- Main Header --- */}
-      <header className="relative pt-24 pb-10 px-4 text-center animate-fadeInUp">
+      <header className="relative pt-48 pb-10 px-4 text-center animate-fadeInUp">
         <div className="max-w-5xl mx-auto relative z-10">
             
             {/* Mascot Container */}
