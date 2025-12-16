@@ -5,6 +5,7 @@ import QuickActionCard from './components/QuickActionCard';
 import AnnouncementsModal from './components/AnnouncementsModal';
 import DashboardModal from './components/DashboardModal';
 import FisioBot from './components/FisioBot';
+import ExtubationChart from './components/ExtubationChart';
 import { MAIN_TOOLS, PROTOCOLS, QUICK_LINKS, EVOLUTION_LINKS, STATION_LINKS, ATTENDANCE_LINKS } from './constants';
 
 const App: React.FC = () => {
@@ -136,12 +137,12 @@ const App: React.FC = () => {
           
           <div>
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 px-2">Acesso Rápido</h3>
-            <div className="space-y-2">
+            <div className="space-y-3">
               <button 
                 onClick={() => setIsDashboardOpen(true)}
-                className="w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:shadow-md dark:hover:shadow-none hover:text-pediatric-600 dark:hover:text-white transition-all group"
+                className="w-full flex items-center gap-4 px-4 py-4 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-200 dark:shadow-none hover:shadow-xl hover:scale-[1.02] transition-all group"
               >
-                <span className="w-6 flex justify-center text-indigo-400 group-hover:text-indigo-500 transition-colors">
+                <span className="w-6 flex justify-center text-white/90 group-hover:text-white transition-colors">
                   <i className="fas fa-chart-line text-lg"></i>
                 </span>
                 <span className="font-bold text-sm">Indicadores</span>
@@ -149,11 +150,11 @@ const App: React.FC = () => {
               
               <button 
                 onClick={handleOpenModal}
-                className="w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:shadow-md dark:hover:shadow-none hover:text-pediatric-600 dark:hover:text-white transition-all group"
+                className="w-full flex items-center gap-4 px-4 py-4 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-200 dark:shadow-none hover:shadow-xl hover:scale-[1.02] transition-all group"
               >
-                <div className="relative w-6 flex justify-center">
-                  <i className="fas fa-bullhorn text-lg text-pink-400 group-hover:text-pink-500 transition-colors"></i>
-                  {hasUnread && <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>}
+                <div className="relative w-6 flex justify-center text-white/90 group-hover:text-white transition-colors">
+                  <i className="fas fa-bullhorn text-lg"></i>
+                  {hasUnread && <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-purple-600"></span>}
                 </div>
                 <span className="font-bold text-sm">Avisos</span>
               </button>
@@ -171,7 +172,7 @@ const App: React.FC = () => {
                    rel="noopener noreferrer"
                    className="flex items-center gap-4 px-4 py-4 rounded-[1.5rem] border border-transparent bg-slate-50 dark:bg-slate-700/30 hover:bg-white hover:border-slate-100 hover:scale-[1.02] hover:shadow-lg transition-all group"
                  >
-                   <div className="w-8 h-8 rounded-full bg-white dark:bg-slate-600 flex items-center justify-center text-pediatric-500 shadow-sm group-hover:bg-pediatric-50">
+                   <div className="w-8 h-8 rounded-full bg-white dark:bg-slate-600 flex items-center justify-center text-purple-500 shadow-sm group-hover:bg-purple-50">
                      <i className="fas fa-bed text-xs"></i>
                    </div>
                    <span className="font-bold text-slate-700 dark:text-slate-200 text-sm">{station.name}</span>
@@ -194,18 +195,18 @@ const App: React.FC = () => {
         
         {/* Sidebar Footer */}
         <div className="p-6">
-           <div className="bg-gradient-to-br from-indigo-50 to-blue-50 dark:from-slate-700 dark:to-slate-800 rounded-3xl p-5 text-center border border-indigo-100/50 dark:border-slate-600">
-              <p className="text-xs text-indigo-400 dark:text-slate-400 font-bold mb-1">Versão 2.0</p>
-              <p className="text-[10px] text-slate-400">Desenvolvido com 💙</p>
+           <div className="bg-gradient-to-br from-purple-50 to-fuchsia-50 dark:from-slate-700 dark:to-slate-800 rounded-3xl p-5 text-center border border-purple-100/50 dark:border-slate-600">
+              <p className="text-xs text-purple-400 dark:text-slate-400 font-bold mb-1">Versão 2.0</p>
+              <p className="text-[10px] text-slate-400">Desenvolvido por Hian Oliveira</p>
            </div>
         </div>
       </aside>
 
       {/* --- MAIN CONTENT --- */}
-      <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
+      <main className="flex-1 flex flex-col h-screen overflow-hidden relative pt-24">
         
-        {/* Top Header (Floating & Glass) */}
-        <header className="h-24 flex items-center justify-between px-8 sm:px-12 shrink-0 z-30">
+        {/* Top Header (Fixed & Full Width) */}
+        <header className="fixed top-0 left-0 w-full h-24 flex items-center justify-between px-8 sm:px-12 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-lg border-b border-slate-200/50 dark:border-slate-700/50 transition-all lg:pl-80">
           <div className="flex items-center gap-4">
              <button 
                onClick={() => setSidebarOpen(true)}
@@ -270,10 +271,10 @@ const App: React.FC = () => {
                                 Sistema Operacional
                              </div>
                              <h2 className="text-4xl md:text-5xl font-display font-bold mb-4 leading-tight">
-                                {greeting}, <br/>Guerreiros!
+                                {greeting}, <br/>Equipe!
                              </h2>
                              <p className="text-indigo-100 text-lg md:text-xl font-medium mb-8 leading-relaxed opacity-90">
-                                O cuidado transforma vidas. Vamos fazer a diferença na UTI Pediátrica hoje?
+                                O cuidado transforma vidas. Vamos fazer a diferença na UTI hoje?
                              </p>
                              
                              <div className="flex flex-wrap gap-4">
@@ -310,9 +311,9 @@ const App: React.FC = () => {
                 </section>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                     {/* Col 1: Evolution & Attendance */}
-                     <div className="space-y-10 lg:col-span-2">
-                        <section>
+                     {/* Col 1: Evolution & Attendance - Now only Rotina Diaria */}
+                     <div className="space-y-6 lg:col-span-2">
+                        <section className="h-full flex flex-col">
                             <div className="flex items-center gap-4 mb-6 px-2">
                                 <div className="w-10 h-10 rounded-2xl bg-purple-100 dark:bg-purple-900/30 text-purple-600 flex items-center justify-center">
                                     <i className="fas fa-clipboard-list"></i>
@@ -321,28 +322,19 @@ const App: React.FC = () => {
                                     Rotina Diária
                                 </h2>
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
                                 {EVOLUTION_LINKS.map((tool, idx) => <QuickActionCard key={idx} item={tool} />)}
                                 {ATTENDANCE_LINKS.map((tool, idx) => <QuickActionCard key={idx} item={tool} />)}
                             </div>
-                        </section>
-
-                        <section>
-                            <div className="flex items-center gap-4 mb-6 px-2">
-                                <div className="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center">
-                                    <i className="fas fa-link"></i>
-                                </div>
-                                <h2 className="text-xl font-display font-bold text-slate-700 dark:text-slate-200">
-                                    Links Externos
-                                </h2>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                                {QUICK_LINKS.map((tool, idx) => <QuickActionCard key={idx} item={tool} />)}
+                            
+                            {/* Insert Chart Here to fill empty vertical space */}
+                            <div className="flex-1">
+                                <ExtubationChart onClick={() => setIsDashboardOpen(true)} />
                             </div>
                         </section>
                      </div>
 
-                     {/* Col 2: Protocols */}
+                     {/* Col 2: Protocols - Keeping to the right */}
                      <div className="lg:col-span-1">
                         <section className="h-full flex flex-col">
                             <div className="flex items-center gap-4 mb-6 px-2">
@@ -359,6 +351,21 @@ const App: React.FC = () => {
                         </section>
                      </div>
                 </div>
+
+                {/* Section: External Links - Moved to Bottom for Organization */}
+                <section>
+                    <div className="flex items-center gap-4 mb-6 px-2">
+                        <div className="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center">
+                            <i className="fas fa-link"></i>
+                        </div>
+                        <h2 className="text-xl font-display font-bold text-slate-700 dark:text-slate-200">
+                            Links Externos
+                        </h2>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        {QUICK_LINKS.map((tool, idx) => <QuickActionCard key={idx} item={tool} />)}
+                    </div>
+                </section>
 
                 {/* Footer Spacer */}
                 <div className="h-10"></div>
