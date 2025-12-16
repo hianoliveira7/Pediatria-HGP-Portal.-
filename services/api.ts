@@ -1,4 +1,4 @@
-import { Announcement } from '../types';
+import { Announcement, DashboardData } from '../types';
 
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwzLoxoCyasiwLQm5Jr2DgTluNVPghIu0Sn5w3pnIpemmFZzCYKyt1PjYDCNkUvEFAeyA/exec';
 
@@ -33,8 +33,32 @@ export const fetchAnnouncements = async (): Promise<Announcement[]> => {
     }
     return [];
   } catch (error) {
-    console.error('API Error:', error);
+    console.error('API Error (Announcements):', error);
     // Return stale cache if available, otherwise empty
     return cache ? cache.data : [];
+  }
+};
+
+export const fetchDashboardData = async (): Promise<DashboardData | null> => {
+  try {
+    // Note: This calls the same script URL, but with action='getDashboard'
+    // You must update your Google Apps Script to handle this action.
+    const response = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: 'action=getDashboard',
+    });
+
+    const result = await response.json();
+
+    if (result.success && result.data) {
+      return result.data;
+    }
+    return null;
+  } catch (error) {
+    console.error('API Error (Dashboard):', error);
+    return null;
   }
 };

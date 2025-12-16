@@ -1,3 +1,4 @@
+
 export type CardTheme = 'blue' | 'pink' | 'yellow' | 'green' | 'purple';
 
 export interface ResourceItem {
@@ -24,4 +25,17 @@ export interface CheckUpdateResponse {
   lastCheck: string;
   forceShow: boolean;
   error?: string;
+}
+
+export interface DashboardData {
+  activePatients: number;
+  occupancyRate: number;
+  extubations: {
+    total: number;
+    success: number;
+    fail: number;
+  };
+  avgAge: string;
+  mvTime: number[]; // Array of days for recent patients
+  admissions: number[]; // Array of counts per month (last 6 months)
 }

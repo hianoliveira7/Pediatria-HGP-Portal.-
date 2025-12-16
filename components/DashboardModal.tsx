@@ -1,25 +1,40 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { fetchDashboardData } from '../services/api';
+import { DashboardData } from '../types';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  isLoading?: boolean;
+  // isLoading removed from props as it is now handled internally
 }
 
-const DashboardModal: React.FC<Props> = ({ isOpen, onClose, isLoading = false }) => {
-  if (!isOpen) return null;
+const DashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(false);
 
-  // Mock Data for demonstration
-  const data = {
-    extubations: { total: 18, success: 16, fail: 2 },
-    avgAge: "2a 4m",
-    mvTime: [4, 6, 3, 8, 5, 7, 4], // Days for last 7 patients
-    admissions: [12, 15, 10, 18, 22, 19] // Last 6 months
-  };
+  useEffect(() => {
+    if (isOpen) {
+      const loadData = async () => {
+        setIsLoading(true);
+        setError(false);
+        const result = await fetchDashboardData();
+        if (result) {
+          setData(result);
+        } else {
+          setError(true);
+        }
+        setIsLoading(false);
+      };
+      loadData();
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
 
   // Helper for Donut Chart
   const circumference = 2 * Math.PI * 40; // r=40
-  const successRate = (data.extubations.success / data.extubations.total) * 100;
+  const successRate = data ? (data.extubations.success / data.extubations.total) * 100 : 0;
   const strokeDashoffset = circumference - (successRate / 100) * circumference;
 
   return (
@@ -56,7 +71,13 @@ const DashboardModal: React.FC<Props> = ({ isOpen, onClose, isLoading = false })
                 <div className="absolute inset-0 border-4 border-indigo-200 dark:border-indigo-900 rounded-full"></div>
                 <div className="absolute inset-0 border-4 border-indigo-500 rounded-full border-t-transparent animate-spin"></div>
               </div>
-              <p className="text-slate-500 dark:text-slate-400 font-bold text-lg animate-pulse">Carregando dados...</p>
+              <p className="text-slate-500 dark:text-slate-400 font-bold text-lg animate-pulse">Carregando dados da planilha...</p>
+            </div>
+          ) : error || !data ? (
+            <div className="flex flex-col items-center justify-center h-full min-h-[400px] text-slate-400">
+               <i className="fas fa-exclamation-triangle text-4xl mb-3 text-red-400"></i>
+               <p className="font-bold">Não foi possível carregar os dados.</p>
+               <p className="text-sm">Verifique a planilha e tente novamente.</p>
             </div>
           ) : (
             <div className="animate-fadeIn">
@@ -66,8 +87,8 @@ const DashboardModal: React.FC<Props> = ({ isOpen, onClose, isLoading = false })
                 <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
                     <div className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Pacientes Ativos</div>
                     <div className="flex items-end gap-2">
-                        <span className="text-3xl font-display font-bold text-slate-800 dark:text-white">12</span>
-                        <span className="text-green-500 text-sm font-bold mb-1"><i className="fas fa-arrow-up"></i> 2</span>
+                        <span className="text-3xl font-display font-bold text-slate-800 dark:text-white">{data.activePatients}</span>
+                        {/* Removed static trend icon */}
                     </div>
                 </div>
 
@@ -75,7 +96,7 @@ const DashboardModal: React.FC<Props> = ({ isOpen, onClose, isLoading = false })
                 <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
                     <div className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Sucesso Extubação</div>
                     <div className="flex items-end gap-2">
-                        <span className="text-3xl font-display font-bold text-slate-800 dark:text-white">{Math.round(successRate)}%</span>
+                        <span className="text-3xl font-display font-bold text-slate-800 dark:text-white">{isNaN(successRate) ? 0 : Math.round(successRate)}%</span>
                         <span className="text-slate-400 text-xs mb-1 font-medium">({data.extubations.success}/{data.extubations.total})</span>
                     </div>
                 </div>
@@ -92,8 +113,7 @@ const DashboardModal: React.FC<Props> = ({ isOpen, onClose, isLoading = false })
                 <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
                     <div className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Ocupação UTI</div>
                     <div className="flex items-end gap-2">
-                        <span className="text-3xl font-display font-bold text-slate-800 dark:text-white">85%</span>
-                        <span className="text-yellow-500 text-sm font-bold mb-1"><i className="fas fa-minus"></i></span>
+                        <span className="text-3xl font-display font-bold text-slate-800 dark:text-white">{data.occupancyRate}%</span>
                     </div>
                 </div>
               </div>
@@ -103,7 +123,7 @@ const DashboardModal: React.FC<Props> = ({ isOpen, onClose, isLoading = false })
                 {/* Chart: Extubations */}
                 <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center">
                     <h3 className="w-full text-lg font-bold text-slate-700 dark:text-slate-200 mb-6 flex items-center gap-2">
-                        <i className="fas fa-wind text-cyan-500"></i> Extubações (Mês)
+                        <i className="fas fa-wind text-cyan-500"></i> Extubações (Total)
                     </h3>
                     <div className="relative w-48 h-48">
                         {/* SVG Donut Chart */}
@@ -117,7 +137,7 @@ const DashboardModal: React.FC<Props> = ({ isOpen, onClose, isLoading = false })
                                 cx="50%" cy="50%" r="40"
                                 stroke="currentColor" strokeWidth="10" fill="transparent"
                                 strokeDasharray={circumference}
-                                strokeDashoffset={strokeDashoffset}
+                                strokeDashoffset={isNaN(strokeDashoffset) ? circumference : strokeDashoffset}
                                 strokeLinecap="round"
                                 className="text-cyan-500 transition-all duration-1000 ease-out"
                             />
@@ -143,14 +163,14 @@ const DashboardModal: React.FC<Props> = ({ isOpen, onClose, isLoading = false })
                 {/* Chart: Admissions Trend */}
                 <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
                     <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 mb-6 flex items-center gap-2">
-                        <i className="fas fa-user-plus text-indigo-500"></i> Admissões (Semestre)
+                        <i className="fas fa-user-plus text-indigo-500"></i> Admissões (Últimos 6 Meses)
                     </h3>
                     <div className="h-48 w-full flex items-end justify-between gap-2 px-2">
                         {data.admissions.map((count, i) => (
                             <div key={i} className="group relative flex-1 flex flex-col justify-end items-center h-full">
                                 <div 
-                                    style={{ height: `${(count / 25) * 100}%` }} 
-                                    className="w-full bg-indigo-100 dark:bg-indigo-900/50 rounded-t-lg relative transition-all duration-500 hover:bg-indigo-200 dark:hover:bg-indigo-800 group-hover:h-full"
+                                    style={{ height: `${Math.min((count / 30) * 100, 100)}%` }} 
+                                    className="w-full bg-indigo-100 dark:bg-indigo-900/50 rounded-t-lg relative transition-all duration-500 hover:bg-indigo-200 dark:hover:bg-indigo-800 group-hover:h-full min-h-[4px]"
                                 >
                                     <div className="absolute bottom-0 left-0 right-0 top-2 bg-indigo-500 rounded-t-lg opacity-20"></div>
                                     <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white text-xs py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity">
@@ -166,19 +186,21 @@ const DashboardModal: React.FC<Props> = ({ isOpen, onClose, isLoading = false })
                 {/* Chart: Mechanical Ventilation Time */}
                 <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 lg:col-span-2">
                     <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 mb-6 flex items-center gap-2">
-                        <i className="fas fa-lungs text-pink-500"></i> Tempo de Ventilação Mecânica (Dias) - Últimos 7 Pacientes
+                        <i className="fas fa-lungs text-pink-500"></i> Tempo de VM (Dias) - Recentes
                     </h3>
                     <div className="h-40 w-full flex items-end justify-between gap-4">
-                        {data.mvTime.map((days, i) => (
+                        {data.mvTime.length > 0 ? data.mvTime.map((days, i) => (
                             <div key={i} className="flex-1 flex flex-col items-center gap-2 group">
                                 <div className="text-sm font-bold text-slate-600 dark:text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity transform translate-y-2 group-hover:translate-y-0">{days}d</div>
                                 <div 
-                                    style={{ height: `${(days / 10) * 100}%` }} 
-                                    className="w-full max-w-[40px] bg-pink-400 rounded-full shadow-lg shadow-pink-200 dark:shadow-none hover:bg-pink-500 transition-all duration-300"
+                                    style={{ height: `${Math.min((days / 30) * 100, 100)}%` }} 
+                                    className="w-full max-w-[40px] bg-pink-400 rounded-full shadow-lg shadow-pink-200 dark:shadow-none hover:bg-pink-500 transition-all duration-300 min-h-[4px]"
                                 ></div>
                                 <div className="text-xs text-slate-400 font-bold">P{i+1}</div>
                             </div>
-                        ))}
+                        )) : (
+                           <div className="w-full h-full flex items-center justify-center text-slate-400">Sem dados recentes de VM</div>
+                        )}
                     </div>
                 </div>
 

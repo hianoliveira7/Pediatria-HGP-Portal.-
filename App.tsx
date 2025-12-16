@@ -15,7 +15,6 @@ const App: React.FC = () => {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDashboardOpen, setIsDashboardOpen] = useState(false);
-  const [isDashboardLoading, setIsDashboardLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [hasUnread, setHasUnread] = useState(false);
   const [showToast, setShowToast] = useState(false);
@@ -81,11 +80,6 @@ const App: React.FC = () => {
 
   const handleOpenDashboard = () => {
     setIsDashboardOpen(true);
-    setIsDashboardLoading(true);
-    // Simulate data loading
-    setTimeout(() => {
-        setIsDashboardLoading(false);
-    }, 1500);
   };
 
   return (
@@ -276,7 +270,6 @@ const App: React.FC = () => {
       <DashboardModal
         isOpen={isDashboardOpen}
         onClose={() => setIsDashboardOpen(false)}
-        isLoading={isDashboardLoading}
       />
       
       <style>{`
