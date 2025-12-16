@@ -5,14 +5,9 @@ import QuickActionCard from './components/QuickActionCard';
 import AnnouncementsModal from './components/AnnouncementsModal';
 import DashboardModal from './components/DashboardModal';
 import FisioBot from './components/FisioBot';
-import LoginScreen from './components/LoginScreen';
 import { MAIN_TOOLS, PROTOCOLS, QUICK_LINKS, EVOLUTION_LINKS, STATION_LINKS } from './constants';
 
 const App: React.FC = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem('isAuthenticated') === 'true';
-  });
-
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     return localStorage.getItem('theme') === 'dark';
   });
@@ -45,10 +40,8 @@ const App: React.FC = () => {
     else setGreeting('Boa noite, guerreiros!');
   }, []);
 
-  // Initial Data Load - Only if authenticated
+  // Initial Data Load
   useEffect(() => {
-    if (!isAuthenticated) return;
-
     const loadData = async () => {
       setLoading(true);
       const data = await fetchAnnouncements();
@@ -74,18 +67,7 @@ const App: React.FC = () => {
     };
 
     loadData();
-  }, [isAuthenticated]);
-
-  const handleLogin = () => {
-    localStorage.setItem('isAuthenticated', 'true');
-    setIsAuthenticated(true);
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem('isAuthenticated');
-    setIsAuthenticated(false);
-    setAnnouncements([]);
-  };
+  }, []);
 
   const handleOpenModal = () => {
     setIsModalOpen(true);
@@ -105,10 +87,6 @@ const App: React.FC = () => {
         setIsDashboardLoading(false);
     }, 1500);
   };
-
-  if (!isAuthenticated) {
-    return <LoginScreen onLogin={handleLogin} />;
-  }
 
   return (
     <div className="min-h-screen text-slate-800 dark:text-slate-100 transition-colors duration-300 pb-20 overflow-x-hidden">
@@ -169,15 +147,6 @@ const App: React.FC = () => {
                  title="Alternar Tema"
                >
                  {darkMode ? <i className="fas fa-sun text-yellow-500 text-xl"></i> : <i className="fas fa-moon text-indigo-500 text-xl"></i>}
-               </button>
-
-               <button 
-                 onClick={handleLogout}
-                 className="w-11 h-11 flex items-center justify-center rounded-full bg-red-50 hover:bg-red-100 dark:bg-slate-800 dark:hover:bg-red-900/30 text-red-400 dark:text-red-400 transition-colors shadow-sm ml-1"
-                 aria-label="Sair"
-                 title="Sair"
-               >
-                 <i className="fas fa-sign-out-alt text-lg"></i>
                </button>
             </div>
           </div>
