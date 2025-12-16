@@ -86,11 +86,11 @@ const QuickActionCard: React.FC<Props> = ({ item }) => {
         group-hover:scale-110 group-hover:rotate-6 
         transition-transform duration-300
       `}>
-        <i className={item.icon}></i>
+        <i className={`${item.icon} group-hover:animate-pulse`}></i>
       </div>
       
       <div className="ml-5 flex-1">
-        <h3 className={`font-display font-bold text-xl leading-tight ${styles.text}`}>
+        <h3 className={`font-display font-bold text-xl leading-tight ${styles.text} transition-transform duration-300 origin-left group-hover:scale-105`}>
           {item.title}
         </h3>
         <p className={`text-sm font-sans mt-1.5 font-medium ${styles.subtext}`}>
