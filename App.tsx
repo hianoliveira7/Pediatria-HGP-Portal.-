@@ -40,16 +40,34 @@ const App: React.FC = () => {
   const [activeView, setActiveView] = useState<ViewType>('home');
   const [activeCategory, setActiveCategory] = useState<Category>('tudo');
 
+  // Função para buscar o perfil completo do usuário no banco de dados
+  const fetchUserProfile = async (userId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('full_name, role')
+        .eq('id', userId)
+        .single();
+      
+      if (data && !error) {
+        setUserName(data.full_name);
+        setUserRole(data.role as any);
+      }
+    } catch (err) {
+      console.error("Erro ao buscar perfil:", err);
+    }
+  };
+
   // Persistência de Sessão Supabase
   useEffect(() => {
     // Verificar sessão atual ao carregar
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         const user = session.user;
-        setUserName(user.user_metadata?.full_name || user.email?.split('@')[0]);
-        setUserRole(user.user_metadata?.role || 'user');
         setUserEmail(user.email || '');
         setIsLoggedIn(true);
+        // Busca o cargo real no banco de dados
+        fetchUserProfile(user.id);
       }
     });
 
@@ -57,12 +75,12 @@ const App: React.FC = () => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) {
         const user = session.user;
-        setUserName(user.user_metadata?.full_name || user.email?.split('@')[0]);
-        setUserRole(user.user_metadata?.role || 'user');
         setUserEmail(user.email || '');
         setIsLoggedIn(true);
+        fetchUserProfile(user.id);
       } else {
         setIsLoggedIn(false);
+        setUserRole('guest');
       }
     });
 
@@ -166,6 +184,7 @@ const App: React.FC = () => {
     setIsLoggedIn(false);
     setActiveView('home');
     setUserName('');
+    setUserRole('guest');
   };
 
   const handleOpenModal = () => {
