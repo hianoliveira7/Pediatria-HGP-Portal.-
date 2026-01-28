@@ -5,10 +5,18 @@ import { supabase } from '../lib/supabase';
 export const fetchProfiles = async () => {
   const { data, error } = await supabase
     .from('profiles')
-    .select('full_name, role')
+    .select('id, full_name, role, email, avatar_url')
     .order('full_name');
   if (error) throw error;
   return data;
+};
+
+export const updateUserProfile = async (userId: string, updates: { full_name?: string, avatar_url?: string }) => {
+  const { error } = await supabase
+    .from('profiles')
+    .update(updates)
+    .eq('id', userId);
+  if (error) throw error;
 };
 
 export const fetchGlobalRoster = async (monthYear: string): Promise<DutyShift[]> => {

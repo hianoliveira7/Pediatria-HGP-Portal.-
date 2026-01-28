@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { fetchAnnouncements } from './services/api';
+import { fetchAnnouncements, updateUserProfile } from './services/api';
 import { Announcement, ResourceItem } from './types';
 import { supabase } from './lib/supabase';
 import QuickActionCard from './components/QuickActionCard';
@@ -27,9 +27,12 @@ const App: React.FC = () => {
   const [userRole, setUserRole] = useState<'admin' | 'user' | 'guest'>('guest');
   const [userName, setUserName] = useState('');
   const [userEmail, setUserEmail] = useState('');
+  const [userAvatar, setUserAvatar] = useState('');
+  const [userId, setUserId] = useState('');
   
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [hasUnread, setHasUnread] = useState(false);
   const [showToast, setShowToast] = useState(false);
@@ -40,18 +43,26 @@ const App: React.FC = () => {
   const [activeView, setActiveView] = useState<ViewType>('home');
   const [activeCategory, setActiveCategory] = useState<Category>('tudo');
 
-  const fetchUserProfile = async (userId: string) => {
+  // Perfil Update States
+  const [tempName, setTempName] = useState('');
+  const [tempAvatar, setTempAvatar] = useState('');
+  const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
+
+  const fetchUserProfile = async (uid: string) => {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('full_name, role')
-        .eq('id', userId)
+        .select('full_name, role, avatar_url')
+        .eq('id', uid)
         .single();
       
       if (error) return;
 
       if (data) {
         setUserName(data.full_name);
+        setTempName(data.full_name);
+        setUserAvatar(data.avatar_url || '');
+        setTempAvatar(data.avatar_url || '');
         const normalizedRole = (data.role || 'user').toLowerCase().trim();
         setUserRole(normalizedRole === 'admin' ? 'admin' : 'user');
       }
@@ -63,6 +74,7 @@ const App: React.FC = () => {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
+        setUserId(session.user.id);
         setUserEmail(session.user.email || '');
         setIsLoggedIn(true);
         fetchUserProfile(session.user.id);
@@ -71,6 +83,7 @@ const App: React.FC = () => {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) {
+        setUserId(session.user.id);
         setUserEmail(session.user.email || '');
         setIsLoggedIn(true);
         fetchUserProfile(session.user.id);
@@ -78,6 +91,7 @@ const App: React.FC = () => {
         setIsLoggedIn(false);
         setUserRole('guest');
         setUserName('');
+        setUserId('');
       }
     });
 
@@ -108,47 +122,35 @@ const App: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
-  // CARGA INICIAL E REALTIME DO MURAL
   useEffect(() => {
-    if (!isLoggedIn) return;
-    
-    const loadData = async () => {
-      setLoading(true);
-      const data = await fetchAnnouncements();
-      setAnnouncements(data);
-      setLoading(false);
-    };
+    if (isLoggedIn) {
+      const loadData = async () => {
+        setLoading(true);
+        const data = await fetchAnnouncements();
+        setAnnouncements(data);
+        setLoading(false);
+      };
 
-    loadData();
+      loadData();
 
-    // Inscrição Realtime para a tabela announcements
-    const channel = supabase
-      .channel('schema-db-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*', // Monitorar INSERT, UPDATE e DELETE
-          schema: 'public',
-          table: 'announcements',
-        },
-        async (payload) => {
-          console.log('Mudança detectada no Mural:', payload);
-          // Recarregar os avisos para garantir a ordenação correta
-          const updatedData = await fetchAnnouncements();
-          setAnnouncements(updatedData);
-
-          // Se for uma inserção de um aviso ativo, notificar o usuário
-          if (payload.eventType === 'INSERT' && payload.new.active) {
-            setHasUnread(true);
-            setShowToast(true);
+      const channel = supabase
+        .channel('schema-db-changes')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'announcements' },
+          async (payload) => {
+            const updatedData = await fetchAnnouncements();
+            setAnnouncements(updatedData);
+            if (payload.eventType === 'INSERT' && payload.new.active) {
+              setHasUnread(true);
+              setShowToast(true);
+            }
           }
-        }
-      )
-      .subscribe();
+        )
+        .subscribe();
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
+      return () => { supabase.removeChannel(channel); };
+    }
   }, [isLoggedIn]);
 
   const allResources = useMemo(() => [
@@ -191,23 +193,19 @@ const App: React.FC = () => {
     setUserRole('guest');
   };
 
-  const handleOpenModal = () => {
-    setIsModalOpen(true);
-    setHasUnread(false);
-    setShowToast(false);
-  };
-
-  const handleViewChange = (view: ViewType) => {
-    setActiveView(view);
-    setSidebarOpen(false);
-  };
-
-  const handleQuickActionClick = (e: React.MouseEvent, title: string) => {
-    if (title === "Admissões") { e.preventDefault(); handleViewChange('admissions'); }
-    else if (title === "Monitorizações") { e.preventDefault(); handleViewChange('monitoring'); }
-    else if (title === "Escala") { e.preventDefault(); handleViewChange('roster'); }
-    else if (title === "Posto A") { e.preventDefault(); handleViewChange('evolution_a'); }
-    else if (title === "Posto B") { e.preventDefault(); handleViewChange('evolution_b'); }
+  const handleSaveProfile = async () => {
+    if (!userId) return;
+    setIsUpdatingProfile(true);
+    try {
+      await updateUserProfile(userId, { full_name: tempName, avatar_url: tempAvatar });
+      setUserName(tempName);
+      setUserAvatar(tempAvatar);
+      setIsProfileModalOpen(false);
+    } catch (err) {
+      alert("Erro ao atualizar perfil.");
+    } finally {
+      setIsUpdatingProfile(false);
+    }
   };
 
   const categories: { id: Category; label: string; icon: string }[] = [
@@ -235,8 +233,9 @@ const App: React.FC = () => {
 
       <aside className={`fixed lg:relative z-50 h-[calc(100vh-2rem)] my-4 ml-4 w-72 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl rounded-[2rem] border border-slate-200 dark:border-slate-700 shadow-xl transform transition-transform duration-300 ease-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-[110%] lg:translate-x-0'} flex flex-col`}>
         <div className="h-24 flex items-center px-8">
-           <div className="flex items-center gap-3 cursor-pointer" onClick={() => handleViewChange('home')}>
-              <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg shadow-lg shadow-indigo-200 dark:shadow-none transition-transform hover:scale-110"><i className="fas fa-heartbeat"></i></div>
+           {/* Fix: Replaced undefined handleViewChange with setActiveView */}
+           <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveView('home')}>
+              <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg shadow-lg"><i className="fas fa-heartbeat"></i></div>
               <div>
                 <h1 className="font-display font-bold text-lg text-slate-800 dark:text-white leading-none tracking-tight">Portal UTI</h1>
                 <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-[0.2em] mt-1">Pediátrica HGP</p>
@@ -248,24 +247,24 @@ const App: React.FC = () => {
           <div>
             <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 px-2">Navegação Principal</h3>
             <div className="space-y-1.5">
-              <button onClick={() => handleViewChange('home')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'home' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-home w-5"></i> Início</button>
-              <button onClick={() => handleViewChange('admissions')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admissions' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-baby-carriage w-5"></i> Admissão</button>
+              <button onClick={() => setActiveView('home')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'home' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-home w-5"></i> Início</button>
+              <button onClick={() => setActiveView('admissions')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admissions' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-baby-carriage w-5"></i> Admissão</button>
               <a href="https://docs.google.com/forms/d/e/1FAIpQLSffVPFNbkxavLnGcz7PT4IzlBSrdecHqav29a8pSRiue9aPeQ/viewform?hr_submission=ChkI68rZt7YVEhAIopbW4aoUEgcI44rsqJkREAA" target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50"><i className="fas fa-clipboard-check w-5 text-amber-500"></i> Censo</a>
-              <button onClick={() => handleViewChange('monitoring')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'monitoring' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-heartbeat w-5 text-rose-500"></i> Monitorização</button>
-              <button onClick={() => handleViewChange('roster')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'roster' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-calendar-alt w-5 text-emerald-500"></i> Minha Escala</button>
+              <button onClick={() => setActiveView('monitoring')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'monitoring' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-heartbeat w-5 text-rose-500"></i> Monitorização</button>
+              <button onClick={() => setActiveView('roster')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'roster' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-calendar-alt w-5 text-emerald-500"></i> Minha Escala</button>
             </div>
           </div>
           <div>
             <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-3">Evoluções</h3>
             <div className="space-y-1.5">
-              <button onClick={() => handleViewChange('evolution_a')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_a' ? 'bg-amber-500 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 hover:text-amber-600'}`}><i className="fas fa-notes-medical w-5"></i> Posto A</button>
-              <button onClick={() => handleViewChange('evolution_b')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_b' ? 'bg-purple-600 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-600'}`}><i className="fas fa-notes-medical w-5"></i> Posto B</button>
+              <button onClick={() => setActiveView('evolution_a')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_a' ? 'bg-amber-500 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 hover:text-amber-600'}`}><i className="fas fa-notes-medical w-5"></i> Posto A</button>
+              <button onClick={() => setActiveView('evolution_b')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_b' ? 'bg-purple-600 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-600'}`}><i className="fas fa-notes-medical w-5"></i> Posto B</button>
             </div>
           </div>
           {userRole === 'admin' && (
             <div className="pt-2">
               <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-3">Administração</h3>
-              <button onClick={() => handleViewChange('admin')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admin' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-user-shield w-5 text-indigo-500"></i> Painel Admin</button>
+              <button onClick={() => setActiveView('admin')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admin' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-user-shield w-5 text-indigo-500"></i> Painel Admin</button>
             </div>
           )}
         </div>
@@ -283,7 +282,7 @@ const App: React.FC = () => {
              </div>
           </div>
           <div className="flex items-center gap-3">
-             <button onClick={handleOpenModal} className="relative w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center transition-all border border-slate-100 dark:border-slate-700 shadow-sm">
+             <button onClick={() => setIsModalOpen(true)} className="relative w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center transition-all border border-slate-100 dark:border-slate-700 shadow-sm">
                 <i className="fas fa-bell"></i>
                 {hasUnread && <span className="absolute -top-1 -right-1 w-3 h-3 bg-rose-500 rounded-full border-2 border-white dark:border-slate-900 animate-pulse"></span>}
              </button>
@@ -291,16 +290,25 @@ const App: React.FC = () => {
                 {darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}
              </button>
              <div className="h-10 w-px bg-slate-200 dark:bg-slate-700 mx-2"></div>
-             <div className="flex items-center gap-3 group cursor-pointer">
+             
+             {/* Profile Header Button */}
+             <div 
+                onClick={() => setIsProfileModalOpen(true)}
+                className="flex items-center gap-3 group cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 p-1.5 rounded-2xl transition-all"
+             >
                 <div className="text-right hidden sm:block">
                     <div className="flex items-center gap-2 justify-end">
                       {userRole === 'admin' && <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 text-[9px] font-black uppercase tracking-wider border border-indigo-200 dark:border-indigo-800">Admin</span>}
-                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{userName || 'Membro da Equipe'}</p>
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{userName || 'Membro'}</p>
                     </div>
                     <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-tighter">Fisioterapeuta</p>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-100 dark:shadow-none">
-                  {userName ? userName.substring(0,2).toUpperCase() : 'FT'}
+                <div className="w-10 h-10 rounded-xl bg-indigo-600 overflow-hidden flex items-center justify-center text-white shadow-lg ring-2 ring-transparent group-hover:ring-indigo-400 transition-all">
+                  {userAvatar ? (
+                    <img src={userAvatar} alt="Avatar" className="w-full h-full object-cover" />
+                  ) : (
+                    userName ? userName.substring(0,2).toUpperCase() : 'FT'
+                  )}
                 </div>
              </div>
           </div>
@@ -309,15 +317,15 @@ const App: React.FC = () => {
         <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 pt-6 pb-12">
             <div className="max-w-7xl mx-auto">
                 {activeView === 'admissions' ? (
-                  <AdmissionsView onBack={() => handleViewChange('home')} />
+                  <AdmissionsView onBack={() => setActiveView('home')} />
                 ) : activeView === 'monitoring' ? (
-                  <MonitoringView onBack={() => handleViewChange('home')} />
+                  <MonitoringView onBack={() => setActiveView('home')} />
                 ) : activeView === 'roster' ? (
-                  <UserRosterView userName={userName} onBack={() => handleViewChange('home')} />
+                  <UserRosterView userName={userName} onBack={() => setActiveView('home')} />
                 ) : activeView === 'evolution_a' ? (
-                  <EvolutionView posto="A" onBack={() => handleViewChange('home')} />
+                  <EvolutionView posto="A" onBack={() => setActiveView('home')} />
                 ) : activeView === 'evolution_b' ? (
-                  <EvolutionView posto="B" onBack={() => handleViewChange('home')} />
+                  <EvolutionView posto="B" onBack={() => setActiveView('home')} />
                 ) : (
                   <div className="space-y-8 animate-fadeIn">
                     <div className="relative mt-4">
@@ -329,8 +337,8 @@ const App: React.FC = () => {
                                      <h2 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold mb-4 tracking-tight leading-none">Central de <br/><span className="text-indigo-400">Comando</span></h2>
                                      <p className="text-slate-300 text-base md:text-lg font-medium mb-10 leading-relaxed max-w-md mx-auto md:mx-0">Monitoramento e ferramentas de suporte para a equipe de fisioterapia pediátrica do HGP.</p>
                                      <div className="flex flex-wrap justify-center md:justify-start gap-4">
-                                         <button onClick={() => handleViewChange('roster')} className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold shadow-xl shadow-indigo-900/40 transition-all flex items-center gap-3 group"><i className="fas fa-calendar-alt transition-transform group-hover:scale-110"></i> Minha Escala</button>
-                                         <button onClick={() => handleViewChange('monitoring')} className="px-8 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl text-sm font-bold transition-all border border-white/10 flex items-center gap-3 group"><i className="fas fa-heartbeat transition-transform group-hover:scale-110"></i> Monitorizações</button>
+                                         <button onClick={() => setActiveView('roster')} className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold shadow-xl shadow-indigo-900/40 transition-all flex items-center gap-3 group"><i className="fas fa-calendar-alt transition-transform group-hover:scale-110"></i> Minha Escala</button>
+                                         <button onClick={() => setActiveView('monitoring')} className="px-8 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl text-sm font-bold transition-all border border-white/10 flex items-center gap-3 group"><i className="fas fa-heartbeat transition-transform group-hover:scale-110"></i> Monitorizações</button>
                                      </div>
                                 </div>
                                 <div className="hidden md:flex flex-col items-end justify-center shrink-0 pr-12 w-[300px]">
@@ -364,7 +372,13 @@ const App: React.FC = () => {
                         {filteredResources.length > 0 ? (
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-fadeIn">
                               {filteredResources.map((item, idx) => (
-                                  <QuickActionCard key={`${activeCategory}-${idx}`} item={item} onClick={(e) => handleQuickActionClick(e, item.title)} />
+                                  <QuickActionCard key={`${activeCategory}-${idx}`} item={item} onClick={(e) => {
+                                      if (item.title === "Admissões") { e.preventDefault(); setActiveView('admissions'); }
+                                      else if (item.title === "Monitorizações") { e.preventDefault(); setActiveView('monitoring'); }
+                                      else if (item.title === "Escala") { e.preventDefault(); setActiveView('roster'); }
+                                      else if (item.title === "Posto A") { e.preventDefault(); setActiveView('evolution_a'); }
+                                      else if (item.title === "Posto B") { e.preventDefault(); setActiveView('evolution_b'); }
+                                  }} />
                               ))}
                           </div>
                         ) : (
@@ -380,8 +394,67 @@ const App: React.FC = () => {
         </div>
       </main>
 
+      {/* Modal de Configurações do Perfil */}
+      {isProfileModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setIsProfileModalOpen(false)}></div>
+          <div className="relative bg-white dark:bg-slate-900 w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-fadeInUp">
+            <div className="p-8">
+              <h3 className="text-2xl font-display font-bold mb-6 text-slate-800 dark:text-white">Editar Perfil</h3>
+              
+              <div className="flex flex-col items-center gap-4 mb-8">
+                 <div className="w-24 h-24 rounded-3xl bg-indigo-600 overflow-hidden shadow-xl ring-4 ring-indigo-50 dark:ring-indigo-900/20">
+                    {tempAvatar ? (
+                      <img src={tempAvatar} alt="Preview" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-3xl font-bold text-white uppercase">
+                        {tempName.substring(0,2)}
+                      </div>
+                    )}
+                 </div>
+                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Visualização do Avatar</p>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">Nome de Exibição</label>
+                  <input 
+                    type="text" 
+                    value={tempName} 
+                    onChange={e => setTempName(e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl font-bold outline-none focus:ring-2 focus:ring-indigo-500" 
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">URL da Foto do Perfil</label>
+                  <input 
+                    type="text" 
+                    placeholder="https://link-da-imagem.jpg"
+                    value={tempAvatar} 
+                    onChange={e => setTempAvatar(e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl font-medium outline-none focus:ring-2 focus:ring-indigo-500 text-sm" 
+                  />
+                  <p className="text-[9px] text-slate-400 px-1 italic">Dica: Use links do Imgur, Google Drive (público) ou fotos de rede social.</p>
+                </div>
+              </div>
+
+              <div className="flex gap-3 mt-10">
+                <button onClick={() => setIsProfileModalOpen(false)} className="flex-1 py-4 rounded-2xl font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">Cancelar</button>
+                <button 
+                  onClick={handleSaveProfile}
+                  disabled={isUpdatingProfile}
+                  className="flex-1 py-4 bg-indigo-600 text-white rounded-2xl font-bold shadow-lg shadow-indigo-200 dark:shadow-none hover:bg-indigo-700 transition-all disabled:opacity-50"
+                >
+                  {isUpdatingProfile ? <i className="fas fa-circle-notch fa-spin"></i> : 'Salvar'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showToast && (
-          <div onClick={handleOpenModal} className="fixed bottom-8 right-8 z-[60] bg-slate-900 text-white p-5 rounded-3xl shadow-2xl flex items-center gap-5 animate-slideUp cursor-pointer hover:scale-105 transition-all border border-slate-700 min-w-[300px]">
+          <div onClick={() => setIsModalOpen(true)} className="fixed bottom-8 right-8 z-[60] bg-slate-900 text-white p-5 rounded-3xl shadow-2xl flex items-center gap-5 animate-slideUp cursor-pointer hover:scale-105 transition-all border border-slate-700 min-w-[300px]">
               <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-lg shadow-lg animate-bounce"><i className="fas fa-bullhorn"></i></div>
               <div className="flex-1"><h4 className="font-bold text-sm">Novo Aviso no Mural</h4><p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5 tracking-wider">Clique para ler as atualizações</p></div>
               <button onClick={(e) => { e.stopPropagation(); setShowToast(false); }} className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-500 hover:text-white"><i className="fas fa-times"></i></button>
@@ -392,8 +465,10 @@ const App: React.FC = () => {
       <style>{`
         .animate-fadeIn { animation: fadeIn 0.4s ease-out; }
         .animate-slideUp { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-fadeInUp { animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes slideUp { from { transform: translateY(100px) scale(0.9); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
       `}</style>
     </div>
   );

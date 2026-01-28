@@ -11,11 +11,14 @@ interface Props {
   setDarkMode: (val: boolean) => void;
 }
 
+type AdminTab = 'dashboard' | 'mural' | 'roster' | 'users';
+
 const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMode }) => {
-  const [currentTab, setCurrentTab] = useState<'dashboard' | 'mural' | 'roster'>('dashboard');
+  const [currentTab, setCurrentTab] = useState<AdminTab>('dashboard');
   const [loading, setLoading] = useState(true);
-  const [profiles, setProfiles] = useState<{full_name: string, role: string}[]>([]);
+  const [profiles, setProfiles] = useState<any[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [userSearchTerm, setUserSearchTerm] = useState('');
   
   // Roster States
   const [roster, setRoster] = useState<DutyShift[]>([]);
@@ -66,6 +69,13 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
   };
 
   useEffect(() => { loadData(); }, [monthYear, currentTab]);
+
+  const filteredProfiles = useMemo(() => {
+    return profiles.filter(p => 
+      p.full_name.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
+      (p.email && p.email.toLowerCase().includes(userSearchTerm.toLowerCase()))
+    );
+  }, [profiles, userSearchTerm]);
 
   // --- ESCALA LOGIC ---
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
@@ -178,6 +188,32 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
     } catch (err) { alert("Erro ao salvar indicadores."); }
   };
 
+  const toggleUserRole = async (userId: string, currentRole: string) => {
+    const newRole = currentRole === 'admin' ? 'user' : 'admin';
+    const action = newRole === 'admin' ? 'PROMOVER para ADMINISTRADOR' : 'REBAIXAR para USUÁRIO COMUM';
+    if (!confirm(`Deseja realmente ${action} este usuário?`)) return;
+    
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ role: newRole })
+        .eq('id', userId);
+      
+      if (error) throw error;
+      setProfiles(prev => prev.map(p => p.id === userId ? { ...p, role: newRole } : p));
+    } catch (err) {
+      alert("Erro ao atualizar cargo do usuário.");
+    }
+  };
+
+  const userStats = useMemo(() => {
+    return {
+      total: profiles.length,
+      admins: profiles.filter(p => p.role === 'admin').length,
+      fisioterapeutas: profiles.filter(p => p.role !== 'admin').length,
+    };
+  }, [profiles]);
+
   if (loading) return <div className="h-screen flex items-center justify-center dark:bg-slate-950 text-indigo-500"><i className="fas fa-circle-notch fa-spin text-4xl"></i></div>;
 
   return (
@@ -189,6 +225,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
          </div>
          <nav className="flex-1 space-y-2">
             <button onClick={() => setCurrentTab('dashboard')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${currentTab === 'dashboard' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><i className="fas fa-chart-bar w-5"></i> Indicadores</button>
+            <button onClick={() => setCurrentTab('users')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${currentTab === 'users' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><i className="fas fa-users w-5"></i> Equipe Global</button>
             <button onClick={() => setCurrentTab('roster')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${currentTab === 'roster' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><i className="fas fa-calendar-alt w-5"></i> Escala Equipe</button>
             <button onClick={() => setCurrentTab('mural')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${currentTab === 'mural' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><i className="fas fa-bullhorn w-5"></i> Mural</button>
          </nav>
@@ -202,9 +239,9 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
         <header className="mb-10 flex justify-between items-center">
           <div>
             <h2 className="text-3xl font-display font-bold">
-              {currentTab === 'roster' ? 'Editor de Escala' : currentTab === 'mural' ? 'Mural de Avisos' : 'Indicadores da Unidade'}
+              {currentTab === 'roster' ? 'Editor de Escala' : currentTab === 'mural' ? 'Mural de Avisos' : currentTab === 'users' ? 'Gestão da Equipe' : 'Indicadores da Unidade'}
             </h2>
-            <p className="text-slate-500 dark:text-slate-400 font-medium">Gerenciamento via Supabase</p>
+            <p className="text-slate-500 dark:text-slate-400 font-medium">Painel Administrativo HGP</p>
           </div>
           {currentTab === 'roster' && (
             <div className="flex items-center gap-4 bg-white dark:bg-slate-900 p-2 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
@@ -214,6 +251,95 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
             </div>
           )}
         </header>
+
+        {currentTab === 'users' && (
+          <div className="animate-fadeIn space-y-8">
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] shadow-sm border border-slate-200 dark:border-slate-800 flex items-center gap-5">
+                   <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 flex items-center justify-center text-2xl"><i className="fas fa-users"></i></div>
+                   <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Equipe</p><p className="text-3xl font-bold dark:text-white">{userStats.total}</p></div>
+                </div>
+                <div className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] shadow-sm border border-slate-200 dark:border-slate-800 flex items-center gap-5">
+                   <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center text-2xl"><i className="fas fa-user-shield"></i></div>
+                   <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Admins</p><p className="text-3xl font-bold dark:text-white">{userStats.admins}</p></div>
+                </div>
+                <div className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] shadow-sm border border-slate-200 dark:border-slate-800 flex items-center gap-5">
+                   <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 flex items-center justify-center text-2xl"><i className="fas fa-stethoscope"></i></div>
+                   <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Fisioterapeutas</p><p className="text-3xl font-bold dark:text-white">{userStats.fisioterapeutas}</p></div>
+                </div>
+             </div>
+
+             <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                <div className="p-8 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50 dark:bg-slate-800/20">
+                   <h3 className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-3"><i className="fas fa-list-ul text-indigo-500"></i> Gestão de Permissões</h3>
+                   <div className="relative w-full md:w-80">
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"><i className="fas fa-search"></i></div>
+                      <input 
+                        type="text" 
+                        placeholder="Buscar por nome ou email..."
+                        value={userSearchTerm}
+                        onChange={e => setUserSearchTerm(e.target.value)}
+                        className="w-full pl-12 pr-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                      />
+                   </div>
+                </div>
+                <div className="overflow-x-auto">
+                   <table className="w-full text-left">
+                      <thead>
+                         <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-800">
+                            <th className="px-8 py-4">Usuário</th>
+                            <th className="px-8 py-4">Status de Acesso</th>
+                            <th className="px-8 py-4">Contato</th>
+                            <th className="px-8 py-4 text-right">Controle de Privilégios</th>
+                         </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
+                         {filteredProfiles.map((u) => (
+                            <tr key={u.id} className="group hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
+                               <td className="px-8 py-5">
+                                  <div className="flex items-center gap-4">
+                                     <div className="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold shadow-sm overflow-hidden">
+                                        {u.avatar_url ? (
+                                          <img src={u.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
+                                        ) : (
+                                          u.full_name.substring(0,2).toUpperCase()
+                                        )}
+                                     </div>
+                                     <div className="font-bold text-slate-700 dark:text-slate-200">{u.full_name}</div>
+                                  </div>
+                               </td>
+                               <td className="px-8 py-5">
+                                  <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border flex items-center gap-2 w-fit ${u.role === 'admin' ? 'bg-indigo-50 text-indigo-600 border-indigo-200 dark:bg-indigo-900/30 dark:border-indigo-800' : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400'}`}>
+                                     <i className={u.role === 'admin' ? 'fas fa-shield-alt' : 'fas fa-user'}></i>
+                                     {u.role === 'admin' ? 'ADMINISTRADOR' : 'FISIOTERAPEUTA'}
+                                  </span>
+                               </td>
+                               <td className="px-8 py-5 text-sm text-slate-500 dark:text-slate-400 font-medium">{u.email || 'Não informado'}</td>
+                               <td className="px-8 py-5 text-right">
+                                  <button 
+                                    onClick={() => toggleUserRole(u.id, u.role)}
+                                    className={`px-5 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all shadow-sm border ${u.role === 'admin' ? 'bg-rose-50 border-rose-100 text-rose-600 hover:bg-rose-600 hover:text-white' : 'bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700'}`}
+                                  >
+                                     {u.role === 'admin' ? (
+                                       <><i className="fas fa-user-minus mr-2"></i> Remover Admin</>
+                                     ) : (
+                                       <><i className="fas fa-user-plus mr-2"></i> Tornar Admin</>
+                                     )}
+                                  </button>
+                               </td>
+                            </tr>
+                         ))}
+                         {filteredProfiles.length === 0 && (
+                           <tr>
+                             <td colSpan={4} className="px-8 py-20 text-center text-slate-400 font-bold">Nenhum usuário encontrado com este critério.</td>
+                           </tr>
+                         )}
+                      </tbody>
+                   </table>
+                </div>
+             </div>
+          </div>
+        )}
 
         {currentTab === 'roster' && (
           <div className="grid grid-cols-1 xl:grid-cols-4 gap-8 animate-fadeIn">
@@ -227,8 +353,8 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
                       onDragStart={(e) => handleDragStart(e, u.full_name)}
                       className="p-3 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl text-sm font-bold cursor-grab active:cursor-grabbing hover:border-indigo-400 hover:bg-indigo-50 transition-all flex items-center gap-3"
                     >
-                      <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900 flex items-center justify-center text-indigo-600 text-xs">
-                        {u.full_name.substring(0,2).toUpperCase()}
+                      <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900 flex items-center justify-center text-indigo-600 text-xs overflow-hidden">
+                        {u.avatar_url ? <img src={u.avatar_url} className="w-full h-full object-cover" /> : u.full_name.substring(0,2).toUpperCase()}
                       </div>
                       {u.full_name}
                     </div>
@@ -319,7 +445,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
         {currentTab === 'mural' && (
            <div className="animate-fadeIn space-y-10">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                {/* Criar Novo Aviso */}
                 <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm h-fit">
                   <h3 className="font-bold text-lg mb-6 text-indigo-600 flex items-center gap-2"><i className="fas fa-plus-circle"></i> Novo Aviso</h3>
                   <form onSubmit={handleAddAnnouncement} className="space-y-4">
@@ -367,7 +492,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
                   </form>
                 </div>
 
-                {/* Lista de Avisos */}
                 <div className="lg:col-span-2 space-y-4">
                   <h3 className="font-bold text-lg mb-2 text-slate-400 flex items-center gap-2"><i className="fas fa-list-ul"></i> Avisos Ativos</h3>
                   {announcements.length > 0 ? announcements.map(a => (
