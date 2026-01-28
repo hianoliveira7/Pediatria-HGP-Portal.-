@@ -44,8 +44,15 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
 
         if (signUpError) throw signUpError;
         
-        setMessage('Cadastro realizado! Sua conta precisa ser aprovada por um administrador antes do primeiro login.');
-        setTimeout(() => setIsRegistering(false), 5000);
+        // CORREÇÃO CRÍTICA: O Supabase loga o usuário automaticamente no signUp.
+        // Precisamos deslogar imediatamente para que ele aguarde a aprovação.
+        await supabase.auth.signOut();
+        
+        setMessage('Cadastro realizado com sucesso! Sua conta foi enviada para análise. Você poderá acessar o portal assim que um administrador liberar seu acesso.');
+        setFullName('');
+        setEmail('');
+        setPassword('');
+        setTimeout(() => setIsRegistering(false), 6000);
       } else {
         const { data, error: signInError } = await supabase.auth.signInWithPassword({
           email,
@@ -63,18 +70,25 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
           .eq('id', user.id)
           .single();
 
+        // Se houver erro de coluna ausente ou perfil não encontrado, bloqueamos por segurança
         if (profileError || !profile) {
-            throw new Error('Erro ao carregar seu perfil.');
+            await supabase.auth.signOut();
+            if (profileError?.message.includes('is_approved')) {
+              throw new Error('Erro de configuração: A coluna de aprovação não existe no banco de dados. Contate o suporte.');
+            }
+            throw new Error('Seu perfil não foi encontrado ou ainda não foi processado.');
         }
 
-        if (!profile.is_approved && profile.role !== 'admin') {
+        // Se não for admin e não estiver aprovado, desloga e avisa
+        const role = (profile.role || 'user').toLowerCase();
+        const isApproved = profile.is_approved === true || role === 'admin';
+
+        if (!isApproved) {
             await supabase.auth.signOut();
-            throw new Error('Sua conta ainda não foi aprovada pelo administrador. Por favor, aguarde a liberação.');
+            throw new Error('Sua conta ainda não foi liberada pelo administrador. Por favor, aguarde a aprovação.');
         }
 
         const name = profile.full_name || 'Usuário';
-        const role = profile.role || 'user';
-        
         onLogin(role as any, name, user?.email);
       }
     } catch (err: any) {
@@ -94,7 +108,6 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
       <div className="fixed bottom-20 right-10 w-40 h-40 bg-pink-200 dark:bg-pink-900/20 rounded-full blur-2xl animate-float opacity-60 pointer-events-none" style={{animationDelay: '1s'}}></div>
 
       <div className="w-full max-w-md relative z-10">
-        {/* BRAND HEADER - MOVED CLOSER TO BOX */}
         <div className="flex items-center justify-center gap-5 mb-5 relative z-20 translate-y-2">
             <div className="shrink-0">
                 <FisioBot greeting={isRegistering ? "Vamos criar sua conta!" : "Quem está de plantão?"} bubblePosition="top" />

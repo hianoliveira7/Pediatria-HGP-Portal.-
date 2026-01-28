@@ -10,12 +10,15 @@ export const fetchProfiles = async () => {
     
   if (error) {
     console.error("Erro ao buscar perfis:", error);
+    if (error.message.includes('is_approved')) {
+       throw new Error("A coluna 'is_approved' não foi encontrada na tabela 'profiles'. Adicione-a no painel do Supabase.");
+    }
     throw error;
   }
   
   return (data || []).map(profile => {
-    const role = profile.role || 'user';
-    // Lógica de aprovação: admin é sempre aprovado, outros dependem da coluna ou se já estavam no sistema (null vira false para segurança)
+    const role = (profile.role || 'user').toLowerCase();
+    // Fallback caso a coluna não exista no objeto retornado
     const isApproved = profile.is_approved === true || role === 'admin';
     
     return {
@@ -28,7 +31,6 @@ export const fetchProfiles = async () => {
 };
 
 export const approveUser = async (userId: string) => {
-  // Adicionamos .select() para forçar o retorno do dado e confirmar sucesso
   const { data, error } = await supabase
     .from('profiles')
     .update({ is_approved: true })
@@ -37,6 +39,9 @@ export const approveUser = async (userId: string) => {
   
   if (error) {
     console.error("Erro Supabase (Approve):", error);
+    if (error.message.includes('is_approved')) {
+      throw new Error("A coluna 'is_approved' está faltando no banco de dados.");
+    }
     throw error;
   }
   return data;
@@ -47,13 +52,16 @@ export const updateUserRole = async (userId: string, newRole: 'admin' | 'user') 
     .from('profiles')
     .update({ 
       role: newRole, 
-      is_approved: true // Se mudar cargo, assume-se que está aprovado
+      is_approved: true 
     })
     .eq('id', userId)
     .select();
   
   if (error) {
     console.error("Erro Supabase (UpdateRole):", error);
+    if (error.message.includes('is_approved')) {
+       throw new Error("Erro de banco: Coluna 'is_approved' não encontrada.");
+    }
     throw error;
   }
   return data;
