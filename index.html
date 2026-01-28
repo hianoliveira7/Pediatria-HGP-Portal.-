@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
   <head>
@@ -29,46 +30,19 @@
                 800: '#075985',
                 900: '#0c4a6e',
               },
-              fun: {
-                blue: '#AECBFA',
-                blueDark: '#4285F4',
-                pink: '#FDCFE8',
-                pinkDark: '#D946EF',
-                yellow: '#FEF3C7',
-                yellowDark: '#F59E0B',
-                green: '#C6F6D5',
-                greenDark: '#10B981',
-                purple: '#E9D5FF',
-                purpleDark: '#8B5CF6',
-              }
             },
             animation: {
               'float': 'float 6s ease-in-out infinite',
-              'wiggle': 'wiggle 1s ease-in-out infinite',
-              'pulse-glow': 'pulseGlow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-              'blink': 'blink 4s infinite',
-              'spin-slow': 'spin 10s linear infinite',
+              'fadeIn': 'fadeIn 0.5s ease-out forwards',
             },
             keyframes: {
               float: {
                 '0%, 100%': { transform: 'translateY(0)' },
                 '50%': { transform: 'translateY(-10px)' },
               },
-              wiggle: {
-                '0%, 100%': { transform: 'rotate(-3deg)' },
-                '50%': { transform: 'rotate(3deg)' },
-              },
-              pulseGlow: {
-                '0%, 100%': { opacity: 1, boxShadow: '0 0 20px rgba(248, 113, 113, 0.6)' },
-                '50%': { opacity: .8, boxShadow: '0 0 10px rgba(248, 113, 113, 0.2)' },
-              },
-              blink: {
-                '0%, 96%, 100%': { transform: 'scaleY(1)' },
-                '98%': { transform: 'scaleY(0.1)' },
-              },
-              spin: {
-                'from': { transform: 'rotate(0deg)' },
-                'to': { transform: 'rotate(360deg)' }
+              fadeIn: {
+                'from': { opacity: '0', transform: 'translateY(10px)' },
+                'to': { opacity: '1', transform: 'translateY(0)' }
               }
             }
           }
@@ -78,7 +52,6 @@
     <style>
       body {
         background-color: #F8FAFC;
-        /* Subtle dot pattern for professional look */
         background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
         background-size: 24px 24px;
       }
@@ -87,28 +60,18 @@
         background-image: radial-gradient(#1e293b 1px, transparent 1px);
       }
       
-      /* Bot Eye Animation Helpers */
-      .bot-eye {
-        transform-origin: center;
+      @media print {
+        @page { margin: 15mm; size: A4; }
+        body { background: white !important; background-image: none !important; color: black !important; }
+        aside, header, nav, button, .no-print, .sidebar-admin { display: none !important; }
+        main { margin: 0 !important; padding: 0 !important; width: 100% !important; background: white !important; }
+        section { break-inside: avoid; margin-bottom: 2rem !important; border: 1px solid #eee !important; padding: 20px !important; border-radius: 15px !important; }
       }
 
-      ::-webkit-scrollbar {
-        width: 8px;
-        height: 8px;
-      }
-      ::-webkit-scrollbar-track {
-        background: transparent;
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #cbd5e1;
-        border-radius: 4px;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: #94a3b8;
-      }
-      .dark ::-webkit-scrollbar-thumb {
-        background: #334155;
-      }
+      .bot-eye { transform-origin: center; }
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+      .dark ::-webkit-scrollbar-thumb { background: #334155; }
     </style>
   <script type="importmap">
 {

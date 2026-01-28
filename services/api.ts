@@ -57,10 +57,66 @@ export const deleteAnnouncement = async (id: number) => {
   if (error) throw error;
 };
 
+// --- FUNÇÃO DE ANALYTICS REAIS COM FILTRO DE MÊS/ANO ---
+export const fetchRealAnalytics = async (month: number, year: number) => {
+  // Criar range de datas para o mês selecionado
+  const startDate = new Date(year, month, 1).toISOString();
+  const endDate = new Date(year, month + 1, 0, 23, 59, 59).toISOString();
+
+  const { data: admissions, error } = await supabase
+    .from('admissions')
+    .select('*')
+    .gte('created_at', startDate)
+    .lte('created_at', endDate);
+
+  if (error) throw error;
+
+  const total = admissions.length;
+  if (total === 0) return null;
+
+  // Processamento de Gênero
+  const male = admissions.filter(a => a.gender === 'M').length;
+  const female = admissions.filter(a => a.gender === 'F').length;
+
+  // Processamento de Idade
+  const ages = admissions.map(a => {
+    const match = a.age.match(/\d+/);
+    return match ? parseInt(match[0]) : 0;
+  });
+  const avgAge = ages.reduce((a, b) => a + b, 0) / total;
+
+  // Respiratório
+  const inVM = admissions.filter(a => a.is_vm).length;
+  const spont = total - inVM;
+  
+  // Motor
+  const avgIMS = admissions.reduce((acc, a) => acc + (a.ims_score || 0), 0) / total;
+  const avgMRC = admissions.reduce((acc, a) => acc + (a.mrc_score || 0), 0) / total;
+
+  return {
+    general: {
+      total,
+      male,
+      female,
+      avgAge: avgAge.toFixed(1)
+    },
+    respiratory: {
+      inVM,
+      spont,
+      vmPercent: ((inVM / total) * 100).toFixed(1)
+    },
+    motor: {
+      avgIMS: avgIMS.toFixed(1),
+      avgMRC: avgMRC.toFixed(1)
+    }
+  };
+};
+
 export const fetchDashboardData = async (): Promise<DashboardData | null> => {
   try {
     const { data, error } = await supabase.from('unit_stats').select('*').single();
     if (error) throw error;
+    
     const mockClinical: ClinicalMetrics = {
       admissionsVM: [{ month: 'Jan', value: 12 }, { month: 'Fev', value: 15 }, { month: 'Mar', value: 10 }, { month: 'Abr', value: 18 }, { month: 'Mai', value: 14 }, { month: 'Jun', value: 16 }],
       avgTimeFirstTRE: 36,
@@ -77,6 +133,7 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
       reintubationRate: 11.1,
       extubationsHistory: []
     };
+
     return {
       activePatients: data.active_patients,
       occupancyRate: data.occupancy_rate,
@@ -115,43 +172,19 @@ export const saveEvolution = async (evolutionData: any) => {
   return data;
 };
 
-// --- CATÁLOGO DE PROFISSIONAIS (MÉDICOS E ENFERMEIROS) ---
 export const fetchStaffCatalog = async () => {
-  const { data, error } = await supabase
-    .from('staff_catalog')
-    .select('*')
-    .order('name', { ascending: true });
-  
-  if (error) {
-    console.error("Erro ao buscar catálogo:", error.message);
-    // Retorna vazio se a tabela não existir ainda para não travar o app
-    if (error.message.includes('relation "staff_catalog" does not exist')) return [];
-    throw error;
-  }
+  const { data, error } = await supabase.from('staff_catalog').select('*').order('name', { ascending: true });
+  if (error) return [];
   return data || [];
 };
 
 export const addStaffToCatalog = async (name: string, type: 'medico' | 'enfermeiro') => {
-  const { data, error } = await supabase
-    .from('staff_catalog')
-    .insert([{ name: name.trim(), type }])
-    .select();
-  
-  if (error) {
-    console.error("Erro ao inserir profissional:", error.message);
-    throw error;
-  }
+  const { data, error } = await supabase.from('staff_catalog').insert([{ name: name.trim(), type }]).select();
+  if (error) throw error;
   return data;
 };
 
 export const removeStaffFromCatalog = async (id: number) => {
-  const { error } = await supabase
-    .from('staff_catalog')
-    .delete()
-    .eq('id', id);
-  
-  if (error) {
-    console.error("Erro ao deletar profissional:", error.message);
-    throw error;
-  }
+  const { error } = await supabase.from('staff_catalog').delete().eq('id', id);
+  if (error) throw error;
 };
