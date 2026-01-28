@@ -1,6 +1,33 @@
 
-import { Announcement, DashboardData } from '../types';
+import { Announcement, DashboardData, DutyShift } from '../types';
 import { supabase } from '../lib/supabase';
+
+export const fetchProfiles = async () => {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('full_name, role')
+    .order('full_name');
+  if (error) throw error;
+  return data;
+};
+
+export const fetchGlobalRoster = async (monthYear: string): Promise<DutyShift[]> => {
+  const { data, error } = await supabase
+    .from('roster')
+    .select('*')
+    .eq('month_year', monthYear);
+  
+  if (error) {
+    console.error("Erro ao buscar escala:", error);
+    return [];
+  }
+  return data.map(item => ({
+    id: item.id,
+    date: item.date,
+    period: item.period,
+    staff: item.staff // Assume que 'staff' é uma coluna do tipo text[] no Supabase
+  }));
+};
 
 export const fetchAnnouncements = async (): Promise<Announcement[]> => {
   try {

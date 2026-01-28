@@ -1,6 +1,7 @@
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { DutyShift } from '../types';
+import { fetchGlobalRoster } from '../services/api';
 
 interface Props {
   userName: string;
@@ -10,29 +11,32 @@ interface Props {
 const UserRosterView: React.FC<Props> = ({ userName, onBack }) => {
   const [currentMonth, setCurrentMonth] = useState(new Date().getMonth());
   const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
+  const [roster, setRoster] = useState<DutyShift[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const roster: DutyShift[] = useMemo(() => {
-    const saved = localStorage.getItem('global_roster');
-    return saved ? JSON.parse(saved) : [];
-  }, []);
+  const monthYear = useMemo(() => `${(currentMonth + 1).toString().padStart(2, '0')}/${currentYear}`, [currentMonth, currentYear]);
 
-  const daysInMonth = useMemo(() => {
-    return new Date(currentYear, currentMonth + 1, 0).getDate();
-  }, [currentMonth, currentYear]);
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      const data = await fetchGlobalRoster(monthYear);
+      setRoster(data);
+      setLoading(false);
+    };
+    load();
+  }, [monthYear]);
 
-  const firstDayOfMonth = useMemo(() => {
-    return new Date(currentYear, currentMonth, 1).getDay();
-  }, [currentMonth, currentYear]);
-
-  const monthName = useMemo(() => {
-    return new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date(currentYear, currentMonth));
-  }, [currentMonth, currentYear]);
+  const daysInMonth = useMemo(() => new Date(currentYear, currentMonth + 1, 0).getDate(), [currentMonth, currentYear]);
+  const firstDayOfMonth = useMemo(() => new Date(currentYear, currentMonth, 1).getDay(), [currentMonth, currentYear]);
+  const monthName = useMemo(() => new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date(currentYear, currentMonth)), [currentMonth, currentYear]);
 
   const myShifts = useMemo(() => {
     return roster.filter(shift => 
       shift.staff.some(name => name.toLowerCase().includes(userName.toLowerCase()))
     );
   }, [roster, userName]);
+
+  if (loading) return <div className="h-full flex items-center justify-center text-indigo-500"><i className="fas fa-circle-notch fa-spin text-3xl"></i></div>;
 
   return (
     <div className="flex flex-col h-full animate-fadeIn">
@@ -79,7 +83,7 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack }) => {
                    ))}
                 </div>
                 {dayShifts.length > 0 && (
-                    <span className="text-[8px] font-bold text-indigo-100 uppercase tracking-tighter absolute bottom-2">
+                    <span className="text-[8px] font-bold text-indigo-100 uppercase tracking-tighter absolute bottom-2 text-center w-full px-1">
                         {dayShifts.map(s => s.period[0]).join('/')}
                     </span>
                 )}
@@ -89,18 +93,9 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack }) => {
         </div>
         
         <div className="mt-12 flex justify-center gap-8 border-t border-slate-200 dark:border-slate-700 pt-8">
-            <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-indigo-600"></div>
-                <span className="text-[10px] font-bold text-slate-500 uppercase">Manhã</span>
-            </div>
-            <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-amber-500"></div>
-                <span className="text-[10px] font-bold text-slate-500 uppercase">Tarde</span>
-            </div>
-            <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-purple-500"></div>
-                <span className="text-[10px] font-bold text-slate-500 uppercase">Noite</span>
-            </div>
+            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-indigo-600"></div><span className="text-[10px] font-bold text-slate-500 uppercase">Manhã</span></div>
+            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-amber-500"></div><span className="text-[10px] font-bold text-slate-500 uppercase">Tarde</span></div>
+            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-purple-500"></div><span className="text-[10px] font-bold text-slate-500 uppercase">Noite</span></div>
         </div>
       </div>
     </div>
