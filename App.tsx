@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { fetchAnnouncements } from './services/api';
-import { Announcement } from './types';
+import { Announcement, ResourceItem } from './types';
 import QuickActionCard from './components/QuickActionCard';
 import AnnouncementsModal from './components/AnnouncementsModal';
-import DashboardModal from './components/DashboardModal';
 import FisioBot from './components/FisioBot';
-import ExtubationChart from './components/ExtubationChart';
+import SearchBar from './components/SearchBar';
+import LiveStatusStrip from './components/LiveStatusStrip';
+import AdmissionsView from './components/AdmissionsView';
+import MonitoringView from './components/MonitoringView';
+import LoginScreen from './components/LoginScreen';
+import AdminDashboard from './components/AdminDashboard';
 import { MAIN_TOOLS, PROTOCOLS, QUICK_LINKS, EVOLUTION_LINKS, STATION_LINKS, ATTENDANCE_LINKS } from './constants';
 
 const App: React.FC = () => {
@@ -13,15 +17,19 @@ const App: React.FC = () => {
     return localStorage.getItem('theme') === 'dark';
   });
   
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userRole, setUserRole] = useState<'admin' | 'user' | 'guest'>('guest');
+  
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isDashboardOpen, setIsDashboardOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [hasUnread, setHasUnread] = useState(false);
   const [showToast, setShowToast] = useState(false);
   const [greeting, setGreeting] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentDate, setCurrentDate] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeView, setActiveView] = useState<'home' | 'admissions' | 'monitoring' | 'admin'>('home');
 
   // Toggle Theme
   useEffect(() => {
@@ -55,6 +63,8 @@ const App: React.FC = () => {
 
   // Initial Data Load
   useEffect(() => {
+    if (!isLoggedIn) return;
+    
     const loadData = async () => {
       setLoading(true);
       const data = await fetchAnnouncements();
@@ -79,7 +89,19 @@ const App: React.FC = () => {
     };
 
     loadData();
-  }, []);
+  }, [isLoggedIn]);
+
+  const handleLogin = (role: 'admin' | 'user' | 'guest') => {
+    setUserRole(role);
+    setIsLoggedIn(true);
+    if (role === 'admin') setActiveView('admin');
+    else setActiveView('home');
+  };
+
+  const handleLogout = () => {
+    setIsLoggedIn(false);
+    setActiveView('home');
+  };
 
   const handleOpenModal = () => {
     setIsModalOpen(true);
@@ -91,324 +113,300 @@ const App: React.FC = () => {
     }
   };
 
-  return (
-    <div className="h-screen bg-[#F0F4F8] dark:bg-[#0B1120] transition-colors duration-300 flex overflow-hidden font-sans">
-      
-      {/* Decorative Soft Blobs (Fixed Background) */}
-      <div className="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-200/30 dark:bg-indigo-900/20 rounded-full blur-[100px] pointer-events-none"></div>
-      <div className="fixed bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-pink-200/30 dark:bg-pink-900/20 rounded-full blur-[100px] pointer-events-none"></div>
+  const filterItems = (items: ResourceItem[]) => {
+    let filtered = items;
+    
+    if (userRole !== 'admin') {
+      filtered = filtered.filter(item => item.title !== "Indicadores");
+    }
 
-      {/* Mobile Sidebar Overlay */}
+    if (!searchTerm) return filtered;
+    return filtered.filter(item => 
+      item.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      item.description.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  };
+
+  const handleViewChange = (view: 'home' | 'admissions' | 'monitoring' | 'admin') => {
+    setActiveView(view);
+    setSidebarOpen(false);
+  };
+
+  const handleQuickActionClick = (e: React.MouseEvent, title: string) => {
+    if (title === "Admissões") {
+      e.preventDefault();
+      handleViewChange('admissions');
+    } else if (title === "Monitorizações") {
+      e.preventDefault();
+      handleViewChange('monitoring');
+    }
+  };
+
+  if (!isLoggedIn) {
+    return <LoginScreen onLogin={handleLogin} />;
+  }
+
+  if (activeView === 'admin' && userRole === 'admin') {
+    return <AdminDashboard onBack={() => setActiveView('home')} onLogout={handleLogout} />;
+  }
+
+  return (
+    <div className="h-screen bg-slate-50 dark:bg-[#0B1120] transition-colors duration-300 flex overflow-hidden font-sans">
+      
+      <div className="fixed inset-0 pointer-events-none opacity-20 dark:opacity-10 overflow-hidden">
+         <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-indigo-200 rounded-full blur-[120px]"></div>
+         <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-100 rounded-full blur-[120px]"></div>
+      </div>
+
       {sidebarOpen && (
         <div 
-          className="fixed inset-0 bg-black/40 z-40 lg:hidden backdrop-blur-sm transition-opacity"
+          className="fixed inset-0 bg-slate-900/60 z-40 lg:hidden backdrop-blur-md transition-opacity"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* --- SIDEBAR (Floating Style) --- */}
+      {/* --- SIDEBAR --- */}
       <aside className={`
         fixed lg:relative z-50
         h-[calc(100vh-2rem)] my-4 ml-4
         w-72 
         bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl
-        rounded-[2.5rem]
-        border border-white/50 dark:border-slate-700
-        shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none
+        rounded-[2rem]
+        border border-slate-200 dark:border-slate-700
+        shadow-xl shadow-slate-200/50 dark:shadow-none
         transform transition-transform duration-300 ease-out
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-[110%] lg:translate-x-0'}
         flex flex-col
       `}>
-        {/* Logo Area */}
         <div className="h-24 flex items-center px-8">
-           <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-pediatric-400 to-pediatric-600 text-white flex items-center justify-center text-xl shadow-lg shadow-pediatric-200 dark:shadow-none transform rotate-3">
+           <div className="flex items-center gap-3 cursor-pointer" onClick={() => handleViewChange('home')}>
+              <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg shadow-lg shadow-indigo-200 dark:shadow-none transition-transform hover:scale-110">
                 <i className="fas fa-heartbeat"></i>
               </div>
               <div>
-                <h1 className="font-display font-bold text-xl text-slate-800 dark:text-white leading-none">Portal UTI</h1>
-                <p className="text-xs text-pediatric-500 font-bold uppercase tracking-widest mt-1">Pediátrica</p>
+                <h1 className="font-display font-bold text-lg text-slate-800 dark:text-white leading-none tracking-tight">Portal UTI</h1>
+                <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-[0.2em] mt-1">Pediátrica HGP</p>
               </div>
            </div>
         </div>
 
-        {/* Navigation */}
         <div className="flex-1 overflow-y-auto py-2 px-6 space-y-8">
-          
           <div>
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 px-2">Acesso Rápido</h3>
-            <div className="space-y-3">
-              <button 
-                onClick={() => setIsDashboardOpen(true)}
-                className="w-full flex items-center gap-4 px-4 py-4 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-200 dark:shadow-none hover:shadow-xl hover:scale-[1.02] transition-all group"
-              >
-                <span className="w-6 flex justify-center text-white/90 group-hover:text-white transition-colors">
-                  <i className="fas fa-chart-line text-lg"></i>
-                </span>
-                <span className="font-bold text-sm">Indicadores</span>
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 px-2">Navegação Principal</h3>
+            <div className="space-y-2">
+              <button onClick={() => handleViewChange('home')} className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeView === 'home' ? 'bg-indigo-600 text-white shadow-lg' : 'bg-slate-50 dark:bg-slate-700/50 text-slate-600 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/30'}`}>
+                <i className="fas fa-home w-5"></i> Início
               </button>
-              
-              <button 
-                onClick={handleOpenModal}
-                className="w-full flex items-center gap-4 px-4 py-4 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-200 dark:shadow-none hover:shadow-xl hover:scale-[1.02] transition-all group"
-              >
-                <div className="relative w-6 flex justify-center text-white/90 group-hover:text-white transition-colors">
-                  <i className="fas fa-bullhorn text-lg"></i>
-                  {hasUnread && <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-purple-600"></span>}
-                </div>
-                <span className="font-bold text-sm">Avisos</span>
+              {userRole === 'admin' && (
+                <button onClick={() => handleViewChange('admin')} className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeView === 'admin' ? 'bg-indigo-600 text-white shadow-lg' : 'bg-slate-50 dark:bg-slate-700/50 text-slate-600 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/30'}`}>
+                  <i className="fas fa-user-shield w-5"></i> Painel Admin
+                </button>
+              )}
+              <button onClick={() => handleViewChange('admissions')} className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeView === 'admissions' ? 'bg-indigo-600 text-white shadow-lg' : 'bg-slate-50 dark:bg-slate-700/50 text-slate-600 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/30'}`}>
+                <i className="fas fa-baby-carriage w-5"></i> Admissões
+              </button>
+              <button onClick={() => handleViewChange('monitoring')} className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeView === 'monitoring' ? 'bg-indigo-600 text-white shadow-lg' : 'bg-slate-50 dark:bg-slate-700/50 text-slate-600 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/30'}`}>
+                <i className="fas fa-heartbeat w-5"></i> Monitorização
+              </button>
+              <button onClick={handleOpenModal} className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-slate-50 dark:bg-slate-700/50 text-slate-600 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/30 transition-all font-bold text-sm">
+                <i className="fas fa-bullhorn w-5"></i> Mural {hasUnread && <span className="w-2 h-2 bg-rose-500 rounded-full ml-auto"></span>}
               </button>
             </div>
           </div>
 
           <div>
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 px-2">Postos</h3>
-            <div className="space-y-3">
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 px-2">Postos de Internação</h3>
+            <div className="space-y-2">
               {STATION_LINKS.map((station, idx) => (
-                 <a 
-                   key={idx}
-                   href={station.url}
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   className="flex items-center gap-4 px-4 py-4 rounded-[1.5rem] border border-transparent bg-slate-50 dark:bg-slate-700/30 hover:bg-white hover:border-slate-100 hover:scale-[1.02] hover:shadow-lg transition-all group"
-                 >
-                   <div className="w-8 h-8 rounded-full bg-white dark:bg-slate-600 flex items-center justify-center text-purple-500 shadow-sm group-hover:bg-purple-50">
-                     <i className="fas fa-bed text-xs"></i>
-                   </div>
-                   <span className="font-bold text-slate-700 dark:text-slate-200 text-sm">{station.name}</span>
+                 <a key={idx} href={station.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all text-slate-500 dark:text-slate-400 hover:text-indigo-600 font-bold text-xs uppercase tracking-wider">
+                   <i className="fas fa-bed text-[10px]"></i> {station.name}
                  </a>
               ))}
             </div>
           </div>
-
-          <div>
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 px-2">Suporte</h3>
-            <a href="https://wa.me/5574988734806" target="_blank" rel="noreferrer" className="flex items-center gap-4 px-4 py-3 rounded-2xl text-slate-500 hover:text-emerald-600 hover:bg-emerald-50/50 transition-all">
-                <div className="w-6 flex justify-center">
-                    <i className="fab fa-whatsapp text-xl"></i>
-                </div>
-                <span className="text-sm font-bold">Falar com Hian</span>
-            </a>
-          </div>
-
         </div>
         
-        {/* Sidebar Footer */}
-        <div className="p-6">
-           <div className="bg-gradient-to-br from-purple-50 to-fuchsia-50 dark:from-slate-700 dark:to-slate-800 rounded-3xl p-5 text-center border border-purple-100/50 dark:border-slate-600">
-              <p className="text-xs text-purple-400 dark:text-slate-400 font-bold mb-1">Versão 2.0</p>
-              <p className="text-[10px] text-slate-400">Desenvolvido por Hian Oliveira</p>
+        <div className="p-6 space-y-2">
+           <button onClick={handleLogout} className="w-full py-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 font-bold text-xs uppercase tracking-widest hover:bg-rose-100 transition-all">
+              <i className="fas fa-sign-out-alt mr-2"></i> Logout
+           </button>
+           <div className="bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-4 border border-slate-100 dark:border-slate-700 text-center">
+              <p className="text-[10px] text-slate-400 font-bold mb-1">PRO SYSTEM V2.6</p>
+              <p className="text-[9px] text-slate-300 font-medium">Equipe de Fisioterapia</p>
            </div>
         </div>
       </aside>
 
       {/* --- MAIN CONTENT --- */}
-      <main className="flex-1 flex flex-col h-screen overflow-hidden relative pt-24">
+      <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
         
-        {/* Top Header (Fixed & Full Width) */}
-        <header className="fixed top-0 left-0 w-full h-24 flex items-center justify-between px-8 sm:px-12 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-lg border-b border-slate-200/50 dark:border-slate-700/50 transition-all lg:pl-80">
-          <div className="flex items-center gap-4">
-             <button 
-               onClick={() => setSidebarOpen(true)}
-               className="lg:hidden p-3 bg-white dark:bg-slate-800 text-slate-500 rounded-2xl shadow-sm"
-             >
-               <i className="fas fa-bars"></i>
-             </button>
-             <div className="hidden md:block bg-white/50 dark:bg-slate-800/50 backdrop-blur-md px-6 py-2 rounded-full border border-white/40 dark:border-slate-700">
-               <p className="text-sm text-slate-600 dark:text-slate-300 font-bold capitalize flex items-center gap-2">
-                 <i className="far fa-calendar text-indigo-400"></i>
-                 {currentDate}
-               </p>
+        <header className="h-20 flex items-center justify-between px-8 sm:px-12 bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl border-b border-slate-200/50 dark:border-slate-700/50 z-30 transition-all">
+          <div className="flex items-center gap-6">
+             <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 bg-white dark:bg-slate-800 rounded-xl shadow-sm flex items-center justify-center text-slate-500"><i className="fas fa-bars"></i></button>
+             <div className="hidden md:flex items-center gap-4 text-slate-400 font-bold text-xs uppercase tracking-widest">
+                <span className="flex items-center gap-2"><i className="far fa-calendar-alt text-indigo-500"></i> {currentDate}</span>
              </div>
           </div>
 
-          <div className="flex items-center gap-4">
-             <button 
-                onClick={() => setDarkMode(!darkMode)}
-                className="w-12 h-12 rounded-full bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center hover:bg-indigo-50 dark:hover:bg-slate-700 transition-all shadow-sm"
-                title="Alternar Tema"
-             >
-                {darkMode ? <i className="fas fa-sun text-lg"></i> : <i className="fas fa-moon text-lg"></i>}
-             </button>
-             
-             <div className="flex items-center gap-4 pl-4 border-l border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-3">
+             <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center transition-all border border-slate-100 dark:border-slate-700 shadow-sm">{darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}</button>
+             <div className="h-10 w-px bg-slate-200 dark:bg-slate-700 mx-2"></div>
+             <div className="flex items-center gap-3 group cursor-pointer">
                 <div className="text-right hidden sm:block">
-                    <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Equipe Fisio</p>
-                    <p className="text-xs text-slate-400 font-bold">Plantão Diurno</p>
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{userRole === 'admin' ? 'Admin Master' : userRole === 'guest' ? 'Convidado' : 'Equipe UTI'}</p>
+                    <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-tighter">Fisioterapeuta</p>
                 </div>
-                <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 p-0.5 shadow-md cursor-pointer hover:scale-105 transition-transform">
-                    <div className="w-full h-full bg-white dark:bg-slate-900 rounded-full flex items-center justify-center">
-                        <span className="font-bold text-sm bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 to-purple-500">EF</span>
-                    </div>
+                <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-100 dark:shadow-none">
+                  {userRole === 'admin' ? 'AD' : userRole === 'guest' ? 'CV' : 'FT'}
                 </div>
              </div>
           </div>
         </header>
 
-        {/* Scrollable Area */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 pb-12 scroll-smooth">
-            <div className="max-w-[1600px] mx-auto space-y-12">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 pt-6 pb-12">
+            <div className="max-w-7xl mx-auto">
                 
-                {/* Welcome Banner (Curvy) - Increased margin-top for larger mascot/bubble */}
-                <div className="relative mt-36 lg:mt-48 group">
-                     {/* Floating Mascot positioned absolutely to break container bounds */}
-                     {/* Increased scale and adjusted top position */}
-                     <div className="absolute -top-6 right-4 md:right-20 z-20 pointer-events-none md:pointer-events-auto">
-                        <div className="scale-90 md:scale-125 origin-bottom-right">
-                           <FisioBot greeting={greeting} />
-                        </div>
-                     </div>
-
-                    <div className="relative rounded-[3rem] p-8 sm:p-12 shadow-2xl overflow-hidden bg-indigo-600">
-                         {/* Abstract Art Background */}
-                         <div className="absolute inset-0 bg-gradient-to-r from-violet-600 to-indigo-600 dark:from-violet-900 dark:to-indigo-900"></div>
-                         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-white opacity-10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4"></div>
-                         <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-pink-500 opacity-20 rounded-full blur-3xl translate-y-1/3 -translate-x-1/4 mix-blend-overlay"></div>
-                        
-                        <div className="relative z-10 text-white max-w-2xl">
-                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/20 text-xs font-bold mb-4">
-                                <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
-                                Sistema Operacional
-                             </div>
-                             <h2 className="text-4xl md:text-5xl font-display font-bold mb-4 leading-tight">
-                                {greeting}, <br/>Equipe!
-                             </h2>
-                             <p className="text-indigo-100 text-lg md:text-xl font-medium mb-8 leading-relaxed opacity-90">
-                                O cuidado transforma vidas. Vamos fazer a diferença na UTI hoje?
-                             </p>
-                             
-                             <div className="flex flex-wrap gap-4">
-                                 <button 
-                                    onClick={handleOpenModal}
-                                    className="px-8 py-4 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl text-sm font-bold transition-all border border-white/20 flex items-center gap-3 hover:-translate-y-1"
-                                 >
-                                    <i className="fas fa-bell"></i> Avisos
-                                 </button>
-                                 <button 
-                                    onClick={() => setIsDashboardOpen(true)}
-                                    className="px-8 py-4 bg-white text-indigo-600 rounded-2xl text-sm font-bold shadow-lg hover:shadow-indigo-500/30 hover:scale-105 transition-all flex items-center gap-3"
-                                 >
-                                    <i className="fas fa-chart-pie"></i> Painel Clínico
-                                 </button>
-                             </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Section: Main Tools */}
-                <section>
-                    <div className="flex items-center gap-4 mb-6 px-2">
-                        <div className="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-900/30 text-blue-600 flex items-center justify-center text-xl">
-                            <i className="fas fa-th-large"></i>
-                        </div>
-                        <h2 className="text-2xl font-display font-bold text-slate-700 dark:text-slate-200">
-                            Acesso Principal
-                        </h2>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {MAIN_TOOLS.map((tool, idx) => <QuickActionCard key={idx} item={tool} />)}
-                    </div>
-                </section>
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                     {/* Col 1: Evolution & Attendance - Now only Rotina Diaria */}
-                     <div className="space-y-6 lg:col-span-2">
-                        <section className="h-full flex flex-col">
-                            <div className="flex items-center gap-4 mb-6 px-2">
-                                <div className="w-10 h-10 rounded-2xl bg-purple-100 dark:bg-purple-900/30 text-purple-600 flex items-center justify-center">
-                                    <i className="fas fa-clipboard-list"></i>
-                                </div>
-                                <h2 className="text-xl font-display font-bold text-slate-700 dark:text-slate-200">
-                                    Rotina Diária
-                                </h2>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
-                                {EVOLUTION_LINKS.map((tool, idx) => <QuickActionCard key={idx} item={tool} />)}
-                                {ATTENDANCE_LINKS.map((tool, idx) => <QuickActionCard key={idx} item={tool} />)}
-                            </div>
+                {activeView === 'admissions' ? (
+                  <AdmissionsView 
+                    onBack={() => handleViewChange('home')} 
+                  />
+                ) : activeView === 'monitoring' ? (
+                  <MonitoringView 
+                    onBack={() => handleViewChange('home')}
+                  />
+                ) : (
+                  <div className="space-y-12 animate-fadeIn">
+                    {/* Hero Section */}
+                    <div className="relative mt-4 mb-12">
+                        <div className="relative rounded-[2.5rem] p-10 sm:p-14 pb-14 overflow-hidden border border-white/40 dark:border-slate-700 shadow-2xl bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-800">
+                             <div className="absolute inset-0 opacity-10 pointer-events-none rounded-[2.5rem]" style={{backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)', backgroundSize: '40px 40px'}}></div>
+                             <div className="absolute -right-20 -top-20 w-80 h-80 bg-indigo-500/20 rounded-full blur-[100px]"></div>
                             
-                            {/* Insert Chart Here to fill empty vertical space */}
-                            <div className="flex-1">
-                                <ExtubationChart onClick={() => setIsDashboardOpen(true)} />
-                            </div>
-                        </section>
-                     </div>
-
-                     {/* Col 2: Protocols - Keeping to the right */}
-                     <div className="lg:col-span-1">
-                        <section className="h-full flex flex-col">
-                            <div className="flex items-center gap-4 mb-6 px-2">
-                                <div className="w-10 h-10 rounded-2xl bg-pink-100 dark:bg-pink-900/30 text-pink-600 flex items-center justify-center">
-                                    <i className="fas fa-book-medical"></i>
+                            <div className="relative z-10 flex flex-col md:flex-row items-center gap-16 lg:gap-24">
+                                <div className="flex-1 text-white max-w-xl">
+                                     <h2 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold mb-4 tracking-tight leading-none">
+                                        Central de <br/><span className="text-indigo-400">Comando</span>
+                                     </h2>
+                                     <p className="text-slate-300 text-base md:text-lg font-medium mb-10 leading-relaxed max-w-md">
+                                        Monitoramento e ferramentas de suporte para a equipe de fisioterapia pediátrica do HGP.
+                                     </p>
+                                     
+                                     <div className="flex flex-wrap gap-4">
+                                         <button onClick={() => handleViewChange('admissions')} className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold shadow-xl shadow-indigo-900/40 transition-all flex items-center gap-3 group">
+                                            <i className="fas fa-baby-carriage transition-transform group-hover:scale-110"></i> Novas Admissões
+                                         </button>
+                                         <button onClick={() => handleViewChange('monitoring')} className="px-8 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl text-sm font-bold transition-all border border-white/10 flex items-center gap-3 group">
+                                            <i className="fas fa-heartbeat transition-transform group-hover:scale-110"></i> Monitorizações
+                                         </button>
+                                     </div>
                                 </div>
-                                <h2 className="text-xl font-display font-bold text-slate-700 dark:text-slate-200">
-                                    Protocolos
-                                </h2>
+                                
+                                {/* Mascote Integrado no Hero - Ajustado para ficar na direita */}
+                                <div className="hidden md:flex flex-col items-end justify-center shrink-0 pr-12 w-[300px]">
+                                   <div className="relative pt-4">
+                                      <div className="absolute inset-0 bg-indigo-400/20 blur-[60px] rounded-full scale-150 animate-pulse"></div>
+                                      <FisioBot greeting={greeting} inHero={true} bubblePosition="left" />
+                                   </div>
+                                </div>
                             </div>
-                            <div className="grid grid-cols-1 gap-6">
-                                {PROTOCOLS.map((tool, idx) => <QuickActionCard key={idx} item={tool} />)}
-                            </div>
-                        </section>
-                     </div>
-                </div>
-
-                {/* Section: External Links - Moved to Bottom for Organization */}
-                <section>
-                    <div className="flex items-center gap-4 mb-6 px-2">
-                        <div className="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center">
-                            <i className="fas fa-link"></i>
                         </div>
-                        <h2 className="text-xl font-display font-bold text-slate-700 dark:text-slate-200">
-                            Links Externos
-                        </h2>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {QUICK_LINKS.map((tool, idx) => <QuickActionCard key={idx} item={tool} />)}
-                    </div>
-                </section>
 
-                {/* Footer Spacer */}
-                <div className="h-10"></div>
+                    <div className="-mt-16 relative z-10 space-y-4">
+                        <SearchBar value={searchTerm} onChange={setSearchTerm} />
+                        <LiveStatusStrip />
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+                        <div className="lg:col-span-2 space-y-12">
+                            <section>
+                                <div className="flex items-center justify-between mb-8 px-2">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-2 h-8 bg-indigo-500 rounded-full"></div>
+                                        <h2 className="text-xl font-display font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">Rotina & Evolução</h2>
+                                    </div>
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Acesso Rápido</span>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                    {filterItems([...EVOLUTION_LINKS, ...ATTENDANCE_LINKS]).map((tool, idx) => (
+                                        <QuickActionCard key={idx} item={tool} />
+                                    ))}
+                                </div>
+                            </section>
+                        </div>
+
+                        <div className="space-y-12">
+                            <section>
+                                 <div className="flex items-center gap-3 mb-8 px-2">
+                                    <div className="w-2 h-8 bg-rose-500 rounded-full"></div>
+                                    <h2 className="text-xl font-display font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">Diretrizes</h2>
+                                </div>
+                                <div className="space-y-4">
+                                    {filterItems(PROTOCOLS).map((tool, idx) => (
+                                        <QuickActionCard key={idx} item={tool} />
+                                    ))}
+                                </div>
+                            </section>
+
+                            <section>
+                                 <div className="flex items-center gap-3 mb-8 px-2">
+                                    <div className="w-2 h-8 bg-slate-300 dark:bg-slate-600 rounded-full"></div>
+                                    <h2 className="text-xl font-display font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">Sistemas</h2>
+                                </div>
+                                <div className="grid grid-cols-1 gap-4">
+                                    {filterItems(QUICK_LINKS).map((tool, idx) => (
+                                        <QuickActionCard key={idx} item={tool} />
+                                    ))}
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+
+                    <section>
+                        <div className="flex items-center gap-3 mb-8 px-2 border-t border-slate-200 dark:border-slate-700 pt-12">
+                            <div className="w-2 h-8 bg-amber-500 rounded-full"></div>
+                            <h2 className="text-xl font-display font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">Gestão Operacional</h2>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                            {filterItems(MAIN_TOOLS).map((tool, idx) => (
+                                <QuickActionCard 
+                                  key={idx} 
+                                  item={tool} 
+                                  onClick={(e) => handleQuickActionClick(e, tool.title)}
+                                />
+                            ))}
+                        </div>
+                    </section>
+
+                    <div className="h-20"></div>
+                  </div>
+                )}
             </div>
         </div>
-
       </main>
 
       {/* --- Notification Toast --- */}
       {showToast && (
-          <div className="fixed bottom-8 right-8 z-[60] bg-white dark:bg-slate-800 border-none text-slate-800 dark:text-white p-6 rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.1)] flex items-center gap-5 animate-slideIn max-w-sm">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-pink-400 to-rose-500 flex items-center justify-center shrink-0 text-white shadow-lg shadow-pink-200">
+          <div className="fixed bottom-8 right-8 z-[60] bg-slate-900 text-white p-5 rounded-2xl shadow-2xl flex items-center gap-4 animate-slideIn border border-slate-700">
+              <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-sm shadow-lg shadow-indigo-900/40">
                   <i className="fas fa-bell"></i>
               </div>
               <div className="flex-1">
-                  <h4 className="font-display font-bold text-base">Novas atualizações</h4>
-                  <p className="text-sm opacity-60 font-medium mt-0.5">Confira o quadro de avisos.</p>
+                  <h4 className="font-bold text-sm">Atualização do Mural</h4>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Novas mensagens recebidas</p>
               </div>
-              <button onClick={() => setShowToast(false)} className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-400 flex items-center justify-center transition-colors"><i className="fas fa-times"></i></button>
+              <button onClick={() => setShowToast(false)} className="text-slate-500 hover:text-white"><i className="fas fa-times"></i></button>
           </div>
       )}
 
-      {/* --- Modals --- */}
-      <AnnouncementsModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
-        announcements={announcements} 
-        loading={loading}
-      />
-      
-      <DashboardModal
-        isOpen={isDashboardOpen}
-        onClose={() => setIsDashboardOpen(false)}
-      />
+      {/* Modals */}
+      <AnnouncementsModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} announcements={announcements} loading={loading} />
       
       <style>{`
-        .animate-fadeIn { animation: fadeIn 0.3s ease-out; }
-        .animate-fadeInUp { animation: fadeInUp 0.5s ease-out forwards; opacity: 0; transform: translateY(20px); }
-        .animate-slideIn { animation: slideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
-        
+        .animate-fadeIn { animation: fadeIn 0.4s ease-out; }
+        .animate-slideIn { animation: slideIn(0.16, 1, 0.3, 1); }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
-        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes slideIn { from { transform: translateY(100px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
       `}</style>
     </div>
   );

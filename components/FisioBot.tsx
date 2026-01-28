@@ -2,196 +2,140 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 
 interface Props {
   greeting?: string;
+  inHero?: boolean;
+  bubblePosition?: 'left' | 'top';
 }
 
 type EyeExpression = 'normal' | 'happy' | 'wink' | 'surprised';
 
 const FUN_PHRASES = [
-  "Oi! Eu sou o Pulmi, seu assistente! 🤖",
-  "Bip bip! Pulmi na área! 💙",
-  "Já checou a pressão do cuff hoje?",
-  "Pode me chamar de Pulmi!",
-  "Ventilação mecânica é minha paixão!",
-  "Não esqueça de lavar as mãos! 🧼",
-  "Pulmi recomenda: Movimento é vida! ⚡",
-  "Cuidado com a extubação acidental!",
-  "Você está fazendo um ótimo trabalho! 💙",
-  "Modo CPAP ativado... Bzzzz...",
-  "Precisa de ajuda com a gasometria?",
-  "O paciente do leito 5 está evoluindo bem?",
-  "Hidrate-se, guerreiro(a)! 💧",
-  "Protocolo de desmame em andamento...",
-  "Sou o Pulmi, e estou de olho nos parâmetros!",
-  "Opa! Tudo sob controle na UTI?"
+  "Olá! Sou o Pulmi, seu parceiro de plantão! 🤖",
+  "Bip bip! Vamos ajudar esses pequenos pulmões hoje? 🎈",
+  "Já checou a pressão do cuff? Segurança em primeiro lugar! 🩺",
+  "Lavar as mãos protege nossos pequenos heróis! 🧼",
+  "Movimento é vida! Já pensou na mobilização precoce hoje? ⚡",
+  "Atenção redobrada para evitar extubações acidentais! ⚠️",
+  "Você faz a diferença na vida de cada criança aqui! 💙",
+  "Modo Pulmi ativado: Focado na mecânica respiratória! 💨",
+  "Precisa de uma mãozinha com os cálculos de ventilação? 🧮",
+  "Desmame ventilatório: paciência e técnica salvam vidas! ✨",
+  "Hidrate-se, colega! Cuidar de você também é prioridade. 💧",
+  "Gasometria na mão? Vamos interpretar esses resultados! 📄",
+  "O posicionamento no leito faz toda a diferença na ventilação! 🛌",
+  "Tudo pronto para o Round multiprofissional de hoje? 📋",
+  "Sorria! Sua energia positiva também ajuda na recuperação. 😊",
+  "Ventilação gentil: protegendo os pulmões do futuro! 👶"
 ];
 
-const FisioBot: React.FC<Props> = ({ greeting }) => {
-  const [message, setMessage] = useState(greeting || '');
+const FisioBot: React.FC<Props> = ({ greeting, inHero = false, bubblePosition = 'left' }) => {
+  const [targetMessage, setTargetMessage] = useState<string>(() => {
+    return greeting && greeting.length > 0 ? greeting : FUN_PHRASES[0];
+  });
+  
+  const [displayedText, setDisplayedText] = useState('');
   const [eyeState, setEyeState] = useState<EyeExpression>('normal');
-  const [isAnimating, setIsAnimating] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rotationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Atualiza a mensagem inicial se o greeting mudar (mudança de turno)
+  // Efeito de Digitação com proteção total contra undefined
   useEffect(() => {
-    if (!isAnimating && greeting) {
-      setMessage(greeting);
-    }
-  }, [greeting, isAnimating]);
-
-  const triggerInteraction = useCallback(() => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-
-    // 1. Escolher frase aleatória (diferente da atual)
-    let newPhrase = message;
-    // Tenta encontrar uma frase nova (limite de tentativas para evitar loop infinito teórico)
-    let attempts = 0;
-    while ((newPhrase === message || newPhrase === greeting) && attempts < 10) {
-      const randomIndex = Math.floor(Math.random() * FUN_PHRASES.length);
-      newPhrase = FUN_PHRASES[randomIndex];
-      attempts++;
-    }
+    if (typingTimerRef.current) clearInterval(typingTimerRef.current);
+    setDisplayedText('');
     
-    // 2. Escolher expressão aleatória
-    const expressions: EyeExpression[] = ['happy', 'wink', 'surprised'];
-    const randomExpression = expressions[Math.floor(Math.random() * expressions.length)];
+    const msg = String(targetMessage || "");
+    if (!msg) return;
 
-    setMessage(newPhrase);
-    setEyeState(randomExpression);
-    setIsAnimating(true);
+    let idx = 0;
+    typingTimerRef.current = setInterval(() => {
+      if (idx < msg.length) {
+        const char = msg[idx];
+        if (char !== undefined) {
+          setDisplayedText(prev => prev + char);
+          idx++;
+        } else {
+          clearInterval(typingTimerRef.current!);
+        }
+      } else {
+        clearInterval(typingTimerRef.current!);
+      }
+    }, 50);
 
-    // 3. Resetar para o estado normal após 5 segundos (aumentado levemente para leitura)
-    timeoutRef.current = setTimeout(() => {
-      setEyeState('normal');
-      setIsAnimating(false);
-      if (greeting) setMessage(greeting); // Volta para a saudação padrão
-    }, 5000);
-  }, [greeting, message]);
+    return () => { if (typingTimerRef.current) clearInterval(typingTimerRef.current); };
+  }, [targetMessage]);
 
-  // Efeito para acionar o mascote automaticamente a cada 12 segundos
+  const rotatePhrase = useCallback(() => {
+    setTargetMessage(prev => {
+      const others = FUN_PHRASES.filter(p => p !== prev);
+      return others[Math.floor(Math.random() * others.length)];
+    });
+  }, []);
+
   useEffect(() => {
-    const interval = setInterval(() => {
-      triggerInteraction();
-    }, 12000); // Ciclo de 12 segundos
+    rotationTimerRef.current = setInterval(rotatePhrase, 22000);
+    return () => { if (rotationTimerRef.current) clearInterval(rotationTimerRef.current); };
+  }, [rotatePhrase]);
 
-    return () => clearInterval(interval);
-  }, [triggerInteraction]);
-
-  // Renderização condicional dos olhos baseada no estado
-  const renderEyes = () => {
-    const baseEyeClass = "bg-cyan-400 rounded-full shadow-[0_0_20px_rgba(34,211,238,0.8)] transition-all duration-300";
-
-    switch (eyeState) {
-      case 'happy': // Olhos fechados em sorriso ^ ^
-        return (
-          <>
-            <div className="w-6 h-3 border-t-4 border-cyan-400 rounded-full mt-2"></div>
-            <div className="w-6 h-3 border-t-4 border-cyan-400 rounded-full mt-2"></div>
-          </>
-        );
-      case 'wink': // Um aberto, um fechado
-        return (
-          <>
-            <div className={`w-6 h-10 ${baseEyeClass}`}></div>
-            <div className="w-6 h-2 bg-cyan-400 mt-4 rounded-full"></div>
-          </>
-        );
-      case 'surprised': // Olhos grandes e arregalados
-        return (
-          <>
-            <div className={`w-8 h-12 ${baseEyeClass}`}></div>
-            <div className={`w-8 h-12 ${baseEyeClass}`}></div>
-          </>
-        );
-      case 'normal':
-      default: // Normal, com animação de piscar CSS
-        return (
-          <>
-            {/* Olhos normais mudam para happy no hover do grupo pai */}
-            <div className={`w-6 h-10 ${baseEyeClass} group-hover:h-3 group-hover:mt-4 group-hover:rounded-none group-hover:border-t-4 group-hover:border-cyan-400 group-hover:bg-transparent group-hover:shadow-none animate-blink bot-eye`}></div>
-            <div className={`w-6 h-10 ${baseEyeClass} group-hover:h-3 group-hover:mt-4 group-hover:rounded-none group-hover:border-t-4 group-hover:border-cyan-400 group-hover:bg-transparent group-hover:shadow-none animate-blink bot-eye`} style={{animationDelay: '0.1s'}}></div>
-          </>
-        );
+  const handleAction = (type: 'hover' | 'click') => {
+    if (type === 'hover') {
+      setEyeState(['happy', 'surprised'][Math.floor(Math.random() * 2)] as EyeExpression);
+    } else {
+      setEyeState('wink');
+      rotatePhrase();
     }
+  };
+
+  const renderEyes = () => {
+    const baseClass = "bg-cyan-400 rounded-full shadow-[0_0_20px_rgba(34,211,238,0.8)] transition-all duration-300";
+    if (eyeState === 'happy') return (
+      <><div className="w-8 h-4 border-t-4 border-cyan-400 rounded-full mt-4"></div><div className="w-8 h-4 border-t-4 border-cyan-400 rounded-full mt-4"></div></>
+    );
+    if (eyeState === 'wink') return (
+      <><div className={`w-6 h-10 ${baseClass}`}></div><div className="w-8 h-2 bg-cyan-400 mt-6 rounded-full"></div></>
+    );
+    if (eyeState === 'surprised') return (
+      <><div className={`w-10 h-10 ${baseClass} scale-110`}></div><div className={`w-10 h-10 ${baseClass} scale-110`}></div></>
+    );
+    return (
+      <><div className={`w-6 h-10 ${baseClass} animate-blink bot-eye`}></div><div className={`w-6 h-10 ${baseClass} animate-blink bot-eye`} style={{animationDelay: '0.1s'}}></div></>
+    );
   };
 
   return (
     <div 
-      className="relative group cursor-pointer mt-4 select-none" 
-      onClick={triggerInteraction}
-      title="Clique no Pulmi!"
+      className={`relative group cursor-pointer select-none transition-transform duration-500 flex ${bubblePosition === 'top' ? 'flex-col items-center' : 'items-center'} ${inHero ? 'scale-110' : ''}`}
+      onClick={() => handleAction('click')}
+      onMouseEnter={() => handleAction('hover')}
+      onMouseLeave={() => setEyeState('normal')}
     >
       {/* Speech Bubble */}
       <div className={`
-        absolute -top-28 left-1/2 transform -translate-x-1/2 
-        bg-white dark:bg-slate-800 
-        px-5 py-3 rounded-2xl shadow-xl 
-        border-2 border-indigo-100 dark:border-slate-600 
-        whitespace-nowrap z-50 
-        transition-all duration-300
-        ${message ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-2'}
+        absolute z-50 transition-all duration-500 bg-white dark:bg-slate-800 px-6 py-4 rounded-[1.5rem] shadow-2xl border-2 border-indigo-50 dark:border-slate-700 min-w-[180px] max-w-[220px]
+        ${bubblePosition === 'top' 
+          ? 'bottom-full mb-6 left-1/2 -translate-x-1/2' 
+          : 'right-full mr-8 top-1/2 -translate-y-1/2'}
       `}>
-        <p className="text-base font-bold text-indigo-600 dark:text-indigo-400 font-display flex items-center gap-2">
-          {message}
-          {eyeState === 'happy' && <span className="animate-bounce">😄</span>}
-          {eyeState === 'wink' && <span className="animate-pulse">😉</span>}
-          {eyeState === 'surprised' && <span className="animate-ping text-xs">❗</span>}
-          {eyeState === 'normal' && <span className="animate-wiggle">👋</span>}
+        <p className="font-bold text-indigo-600 dark:text-indigo-400 font-display text-center leading-tight italic text-[13px]">
+          "{displayedText || "..."}"
+          <span className="inline-block w-1.5 h-3 bg-indigo-400 ml-1 animate-pulse"></span>
         </p>
-        {/* Bubble Tail */}
-        <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-4 h-4 bg-white dark:bg-slate-800 rotate-45 border-b-2 border-r-2 border-indigo-100 dark:border-slate-600"></div>
+        <div className={`absolute w-4 h-4 bg-white dark:bg-slate-800 rotate-45 border-indigo-50 dark:border-slate-700 
+          ${bubblePosition === 'top' ? '-bottom-2 left-1/2 -translate-x-1/2 border-b-2 border-r-2' : '-right-2 top-1/2 -translate-y-1/2 border-t-2 border-r-2'}`}>
+        </div>
       </div>
 
-      {/* Robot Container */}
-      <div className={`relative w-28 h-28 animate-float ${isAnimating ? 'scale-110' : 'group-hover:scale-105'} transition-transform duration-300`}>
-        
-        {/* Antenna */}
-        <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 w-1.5 h-6 bg-slate-300 dark:bg-slate-600 transition-colors"></div>
-        <div className={`
-          absolute -top-6 left-1/2 transform -translate-x-1/2 w-4 h-4 rounded-full border-2 border-white dark:border-slate-800
-          transition-colors duration-300
-          ${isAnimating ? 'bg-green-400 shadow-[0_0_15px_rgba(74,222,128,0.8)]' : 'bg-red-400 animate-pulse-glow shadow-[0_0_10px_rgba(248,113,113,0.8)]'}
-        `}></div>
-
-        {/* Head */}
-        <div className="absolute inset-0 bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-2xl border-4 border-white dark:border-slate-600 overflow-hidden transition-colors">
-          {/* Face Screen */}
-          <div className="absolute top-3 left-3 right-3 bottom-3 bg-indigo-900 rounded-[2rem] flex items-center justify-center overflow-hidden">
-            
-            {/* Eyes Container */}
-            <div className="flex gap-5 items-center justify-center w-full relative z-10 h-12">
-              {renderEyes()}
-            </div>
-
-            {/* Mouth (Smile) */}
-            <div className={`
-              absolute bottom-5 w-8 h-4 border-b-4 border-cyan-400 rounded-full opacity-80 transition-all duration-300
-              ${eyeState === 'surprised' ? 'w-4 h-4 rounded-full border-4 mb-1' : ''}
-              ${eyeState === 'happy' ? 'mb-1 scale-110' : ''}
-            `}></div>
-            
-            {/* Reflection/Gloss */}
-            <div className="absolute top-0 right-0 w-full h-2/3 bg-gradient-to-b from-white/10 to-transparent skew-y-12 pointer-events-none"></div>
+      {/* Robot Body */}
+      <div className={`relative ${inHero ? 'w-32 h-32' : 'w-28 h-28'} animate-float transition-transform duration-500 group-hover:scale-105 z-20`}>
+        <div className="absolute -top-5 left-1/2 transform -translate-x-1/2 w-1.5 h-6 bg-slate-300 dark:bg-slate-600"></div>
+        <div className={`absolute -top-7 left-1/2 transform -translate-x-1/2 w-4 h-4 rounded-full border-2 border-white dark:border-slate-800 transition-colors duration-500 ${eyeState !== 'normal' ? 'bg-cyan-400 shadow-[0_0_15px_#22d3ee]' : 'bg-red-400 shadow-[0_0_10px_#f87171]'}`}></div>
+        <div className="absolute inset-0 bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-xl border-4 border-white dark:border-slate-700 overflow-hidden">
+          <div className="absolute inset-2.5 bg-slate-900 rounded-[2rem] flex flex-col items-center justify-center overflow-hidden">
+            <div className="flex gap-4 items-center justify-center w-full h-10">{renderEyes()}</div>
+            <div className={`absolute bottom-4 w-7 h-3 border-b-4 border-cyan-400 rounded-full opacity-50 transition-all duration-300 ${eyeState === 'surprised' ? 'w-5 h-5 border-4 mb-0.5' : ''}`}></div>
           </div>
         </div>
-
-        {/* Headphones/Ears */}
-        <div className="absolute top-10 -left-3 w-4 h-12 bg-indigo-200 dark:bg-slate-600 rounded-l-xl border-l-2 border-white/50 transition-colors"></div>
-        <div className="absolute top-10 -right-3 w-4 h-12 bg-indigo-200 dark:bg-slate-600 rounded-r-xl border-r-2 border-white/50 transition-colors"></div>
+        <div className="absolute top-10 -left-2.5 w-3 h-10 bg-indigo-100 dark:bg-slate-700 rounded-l-xl border-l-2 border-white/10"></div>
+        <div className="absolute top-10 -right-2.5 w-3 h-10 bg-indigo-100 dark:bg-slate-700 rounded-r-xl border-r-2 border-white/10"></div>
       </div>
-      
-      {/* Shadow */}
-      <div className="absolute -bottom-5 left-1/2 transform -translate-x-1/2 w-20 h-5 bg-indigo-900/10 dark:bg-black/40 rounded-[100%] blur-md animate-pulse"></div>
-      
-      <style>{`
-        @keyframes fadeInUp {
-            from { opacity: 0; transform: translate(-50%, 10px); }
-            to { opacity: 1; transform: translate(-50%, 0); }
-        }
-        /* Custom adjustment for the CSS-only happy eyes on hover */
-        .group:hover .bot-eye {
-            animation: none;
-        }
-      `}</style>
     </div>
   );
 };

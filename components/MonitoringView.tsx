@@ -1,0 +1,115 @@
+import React, { useState } from 'react';
+
+interface Props {
+  onBack: () => void;
+}
+
+const MonitoringView: React.FC<Props> = ({ onBack }) => {
+  const [selectedPosto, setSelectedPosto] = useState<'A' | 'B' | null>(null);
+
+  // Exemplo de link base. Você pode substituir pela lógica real de links.
+  const getBedLink = (bed: number) => {
+    // URL base do Drive ou sistema de arquivos
+    return `https://drive.google.com/drive/folders/17ZDROMSUQMC6PqP61D_o5qrlmCgnLu9t?q=Leito%20${bed}`;
+  };
+
+  const bedsA = Array.from({ length: 10 }, (_, i) => i + 1);
+  const bedsB = Array.from({ length: 10 }, (_, i) => i + 11);
+
+  return (
+    <div className="flex flex-col h-full animate-fadeIn">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-8 px-2">
+        <div className="flex items-center gap-4">
+          <button 
+            onClick={selectedPosto ? () => setSelectedPosto(null) : onBack}
+            className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:shadow-xl transition-all"
+          >
+            <i className="fas fa-arrow-left"></i>
+          </button>
+          <div>
+            <h2 className="text-3xl font-display font-bold text-slate-800 dark:text-white leading-none">
+              {selectedPosto ? `Leitos - Posto ${selectedPosto}` : 'Monitorizações'}
+            </h2>
+            <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-2">
+              {selectedPosto ? 'Selecione o leito para abrir o PDF' : 'Selecione o posto de internação'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {!selectedPosto ? (
+        /* Seleção de Posto */
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-10">
+          <button 
+            onClick={() => setSelectedPosto('A')}
+            className="group relative h-64 bg-white dark:bg-slate-800 rounded-[3rem] border-4 border-slate-100 dark:border-slate-700 hover:border-indigo-500 transition-all flex flex-col items-center justify-center gap-4 shadow-sm hover:shadow-2xl"
+          >
+            <div className="w-24 h-24 rounded-3xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-500 flex items-center justify-center text-4xl group-hover:scale-110 transition-transform">
+              <i className="fas fa-hospital-user"></i>
+            </div>
+            <div className="text-center">
+              <span className="block text-3xl font-display font-bold text-slate-800 dark:text-white">Posto A</span>
+              <span className="text-sm font-bold text-slate-400 uppercase tracking-widest">Leitos 01 a 10</span>
+            </div>
+            <div className="absolute top-4 right-4 w-12 h-12 rounded-full bg-slate-50 dark:bg-slate-900 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+              <i className="fas fa-chevron-right text-indigo-500"></i>
+            </div>
+          </button>
+
+          <button 
+            onClick={() => setSelectedPosto('B')}
+            className="group relative h-64 bg-white dark:bg-slate-800 rounded-[3rem] border-4 border-slate-100 dark:border-slate-700 hover:border-pink-500 transition-all flex flex-col items-center justify-center gap-4 shadow-sm hover:shadow-2xl"
+          >
+            <div className="w-24 h-24 rounded-3xl bg-pink-50 dark:bg-pink-900/30 text-pink-500 flex items-center justify-center text-4xl group-hover:scale-110 transition-transform">
+              <i className="fas fa-hospital-user"></i>
+            </div>
+            <div className="text-center">
+              <span className="block text-3xl font-display font-bold text-slate-800 dark:text-white">Posto B</span>
+              <span className="text-sm font-bold text-slate-400 uppercase tracking-widest">Leitos 11 a 20</span>
+            </div>
+            <div className="absolute top-4 right-4 w-12 h-12 rounded-full bg-slate-50 dark:bg-slate-900 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+              <i className="fas fa-chevron-right text-pink-500"></i>
+            </div>
+          </button>
+        </div>
+      ) : (
+        /* Grade de Leitos */
+        <div className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm rounded-[3rem] p-8 border border-slate-200 dark:border-slate-700 shadow-inner">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6">
+            {(selectedPosto === 'A' ? bedsA : bedsB).map((bed) => (
+              <a 
+                key={bed}
+                href={getBedLink(bed)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`
+                  aspect-square rounded-[2rem] flex flex-col items-center justify-center gap-2 transition-all shadow-sm border-2
+                  ${selectedPosto === 'A' 
+                    ? 'bg-white dark:bg-slate-800 border-indigo-100 dark:border-indigo-900 hover:bg-indigo-600 hover:text-white hover:border-indigo-600' 
+                    : 'bg-white dark:bg-slate-800 border-pink-100 dark:border-pink-900 hover:bg-pink-600 hover:text-white hover:border-pink-600'
+                  }
+                `}
+              >
+                <i className="fas fa-bed text-2xl"></i>
+                <span className="text-xl font-display font-bold">Leito {bed}</span>
+                <span className="text-[10px] uppercase font-bold opacity-60">Abrir PDF</span>
+              </a>
+            ))}
+          </div>
+
+          <div className="mt-12 p-6 bg-slate-900 text-white rounded-3xl flex items-center gap-6">
+            <div className="w-12 h-12 rounded-full bg-indigo-500/20 flex items-center justify-center text-indigo-400">
+               <i className="fas fa-info-circle"></i>
+            </div>
+            <p className="text-sm font-medium">
+              Os arquivos PDF de monitorização são atualizados diariamente. Caso não encontre o arquivo do dia, entre em contato com a coordenação.
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default MonitoringView;

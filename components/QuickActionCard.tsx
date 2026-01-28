@@ -3,102 +3,54 @@ import { ResourceItem, CardTheme } from '../types';
 
 interface Props {
   item: ResourceItem;
+  onClick?: (e: React.MouseEvent) => void;
 }
 
-const QuickActionCard: React.FC<Props> = ({ item }) => {
+const QuickActionCard: React.FC<Props> = ({ item, onClick }) => {
   const theme = item.theme || 'blue';
 
-  const getThemeStyles = (t: CardTheme) => {
+  const getAccentColor = (t: CardTheme) => {
     switch (t) {
-      case 'pink':
-        return {
-          iconBg: 'bg-pink-100 text-pink-500 dark:bg-pink-900/30 dark:text-pink-300',
-          hoverBg: 'group-hover:bg-pink-50/80 dark:group-hover:bg-pink-900/10',
-          border: 'group-hover:border-pink-200 dark:group-hover:border-pink-800',
-          shadow: 'hover:shadow-pink-100 dark:hover:shadow-none'
-        };
-      case 'yellow':
-        return {
-          iconBg: 'bg-yellow-100 text-yellow-600 dark:bg-yellow-900/30 dark:text-yellow-300',
-          hoverBg: 'group-hover:bg-yellow-50/80 dark:group-hover:bg-yellow-900/10',
-          border: 'group-hover:border-yellow-200 dark:group-hover:border-yellow-800',
-          shadow: 'hover:shadow-yellow-100 dark:hover:shadow-none'
-        };
-      case 'green':
-        return {
-          iconBg: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-300',
-          hoverBg: 'group-hover:bg-emerald-50/80 dark:group-hover:bg-emerald-900/10',
-          border: 'group-hover:border-emerald-200 dark:group-hover:border-emerald-800',
-          shadow: 'hover:shadow-emerald-100 dark:hover:shadow-none'
-        };
-      case 'purple':
-        return {
-          iconBg: 'bg-purple-100 text-purple-500 dark:bg-purple-900/30 dark:text-purple-300',
-          hoverBg: 'group-hover:bg-purple-50/80 dark:group-hover:bg-purple-900/10',
-          border: 'group-hover:border-purple-200 dark:group-hover:border-purple-800',
-          shadow: 'hover:shadow-purple-100 dark:hover:shadow-none'
-        };
+      case 'pink': return 'text-rose-500 bg-rose-50 dark:bg-rose-900/20 border-rose-100 dark:border-rose-800';
+      case 'yellow': return 'text-amber-500 bg-amber-50 dark:bg-amber-900/20 border-amber-100 dark:border-amber-800';
+      case 'green': return 'text-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 border-emerald-100 dark:border-emerald-800';
+      case 'purple': return 'text-indigo-600 bg-indigo-50 dark:bg-indigo-900/20 border-indigo-100 dark:border-indigo-800';
       case 'blue':
-      default:
-        return {
-          iconBg: 'bg-blue-100 text-blue-500 dark:bg-blue-900/30 dark:text-blue-300',
-          hoverBg: 'group-hover:bg-blue-50/80 dark:group-hover:bg-blue-900/10',
-          border: 'group-hover:border-blue-200 dark:group-hover:border-blue-800',
-          shadow: 'hover:shadow-blue-100 dark:hover:shadow-none'
-        };
+      default: return 'text-blue-500 bg-blue-50 dark:bg-blue-900/20 border-blue-100 dark:border-blue-800';
     }
   };
 
-  const styles = getThemeStyles(theme);
+  const accentStyles = getAccentColor(theme);
 
   return (
     <a 
       href={item.url}
       target="_blank"
       rel="noopener noreferrer"
-      className={`
-        group relative flex flex-col h-full
-        bg-white dark:bg-slate-800
-        rounded-[2rem] /* Super rounded corners */
-        border border-slate-100 dark:border-slate-700
-        ${styles.border}
-        shadow-sm hover:shadow-xl ${styles.shadow}
-        transition-all duration-300 ease-out
-        hover:-translate-y-1
-        overflow-hidden
-      `}
+      onClick={onClick}
+      className="group relative flex flex-col bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-xl hover:border-slate-300 dark:hover:border-slate-600 transition-all duration-300 ease-out hover:-translate-y-1 overflow-hidden"
     >
-      {/* Background Soft Glow on Hover */}
-      <div className={`absolute inset-0 opacity-0 transition-opacity duration-500 ${styles.hoverBg}`}></div>
+      <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${theme === 'blue' ? 'from-blue-400 to-indigo-400' : theme === 'pink' ? 'from-rose-400 to-pink-400' : theme === 'green' ? 'from-emerald-400 to-teal-400' : theme === 'purple' ? 'from-indigo-400 to-purple-400' : 'from-amber-400 to-yellow-400'} opacity-0 group-hover:opacity-100 transition-opacity`}></div>
 
-      <div className="relative p-6 flex-1 flex flex-col items-start z-10">
-        <div className="flex justify-between w-full mb-4">
-            <div className={`
-                w-14 h-14 
-                flex items-center justify-center 
-                rounded-2xl
-                ${styles.iconBg}
-                text-2xl
-                shadow-sm
-                transition-transform duration-300
-                group-hover:scale-110 group-hover:rotate-3
-            `}>
-                <i className={`${item.icon}`}></i>
-            </div>
-            
-            <div className="w-8 h-8 rounded-full bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-300 group-hover:text-slate-500 transition-colors">
-                 <i className="fas fa-arrow-right text-xs -rotate-45 group-hover:rotate-0 transition-transform duration-300"></i>
-            </div>
+      <div className="flex items-center justify-between mb-4">
+        <div className={`w-12 h-12 flex items-center justify-center rounded-2xl ${accentStyles} text-xl transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3 border`}>
+          <i className={item.icon}></i>
         </div>
-        
-        <h3 className="font-display font-bold text-lg text-slate-700 dark:text-slate-100 mb-2 leading-tight">
+        <div className="opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+          <i className="fas fa-chevron-right text-slate-300 dark:text-slate-600"></i>
+        </div>
+      </div>
+      
+      <div>
+        <h3 className="font-display font-bold text-base text-slate-800 dark:text-slate-100 mb-1 leading-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
           {item.title}
         </h3>
-        
-        <p className="text-sm font-sans font-medium text-slate-400 dark:text-slate-500 leading-snug">
+        <p className="text-xs font-sans font-semibold text-slate-400 dark:text-slate-500 line-clamp-2">
           {item.description}
         </p>
       </div>
+
+      <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-slate-50 dark:bg-slate-700/30 rounded-full scale-0 group-hover:scale-100 transition-transform duration-500 -z-10 opacity-50"></div>
     </a>
   );
 };
