@@ -25,7 +25,7 @@ export const fetchGlobalRoster = async (monthYear: string): Promise<DutyShift[]>
     id: item.id,
     date: item.date,
     period: item.period,
-    staff: item.staff // Assume que 'staff' é uma coluna do tipo text[] no Supabase
+    staff: item.staff
   }));
 };
 
@@ -50,6 +50,22 @@ export const fetchAnnouncements = async (): Promise<Announcement[]> => {
     console.error('Erro ao buscar avisos no Supabase:', error);
     return [];
   }
+};
+
+export const createAnnouncement = async (title: string, message: string, priority: string) => {
+  const { data, error } = await supabase
+    .from('announcements')
+    .insert([{ title, message, priority, active: true }]);
+  if (error) throw error;
+  return data;
+};
+
+export const deleteAnnouncement = async (id: number) => {
+  const { error } = await supabase
+    .from('announcements')
+    .delete()
+    .eq('id', id);
+  if (error) throw error;
 };
 
 export const fetchDashboardData = async (): Promise<DashboardData | null> => {

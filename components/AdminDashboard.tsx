@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { fetchDashboardData, fetchAnnouncements, fetchProfiles, fetchGlobalRoster } from '../services/api';
+import { fetchDashboardData, fetchAnnouncements, fetchProfiles, fetchGlobalRoster, createAnnouncement, deleteAnnouncement } from '../services/api';
 import { DashboardData, Announcement, DutyShift } from '../types';
 import { supabase } from '../lib/supabase';
 
@@ -32,7 +32,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
   const [newTitle, setNewTitle] = useState('');
   const [newMessage, setNewMessage] = useState('');
   const [newPriority, setNewPriority] = useState<'baixa' | 'media' | 'alta'>('media');
-  const [newIsActive, setNewIsActive] = useState(true);
+  const [isPublishing, setIsPublishing] = useState(false);
 
   const monthYear = useMemo(() => `${(currentMonth + 1).toString().padStart(2, '0')}/${currentYear}`, [currentMonth, currentYear]);
 
@@ -74,7 +74,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
 
   const handleDragStart = (e: React.DragEvent, name: string) => {
     e.dataTransfer.setData('userName', name);
-    // Fallback para garantir que o nome seja acessível no drop
     (window as any).draggedName = name;
   };
 
@@ -93,7 +92,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
       return [...prev, { id: Math.random().toString(), date, period, staff: [userName] }];
     });
     
-    // Limpar fallback
     (window as any).draggedName = null;
   };
 
@@ -108,7 +106,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
   const saveRoster = async () => {
     setIsSavingRoster(true);
     try {
-      // 1. Limpar a escala atual do mês selecionado
       const { error: delError } = await supabase
         .from('roster')
         .delete()
@@ -116,7 +113,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
       
       if (delError) throw delError;
       
-      // 2. Preparar novos dados
       const toInsert = roster.map(s => ({
         date: s.date,
         period: s.period,
@@ -124,7 +120,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
         month_year: monthYear
       }));
 
-      // 3. Inserir apenas se houver dados
       if (toInsert.length > 0) {
         const { error: insError } = await supabase.from('roster').insert(toInsert);
         if (insError) throw insError;
@@ -132,10 +127,38 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
       
       alert("Escala salva com sucesso!");
     } catch (err: any) {
-      console.error("Erro ao salvar escala:", err);
-      alert(`Erro ao salvar: ${err.message || 'Erro desconhecido'}`);
+      alert(`Erro ao salvar escala: ${err.message}`);
     } finally {
       setIsSavingRoster(false);
+    }
+  };
+
+  // --- MURAL LOGIC ---
+  const handleAddAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle || !newMessage) return;
+    setIsPublishing(true);
+    try {
+      await createAnnouncement(newTitle, newMessage, newPriority);
+      setNewTitle('');
+      setNewMessage('');
+      setNewPriority('media');
+      const updated = await fetchAnnouncements();
+      setAnnouncements(updated);
+    } catch (err) {
+      alert("Erro ao publicar aviso.");
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const handleDeleteAnnouncement = async (id: number) => {
+    if (!confirm("Excluir este aviso permanentemente?")) return;
+    try {
+      await deleteAnnouncement(id);
+      setAnnouncements(prev => prev.filter(a => a.id !== id));
+    } catch (err) {
+      alert("Erro ao excluir aviso.");
     }
   };
 
@@ -294,8 +317,95 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
         )}
 
         {currentTab === 'mural' && (
-           <div className="animate-fadeIn space-y-8">
-              <div className="text-slate-400 italic">Módulo de avisos integrado ao Supabase.</div>
+           <div className="animate-fadeIn space-y-10">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+                {/* Criar Novo Aviso */}
+                <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm h-fit">
+                  <h3 className="font-bold text-lg mb-6 text-indigo-600 flex items-center gap-2"><i className="fas fa-plus-circle"></i> Novo Aviso</h3>
+                  <form onSubmit={handleAddAnnouncement} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Título</label>
+                      <input 
+                        placeholder="Título do aviso" 
+                        value={newTitle} 
+                        onChange={e => setNewTitle(e.target.value)} 
+                        className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 p-4 rounded-2xl text-sm outline-none focus:ring-2 focus:ring-indigo-500" 
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Mensagem</label>
+                      <textarea 
+                        placeholder="Descreva o comunicado..." 
+                        value={newMessage} 
+                        onChange={e => setNewMessage(e.target.value)} 
+                        className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 p-4 rounded-2xl text-sm outline-none resize-none focus:ring-2 focus:ring-indigo-500" 
+                        rows={5} 
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Prioridade</label>
+                      <div className="grid grid-cols-3 gap-2">
+                        {(['baixa', 'media', 'alta'] as const).map(p => (
+                          <button 
+                            key={p}
+                            type="button"
+                            onClick={() => setNewPriority(p)}
+                            className={`py-2 rounded-xl text-[10px] font-bold uppercase border transition-all ${newPriority === p ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700 text-slate-400'}`}
+                          >
+                            {p}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <button 
+                      type="submit" 
+                      disabled={isPublishing}
+                      className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all disabled:opacity-50"
+                    >
+                      {isPublishing ? <i className="fas fa-circle-notch fa-spin"></i> : <><i className="fas fa-paper-plane mr-2"></i> Publicar</>}
+                    </button>
+                  </form>
+                </div>
+
+                {/* Lista de Avisos */}
+                <div className="lg:col-span-2 space-y-4">
+                  <h3 className="font-bold text-lg mb-2 text-slate-400 flex items-center gap-2"><i className="fas fa-list-ul"></i> Avisos Ativos</h3>
+                  {announcements.length > 0 ? announcements.map(a => (
+                    <div 
+                      key={a.id} 
+                      className={`bg-white dark:bg-slate-900 p-6 rounded-[2rem] border-l-4 shadow-sm border border-slate-100 dark:border-slate-800 transition-all hover:shadow-md ${a.prioridade === 'alta' ? 'border-l-rose-500' : a.prioridade === 'media' ? 'border-l-amber-500' : 'border-l-blue-500'}`}
+                    >
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <h4 className="font-bold text-lg text-slate-800 dark:text-slate-100">{a.titulo}</h4>
+                          <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md ${a.prioridade === 'alta' ? 'bg-rose-100 text-rose-600' : a.prioridade === 'media' ? 'bg-amber-100 text-amber-600' : 'bg-blue-100 text-blue-600'}`}>
+                            Prioridade {a.prioridade}
+                          </span>
+                        </div>
+                        <button 
+                          onClick={() => handleDeleteAnnouncement(a.id)}
+                          className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all"
+                        >
+                          <i className="fas fa-trash-alt"></i>
+                        </button>
+                      </div>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 mt-4 whitespace-pre-line leading-relaxed">{a.mensagem}</p>
+                      <div className="mt-4 pt-4 border-t border-slate-50 dark:border-slate-800 flex items-center justify-between">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase"><i className="far fa-calendar-alt mr-1"></i> {a.data}</span>
+                        <div className="flex items-center gap-2">
+                           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                           <span className="text-[9px] font-bold text-emerald-500 uppercase tracking-widest">Ativo</span>
+                        </div>
+                      </div>
+                    </div>
+                  )) : (
+                    <div className="bg-white dark:bg-slate-900 p-20 rounded-[2.5rem] border border-dashed border-slate-200 dark:border-slate-800 text-center flex flex-col items-center">
+                       <i className="fas fa-bullhorn text-4xl text-slate-200 mb-4"></i>
+                       <p className="text-slate-400 font-bold">Nenhum aviso publicado.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
            </div>
         )}
       </main>
