@@ -19,6 +19,26 @@ export const updateUserProfile = async (userId: string, updates: { full_name?: s
   if (error) throw error;
 };
 
+export const uploadAvatar = async (userId: string, file: File): Promise<string> => {
+  const fileExt = file.name.split('.').pop();
+  const fileName = `${userId}-${Math.random()}.${fileExt}`;
+  const filePath = `avatars/${fileName}`;
+
+  // Upload do arquivo para o bucket 'avatars'
+  const { error: uploadError } = await supabase.storage
+    .from('avatars')
+    .upload(filePath, file);
+
+  if (uploadError) throw uploadError;
+
+  // Obter URL pública
+  const { data } = supabase.storage
+    .from('avatars')
+    .getPublicUrl(filePath);
+
+  return data.publicUrl;
+};
+
 export const fetchGlobalRoster = async (monthYear: string): Promise<DutyShift[]> => {
   const { data, error } = await supabase
     .from('roster')
