@@ -49,14 +49,6 @@ export const MAIN_TOOLS: ResourceItem[] = [
     theme: "blue"
   },
   {
-    title: "Indicadores",
-    icon: "fas fa-chart-pie",
-    url: "#",
-    category: "todos",
-    description: "Dashboard clínico",
-    theme: "pink"
-  },
-  {
     title: "Censo Diário",
     icon: "fas fa-clipboard-check",
     url: "#",
@@ -179,7 +171,7 @@ export const QUICK_LINKS: ResourceItem[] = [
 export const EVOLUTION_LINKS: ResourceItem[] = [
   {
     title: "Posto A",
-    icon: "fas fa-star",
+    icon: "fas fa-notes-medical",
     url: "#",
     category: "postoA",
     description: "Evolução Posto A",
@@ -187,7 +179,7 @@ export const EVOLUTION_LINKS: ResourceItem[] = [
   },
   {
     title: "Posto B",
-    icon: "fas fa-star",
+    icon: "fas fa-notes-medical",
     url: "#",
     category: "postoB",
     description: "Evolução Posto B",
