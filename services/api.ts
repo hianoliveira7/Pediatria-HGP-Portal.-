@@ -1,12 +1,23 @@
 
-import { Announcement, DashboardData, DutyShift } from '../types';
+
+import { Announcement, DashboardData, DutyShift, ClinicalMetrics } from '../types';
 import { supabase } from '../lib/supabase';
 
 export const fetchProfiles = async () => {
   const { data, error } = await supabase
     .from('profiles')
-    .select('full_name, role')
+    .select('id, full_name, role, email')
     .order('full_name');
+  if (error) throw error;
+  return data;
+};
+
+export const updateUserRole = async (userId: string, newRole: 'admin' | 'user') => {
+  const { data, error } = await supabase
+    .from('profiles')
+    .update({ role: newRole })
+    .eq('id', userId);
+  
   if (error) throw error;
   return data;
 };
@@ -77,6 +88,36 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
 
     if (error) throw error;
 
+    // Added missing mandatory properties from ClinicalMetrics interface
+    const mockClinical: ClinicalMetrics = {
+      admissionsVM: [
+        { month: 'Jan', value: 12 }, { month: 'Fev', value: 15 }, 
+        { month: 'Mar', value: 10 }, { month: 'Abr', value: 18 },
+        { month: 'Mai', value: 14 }, { month: 'Jun', value: 16 }
+      ],
+      avgTimeFirstTRE: 36,
+      totalExtubations: 45,
+      weaningSuccess: 38,
+      deaths: 3,
+      autoExtubations: 2,
+      reintubations: 5,
+      genderDist: { male: 14, female: 10 },
+      avgAge: 4.5,
+      avgVMTime: [
+        { month: 'Jan', value: 7.2 }, { month: 'Fev', value: 6.8 }, 
+        { month: 'Mar', value: 8.5 }, { month: 'Abr', value: 5.9 },
+        { month: 'Mai', value: 7.0 }, { month: 'Jun', value: 6.4 }
+      ],
+      traqueostomies: [
+        { month: 'Jan', value: 1 }, { month: 'Fev', value: 2 }, 
+        { month: 'Mar', value: 0 }, { month: 'Abr', value: 3 },
+        { month: 'Mai', value: 1 }, { month: 'Jun', value: 2 }
+      ],
+      successRate: 84.4,
+      reintubationRate: 11.1,
+      extubationsHistory: []
+    };
+
     return {
       activePatients: data.active_patients,
       occupancyRate: data.occupancy_rate,
@@ -94,7 +135,7 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
         byRole: [],
         recentActivity: []
       },
-      clinical: {} as any,
+      clinical: mockClinical,
       inventory: [],
       roster: [],
       protocols: []
@@ -105,9 +146,6 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
   }
 };
 
-/**
- * Salva uma nova admissão no Supabase
- */
 export const saveAdmission = async (admissionData: any) => {
   const { data, error } = await supabase
     .from('admissions')

@@ -1,4 +1,5 @@
 
+
 export type CardTheme = 'blue' | 'pink' | 'yellow' | 'green' | 'purple';
 
 export interface ResourceItem {
@@ -53,10 +54,19 @@ export interface ProtocolDocument {
   version: string;
 }
 
+// Fixed ClinicalMetrics to match the detailed mock data used in services/api.ts
 export interface ClinicalMetrics {
-  avgVmTime: number; // dias
-  avgTimeFirstTre: number; // horas
+  admissionsVM: { month: string; value: number }[];
+  avgTimeFirstTRE: number; // horas
   totalExtubations: number;
+  weaningSuccess: number;
+  deaths: number;
+  autoExtubations: number;
+  reintubations: number;
+  genderDist: { male: number; female: number };
+  avgAge: number;
+  avgVMTime: { month: string; value: number }[]; // dias
+  traqueostomies: { month: string; value: number }[];
   successRate: number;
   reintubationRate: number;
   extubationsHistory: {
