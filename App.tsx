@@ -40,8 +40,9 @@ const App: React.FC = () => {
   const [activeView, setActiveView] = useState<ViewType>('home');
   const [activeCategory, setActiveCategory] = useState<Category>('tudo');
 
-  // Função para buscar o perfil completo do usuário no banco de dados
+  // Função robusta para buscar o perfil e cargo real
   const fetchUserProfile = async (userId: string) => {
+    console.log("Buscando cargo para usuário:", userId);
     try {
       const { data, error } = await supabase
         .from('profiles')
@@ -49,29 +50,42 @@ const App: React.FC = () => {
         .eq('id', userId)
         .single();
       
-      if (data && !error) {
+      if (error) {
+        console.warn("Erro ao buscar perfil na tabela 'profiles'. Verifique se a tabela existe e se o ID está lá.", error);
+        return;
+      }
+
+      if (data) {
+        console.log("Dados do perfil encontrados:", data);
         setUserName(data.full_name);
-        setUserRole(data.role as any);
+        
+        // Normalização do cargo: converte para minúsculo para evitar erros de digitação (Admin vs admin)
+        const normalizedRole = (data.role || 'user').toLowerCase().trim();
+        
+        if (normalizedRole === 'admin') {
+          console.log("Acesso ADMINISTRADOR confirmado.");
+          setUserRole('admin');
+        } else {
+          console.log("Acesso USUÁRIO COMUM confirmado.");
+          setUserRole('user');
+        }
       }
     } catch (err) {
-      console.error("Erro ao buscar perfil:", err);
+      console.error("Erro inesperado ao carregar perfil:", err);
     }
   };
 
   // Persistência de Sessão Supabase
   useEffect(() => {
-    // Verificar sessão atual ao carregar
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         const user = session.user;
         setUserEmail(user.email || '');
         setIsLoggedIn(true);
-        // Busca o cargo real no banco de dados
         fetchUserProfile(user.id);
       }
     });
 
-    // Escutar mudanças na autenticação
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) {
         const user = session.user;
@@ -81,6 +95,7 @@ const App: React.FC = () => {
       } else {
         setIsLoggedIn(false);
         setUserRole('guest');
+        setUserName('');
       }
     });
 
@@ -175,8 +190,10 @@ const App: React.FC = () => {
     setUserName(name);
     setUserEmail(email || '');
     setIsLoggedIn(true);
-    if (role === 'admin') setActiveView('admin');
-    else setActiveView('home');
+    // Após login bem sucedido, força uma verificação no banco para confirmar o cargo real
+    supabase.auth.getUser().then(({data}) => {
+      if (data.user) fetchUserProfile(data.user.id);
+    });
   };
 
   const handleLogout = async () => {
@@ -345,7 +362,12 @@ const App: React.FC = () => {
              <div className="h-10 w-px bg-slate-200 dark:bg-slate-700 mx-2"></div>
              <div className="flex items-center gap-3 group cursor-pointer">
                 <div className="text-right hidden sm:block">
-                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{userName || 'Membro da Equipe'}</p>
+                    <div className="flex items-center gap-2 justify-end">
+                      {userRole === 'admin' && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 text-[9px] font-black uppercase tracking-wider border border-indigo-200 dark:border-indigo-800">Admin</span>
+                      )}
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{userName || 'Membro da Equipe'}</p>
+                    </div>
                     <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-tighter">Fisioterapeuta</p>
                 </div>
                 <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-100 dark:shadow-none">
