@@ -11,6 +11,9 @@ interface Props {
 const AnnouncementsModal: React.FC<Props> = ({ isOpen, onClose, announcements, loading }) => {
   if (!isOpen) return null;
 
+  // Filtrar apenas avisos ativos para o usuário final
+  const activeAnnouncements = announcements.filter(a => a.ativo !== false);
+
   const getPriorityColor = (priority: string) => {
     const p = priority?.toLowerCase() || 'media';
     if (p.includes('alta') || p === 'high') return 'border-l-red-500 bg-red-50 dark:bg-red-900/20';
@@ -48,16 +51,16 @@ const AnnouncementsModal: React.FC<Props> = ({ isOpen, onClose, announcements, l
               <i className="fas fa-circle-notch fa-spin text-3xl mb-3 text-pediatric-400"></i>
               <p>Buscando novidades...</p>
             </div>
-          ) : announcements.length === 0 ? (
+          ) : activeAnnouncements.length === 0 ? (
             <div className="text-center py-10 text-slate-400 opacity-70">
               <i className="fas fa-check-circle text-4xl mb-3 text-emerald-400"></i>
               <p>Tudo em ordem! Nenhum aviso novo.</p>
             </div>
           ) : (
-            announcements.map((aviso) => (
+            activeAnnouncements.map((aviso) => (
               <div 
                 key={aviso.id} 
-                className={`p-4 rounded-xl border-l-4 shadow-sm ${getPriorityColor(aviso.prioridade)}`}
+                className={`p-4 rounded-xl border-l-4 shadow-sm ${getPriorityColor(aviso.prioridade)} animate-fadeIn`}
               >
                 <div className="flex justify-between items-start mb-2">
                   <h3 className="font-bold text-slate-800 dark:text-slate-100">{aviso.titulo}</h3>

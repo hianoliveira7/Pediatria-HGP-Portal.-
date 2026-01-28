@@ -1,16 +1,22 @@
-import React, { useState, useEffect } from 'react';
+
+import React, { useState, useEffect, useMemo } from 'react';
 import { fetchAnnouncements } from './services/api';
 import { Announcement, ResourceItem } from './types';
+import { supabase } from './lib/supabase';
 import QuickActionCard from './components/QuickActionCard';
 import AnnouncementsModal from './components/AnnouncementsModal';
 import FisioBot from './components/FisioBot';
 import SearchBar from './components/SearchBar';
-import LiveStatusStrip from './components/LiveStatusStrip';
 import AdmissionsView from './components/AdmissionsView';
 import MonitoringView from './components/MonitoringView';
+import EvolutionView from './components/EvolutionView';
 import LoginScreen from './components/LoginScreen';
 import AdminDashboard from './components/AdminDashboard';
+import UserRosterView from './components/UserRosterView';
 import { MAIN_TOOLS, PROTOCOLS, QUICK_LINKS, EVOLUTION_LINKS, STATION_LINKS, ATTENDANCE_LINKS } from './constants';
+
+type Category = 'tudo' | 'rotina' | 'diretrizes' | 'sistemas' | 'gestao';
+type ViewType = 'home' | 'admissions' | 'monitoring' | 'admin' | 'roster' | 'evolution_a' | 'evolution_b';
 
 const App: React.FC = () => {
   const [darkMode, setDarkMode] = useState<boolean>(() => {
@@ -19,6 +25,8 @@ const App: React.FC = () => {
   
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userRole, setUserRole] = useState<'admin' | 'user' | 'guest'>('guest');
+  const [userName, setUserName] = useState('');
+  const [userEmail, setUserEmail] = useState('');
   
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -29,7 +37,37 @@ const App: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentDate, setCurrentDate] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeView, setActiveView] = useState<'home' | 'admissions' | 'monitoring' | 'admin'>('home');
+  const [activeView, setActiveView] = useState<ViewType>('home');
+  const [activeCategory, setActiveCategory] = useState<Category>('tudo');
+
+  // Persistência de Sessão Supabase
+  useEffect(() => {
+    // Verificar sessão atual ao carregar
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        const user = session.user;
+        setUserName(user.user_metadata?.full_name || user.email?.split('@')[0]);
+        setUserRole(user.user_metadata?.role || 'user');
+        setUserEmail(user.email || '');
+        setIsLoggedIn(true);
+      }
+    });
+
+    // Escutar mudanças na autenticação
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) {
+        const user = session.user;
+        setUserName(user.user_metadata?.full_name || user.email?.split('@')[0]);
+        setUserRole(user.user_metadata?.role || 'user');
+        setUserEmail(user.email || '');
+        setIsLoggedIn(true);
+      } else {
+        setIsLoggedIn(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   // Toggle Theme
   useEffect(() => {
@@ -68,22 +106,17 @@ const App: React.FC = () => {
     const loadData = async () => {
       setLoading(true);
       const data = await fetchAnnouncements();
-      setAnnouncements(data);
+      const activeData = data.filter(a => a.ativo !== false);
+      setAnnouncements(activeData);
       setLoading(false);
 
-      if (data.length > 0) {
+      if (activeData.length > 0) {
         const lastHash = localStorage.getItem('lastAnnouncementsHash');
-        const currentHash = JSON.stringify(data.map(a => a.id));
-        const today = new Date().toDateString();
-        const lastPopup = localStorage.getItem('lastPopupDate');
-
-        if (lastHash !== currentHash || lastPopup !== today) {
+        const currentHash = JSON.stringify(activeData.map(a => a.id));
+        
+        if (lastHash !== currentHash) {
             setHasUnread(true);
-            setShowToast(true);
-            if (lastPopup !== today) {
-                setTimeout(() => setIsModalOpen(true), 1500);
-                localStorage.setItem('lastPopupDate', today);
-            }
+            setTimeout(() => setShowToast(true), 1000);
         }
       }
     };
@@ -91,16 +124,48 @@ const App: React.FC = () => {
     loadData();
   }, [isLoggedIn]);
 
-  const handleLogin = (role: 'admin' | 'user' | 'guest') => {
+  // Unified list of resources
+  const allResources = useMemo(() => {
+    return [
+      ...MAIN_TOOLS.map(t => ({ ...t, catType: 'gestao' })),
+      ...PROTOCOLS.map(t => ({ ...t, catType: 'diretrizes' })),
+      ...QUICK_LINKS.map(t => ({ ...t, catType: 'sistemas' })),
+      ...EVOLUTION_LINKS.map(t => ({ ...t, catType: 'rotina' })),
+      ...ATTENDANCE_LINKS.map(t => ({ ...t, catType: 'rotina' }))
+    ];
+  }, []);
+
+  const filteredResources = useMemo(() => {
+    let items = allResources;
+    if (userRole !== 'admin') {
+      items = items.filter(item => item.title !== "Indicadores");
+    }
+    if (activeCategory !== 'tudo') {
+      items = items.filter(item => item.catType === activeCategory);
+    }
+    if (searchTerm) {
+      items = items.filter(item => 
+        item.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
+        item.description.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+    return items;
+  }, [allResources, activeCategory, searchTerm, userRole]);
+
+  const handleLogin = (role: 'admin' | 'user' | 'guest', name: string, email?: string) => {
     setUserRole(role);
+    setUserName(name);
+    setUserEmail(email || '');
     setIsLoggedIn(true);
     if (role === 'admin') setActiveView('admin');
     else setActiveView('home');
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
     setIsLoggedIn(false);
     setActiveView('home');
+    setUserName('');
   };
 
   const handleOpenModal = () => {
@@ -113,21 +178,7 @@ const App: React.FC = () => {
     }
   };
 
-  const filterItems = (items: ResourceItem[]) => {
-    let filtered = items;
-    
-    if (userRole !== 'admin') {
-      filtered = filtered.filter(item => item.title !== "Indicadores");
-    }
-
-    if (!searchTerm) return filtered;
-    return filtered.filter(item => 
-      item.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-      item.description.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  };
-
-  const handleViewChange = (view: 'home' | 'admissions' | 'monitoring' | 'admin') => {
+  const handleViewChange = (view: ViewType) => {
     setActiveView(view);
     setSidebarOpen(false);
   };
@@ -139,45 +190,54 @@ const App: React.FC = () => {
     } else if (title === "Monitorizações") {
       e.preventDefault();
       handleViewChange('monitoring');
+    } else if (title === "Escala") {
+      e.preventDefault();
+      handleViewChange('roster');
+    } else if (title === "Posto A") {
+      e.preventDefault();
+      handleViewChange('evolution_a');
+    } else if (title === "Posto B") {
+      e.preventDefault();
+      handleViewChange('evolution_b');
     }
   };
+
+  const categories: { id: Category; label: string; icon: string }[] = [
+    { id: 'tudo', label: 'Tudo', icon: 'fas fa-grid-2' },
+    { id: 'rotina', label: 'Rotina', icon: 'fas fa-clipboard-list' },
+    { id: 'diretrizes', label: 'Diretrizes', icon: 'fas fa-book-medical' },
+    { id: 'sistemas', label: 'Sistemas', icon: 'fas fa-laptop-medical' },
+    { id: 'gestao', label: 'Gestão', icon: 'fas fa-tasks' },
+  ];
 
   if (!isLoggedIn) {
     return <LoginScreen onLogin={handleLogin} />;
   }
 
   if (activeView === 'admin' && userRole === 'admin') {
-    return <AdminDashboard onBack={() => setActiveView('home')} onLogout={handleLogout} />;
+    return (
+      <AdminDashboard 
+        onBack={() => setActiveView('home')} 
+        onLogout={handleLogout} 
+        darkMode={darkMode}
+        setDarkMode={setDarkMode}
+      />
+    );
   }
 
   return (
     <div className="h-screen bg-slate-50 dark:bg-[#0B1120] transition-colors duration-300 flex overflow-hidden font-sans">
-      
       <div className="fixed inset-0 pointer-events-none opacity-20 dark:opacity-10 overflow-hidden">
          <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-indigo-200 rounded-full blur-[120px]"></div>
          <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-100 rounded-full blur-[120px]"></div>
       </div>
 
       {sidebarOpen && (
-        <div 
-          className="fixed inset-0 bg-slate-900/60 z-40 lg:hidden backdrop-blur-md transition-opacity"
-          onClick={() => setSidebarOpen(false)}
-        />
+        <div className="fixed inset-0 bg-slate-900/60 z-40 lg:hidden backdrop-blur-md transition-opacity" onClick={() => setSidebarOpen(false)} />
       )}
 
       {/* --- SIDEBAR --- */}
-      <aside className={`
-        fixed lg:relative z-50
-        h-[calc(100vh-2rem)] my-4 ml-4
-        w-72 
-        bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl
-        rounded-[2rem]
-        border border-slate-200 dark:border-slate-700
-        shadow-xl shadow-slate-200/50 dark:shadow-none
-        transform transition-transform duration-300 ease-out
-        ${sidebarOpen ? 'translate-x-0' : '-translate-x-[110%] lg:translate-x-0'}
-        flex flex-col
-      `}>
+      <aside className={`fixed lg:relative z-50 h-[calc(100vh-2rem)] my-4 ml-4 w-72 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl rounded-[2rem] border border-slate-200 dark:border-slate-700 shadow-xl transform transition-transform duration-300 ease-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-[110%] lg:translate-x-0'} flex flex-col`}>
         <div className="h-24 flex items-center px-8">
            <div className="flex items-center gap-3 cursor-pointer" onClick={() => handleViewChange('home')}>
               <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg shadow-lg shadow-indigo-200 dark:shadow-none transition-transform hover:scale-110">
@@ -190,56 +250,63 @@ const App: React.FC = () => {
            </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto py-2 px-6 space-y-8">
+        <div className="flex-1 overflow-y-auto py-2 px-6 space-y-6">
           <div>
             <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 px-2">Navegação Principal</h3>
-            <div className="space-y-2">
-              <button onClick={() => handleViewChange('home')} className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeView === 'home' ? 'bg-indigo-600 text-white shadow-lg' : 'bg-slate-50 dark:bg-slate-700/50 text-slate-600 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/30'}`}>
+            <div className="space-y-1.5">
+              <button onClick={() => handleViewChange('home')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'home' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}>
                 <i className="fas fa-home w-5"></i> Início
               </button>
-              {userRole === 'admin' && (
-                <button onClick={() => handleViewChange('admin')} className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeView === 'admin' ? 'bg-indigo-600 text-white shadow-lg' : 'bg-slate-50 dark:bg-slate-700/50 text-slate-600 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/30'}`}>
-                  <i className="fas fa-user-shield w-5"></i> Painel Admin
-                </button>
-              )}
-              <button onClick={() => handleViewChange('admissions')} className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeView === 'admissions' ? 'bg-indigo-600 text-white shadow-lg' : 'bg-slate-50 dark:bg-slate-700/50 text-slate-600 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/30'}`}>
-                <i className="fas fa-baby-carriage w-5"></i> Admissões
+              
+              <button onClick={() => handleViewChange('admissions')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admissions' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}>
+                <i className="fas fa-baby-carriage w-5"></i> Admissão
               </button>
-              <button onClick={() => handleViewChange('monitoring')} className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-bold text-sm ${activeView === 'monitoring' ? 'bg-indigo-600 text-white shadow-lg' : 'bg-slate-50 dark:bg-slate-700/50 text-slate-600 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/30'}`}>
-                <i className="fas fa-heartbeat w-5"></i> Monitorização
+
+              <a href="https://docs.google.com/forms/d/e/1FAIpQLSffVPFNbkxavLnGcz7PT4IzlBSrdecHqav29a8pSRiue9aPeQ/viewform?hr_submission=ChkI68rZt7YVEhAIopbW4aoUEgcI44rsqJkREAA" target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50">
+                <i className="fas fa-clipboard-check w-5 text-amber-500"></i> Censo
+              </a>
+
+              <button onClick={() => handleViewChange('monitoring')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'monitoring' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}>
+                <i className="fas fa-heartbeat w-5 text-rose-500"></i> Monitorização
               </button>
-              <button onClick={handleOpenModal} className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-slate-50 dark:bg-slate-700/50 text-slate-600 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/30 transition-all font-bold text-sm">
-                <i className="fas fa-bullhorn w-5"></i> Mural {hasUnread && <span className="w-2 h-2 bg-rose-500 rounded-full ml-auto"></span>}
+
+              <button onClick={() => handleViewChange('roster')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'roster' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}>
+                <i className="fas fa-calendar-alt w-5 text-emerald-500"></i> Minha Escala
               </button>
             </div>
           </div>
 
           <div>
-            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 px-2">Postos de Internação</h3>
-            <div className="space-y-2">
-              {STATION_LINKS.map((station, idx) => (
-                 <a key={idx} href={station.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all text-slate-500 dark:text-slate-400 hover:text-indigo-600 font-bold text-xs uppercase tracking-wider">
-                   <i className="fas fa-bed text-[10px]"></i> {station.name}
-                 </a>
-              ))}
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-3">Evoluções</h3>
+            <div className="space-y-1.5">
+              <button onClick={() => handleViewChange('evolution_a')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_a' ? 'bg-amber-500 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 hover:text-amber-600'}`}>
+                <i className="fas fa-notes-medical w-5"></i> Posto A
+              </button>
+              <button onClick={() => handleViewChange('evolution_b')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_b' ? 'bg-purple-600 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-600'}`}>
+                <i className="fas fa-notes-medical w-5"></i> Posto B
+              </button>
             </div>
           </div>
+
+          {userRole === 'admin' && (
+            <div className="pt-2">
+              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-3">Administração</h3>
+              <button onClick={() => handleViewChange('admin')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admin' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}>
+                <i className="fas fa-user-shield w-5 text-indigo-500"></i> Painel Admin
+              </button>
+            </div>
+          )}
         </div>
         
-        <div className="p-6 space-y-2">
-           <button onClick={handleLogout} className="w-full py-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 font-bold text-xs uppercase tracking-widest hover:bg-rose-100 transition-all">
-              <i className="fas fa-sign-out-alt mr-2"></i> Logout
+        <div className="p-6 mt-auto">
+           <button onClick={handleLogout} className="w-full py-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 font-bold text-xs uppercase tracking-widest hover:bg-rose-100 transition-all flex items-center justify-center gap-2">
+              <i className="fas fa-sign-out-alt"></i> Sair
            </button>
-           <div className="bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-4 border border-slate-100 dark:border-slate-700 text-center">
-              <p className="text-[10px] text-slate-400 font-bold mb-1">PRO SYSTEM V2.6</p>
-              <p className="text-[9px] text-slate-300 font-medium">Equipe de Fisioterapia</p>
-           </div>
         </div>
       </aside>
 
       {/* --- MAIN CONTENT --- */}
       <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
-        
         <header className="h-20 flex items-center justify-between px-8 sm:px-12 bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl border-b border-slate-200/50 dark:border-slate-700/50 z-30 transition-all">
           <div className="flex items-center gap-6">
              <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 bg-white dark:bg-slate-800 rounded-xl shadow-sm flex items-center justify-center text-slate-500"><i className="fas fa-bars"></i></button>
@@ -249,15 +316,21 @@ const App: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
-             <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center transition-all border border-slate-100 dark:border-slate-700 shadow-sm">{darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}</button>
+             <button onClick={handleOpenModal} className="relative w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center transition-all border border-slate-100 dark:border-slate-700 shadow-sm">
+                <i className="fas fa-bell"></i>
+                {hasUnread && <span className="absolute -top-1 -right-1 w-3 h-3 bg-rose-500 rounded-full border-2 border-white dark:border-slate-900 animate-pulse"></span>}
+             </button>
+             <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center transition-all border border-slate-100 dark:border-slate-700 shadow-sm">
+                {darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}
+             </button>
              <div className="h-10 w-px bg-slate-200 dark:bg-slate-700 mx-2"></div>
              <div className="flex items-center gap-3 group cursor-pointer">
                 <div className="text-right hidden sm:block">
-                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{userRole === 'admin' ? 'Admin Master' : userRole === 'guest' ? 'Convidado' : 'Equipe UTI'}</p>
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{userName || 'Membro da Equipe'}</p>
                     <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-tighter">Fisioterapeuta</p>
                 </div>
                 <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-100 dark:shadow-none">
-                  {userRole === 'admin' ? 'AD' : userRole === 'guest' ? 'CV' : 'FT'}
+                  {userName ? userName.substring(0,2).toUpperCase() : 'FT'}
                 </div>
              </div>
           </div>
@@ -265,148 +338,101 @@ const App: React.FC = () => {
 
         <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 pt-6 pb-12">
             <div className="max-w-7xl mx-auto">
-                
                 {activeView === 'admissions' ? (
-                  <AdmissionsView 
-                    onBack={() => handleViewChange('home')} 
-                  />
+                  <AdmissionsView onBack={() => handleViewChange('home')} />
                 ) : activeView === 'monitoring' ? (
-                  <MonitoringView 
-                    onBack={() => handleViewChange('home')}
-                  />
+                  <MonitoringView onBack={() => handleViewChange('home')} />
+                ) : activeView === 'roster' ? (
+                  <UserRosterView userName={userName} onBack={() => handleViewChange('home')} />
+                ) : activeView === 'evolution_a' ? (
+                  <EvolutionView posto="A" onBack={() => handleViewChange('home')} />
+                ) : activeView === 'evolution_b' ? (
+                  <EvolutionView posto="B" onBack={() => handleViewChange('home')} />
                 ) : (
-                  <div className="space-y-12 animate-fadeIn">
-                    {/* Hero Section */}
-                    <div className="relative mt-4 mb-12">
+                  <div className="space-y-8 animate-fadeIn">
+                    <div className="relative mt-4">
                         <div className="relative rounded-[2.5rem] p-10 sm:p-14 pb-14 overflow-hidden border border-white/40 dark:border-slate-700 shadow-2xl bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-800">
                              <div className="absolute inset-0 opacity-10 pointer-events-none rounded-[2.5rem]" style={{backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)', backgroundSize: '40px 40px'}}></div>
                              <div className="absolute -right-20 -top-20 w-80 h-80 bg-indigo-500/20 rounded-full blur-[100px]"></div>
                             
                             <div className="relative z-10 flex flex-col md:flex-row items-center gap-16 lg:gap-24">
-                                <div className="flex-1 text-white max-w-xl">
+                                <div className="flex-1 text-white max-w-xl text-center md:text-left">
                                      <h2 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold mb-4 tracking-tight leading-none">
                                         Central de <br/><span className="text-indigo-400">Comando</span>
                                      </h2>
-                                     <p className="text-slate-300 text-base md:text-lg font-medium mb-10 leading-relaxed max-w-md">
+                                     <p className="text-slate-300 text-base md:text-lg font-medium mb-10 leading-relaxed max-w-md mx-auto md:mx-0">
                                         Monitoramento e ferramentas de suporte para a equipe de fisioterapia pediátrica do HGP.
                                      </p>
-                                     
-                                     <div className="flex flex-wrap gap-4">
-                                         <button onClick={() => handleViewChange('admissions')} className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold shadow-xl shadow-indigo-900/40 transition-all flex items-center gap-3 group">
-                                            <i className="fas fa-baby-carriage transition-transform group-hover:scale-110"></i> Novas Admissões
+                                     <div className="flex flex-wrap justify-center md:justify-start gap-4">
+                                         <button onClick={() => handleViewChange('roster')} className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold shadow-xl shadow-indigo-900/40 transition-all flex items-center gap-3 group">
+                                            <i className="fas fa-calendar-alt transition-transform group-hover:scale-110"></i> Minha Escala
                                          </button>
                                          <button onClick={() => handleViewChange('monitoring')} className="px-8 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl text-sm font-bold transition-all border border-white/10 flex items-center gap-3 group">
                                             <i className="fas fa-heartbeat transition-transform group-hover:scale-110"></i> Monitorizações
                                          </button>
                                      </div>
                                 </div>
-                                
-                                {/* Mascote Integrado no Hero - Ajustado para ficar na direita */}
                                 <div className="hidden md:flex flex-col items-end justify-center shrink-0 pr-12 w-[300px]">
                                    <div className="relative pt-4">
                                       <div className="absolute inset-0 bg-indigo-400/20 blur-[60px] rounded-full scale-150 animate-pulse"></div>
-                                      <FisioBot greeting={greeting} inHero={true} bubblePosition="left" />
+                                      <FisioBot greeting={hasUnread ? "Ei! Tem avisos novos no mural!" : greeting} inHero={true} bubblePosition="left" />
                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div className="-mt-16 relative z-10 space-y-4">
+                    <div className="-mt-12 relative z-10 space-y-6">
                         <SearchBar value={searchTerm} onChange={setSearchTerm} />
-                        <LiveStatusStrip />
-                    </div>
-
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                        <div className="lg:col-span-2 space-y-12">
-                            <section>
-                                <div className="flex items-center justify-between mb-8 px-2">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-2 h-8 bg-indigo-500 rounded-full"></div>
-                                        <h2 className="text-xl font-display font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">Rotina & Evolução</h2>
-                                    </div>
-                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Acesso Rápido</span>
-                                </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                                    {filterItems([...EVOLUTION_LINKS, ...ATTENDANCE_LINKS]).map((tool, idx) => (
-                                        <QuickActionCard key={idx} item={tool} />
-                                    ))}
-                                </div>
-                            </section>
-                        </div>
-
-                        <div className="space-y-12">
-                            <section>
-                                 <div className="flex items-center gap-3 mb-8 px-2">
-                                    <div className="w-2 h-8 bg-rose-500 rounded-full"></div>
-                                    <h2 className="text-xl font-display font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">Diretrizes</h2>
-                                </div>
-                                <div className="space-y-4">
-                                    {filterItems(PROTOCOLS).map((tool, idx) => (
-                                        <QuickActionCard key={idx} item={tool} />
-                                    ))}
-                                </div>
-                            </section>
-
-                            <section>
-                                 <div className="flex items-center gap-3 mb-8 px-2">
-                                    <div className="w-2 h-8 bg-slate-300 dark:bg-slate-600 rounded-full"></div>
-                                    <h2 className="text-xl font-display font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">Sistemas</h2>
-                                </div>
-                                <div className="grid grid-cols-1 gap-4">
-                                    {filterItems(QUICK_LINKS).map((tool, idx) => (
-                                        <QuickActionCard key={idx} item={tool} />
-                                    ))}
-                                </div>
-                            </section>
-                        </div>
-                    </div>
-
-                    <section>
-                        <div className="flex items-center gap-3 mb-8 px-2 border-t border-slate-200 dark:border-slate-700 pt-12">
-                            <div className="w-2 h-8 bg-amber-500 rounded-full"></div>
-                            <h2 className="text-xl font-display font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">Gestão Operacional</h2>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                            {filterItems(MAIN_TOOLS).map((tool, idx) => (
-                                <QuickActionCard 
-                                  key={idx} 
-                                  item={tool} 
-                                  onClick={(e) => handleQuickActionClick(e, tool.title)}
-                                />
+                        <div className="flex items-center justify-center">
+                          <div className="inline-flex flex-wrap items-center justify-center p-1.5 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl border border-slate-200 dark:border-slate-700 rounded-3xl shadow-lg gap-1">
+                            {categories.map((cat) => (
+                              <button key={cat.id} onClick={() => setActiveCategory(cat.id)} className={`flex items-center gap-2.5 px-6 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${activeCategory === cat.id ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-indigo-600'}`}>
+                                <i className={`${cat.icon}`}></i> {cat.label}
+                              </button>
                             ))}
+                          </div>
                         </div>
-                    </section>
+                    </div>
 
-                    <div className="h-20"></div>
+                    <div className="min-h-[400px]">
+                        <div className="flex items-center gap-3 mb-8 px-2">
+                            <div className="w-2 h-8 bg-indigo-500 rounded-full"></div>
+                            <h2 className="text-xl font-display font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">{categories.find(c => c.id === activeCategory)?.label}</h2>
+                        </div>
+                        {filteredResources.length > 0 ? (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-fadeIn">
+                              {filteredResources.map((item, idx) => (
+                                  <QuickActionCard key={`${activeCategory}-${idx}`} item={item} onClick={(e) => handleQuickActionClick(e, item.title)} />
+                              ))}
+                          </div>
+                        ) : (
+                          <div className="flex flex-col items-center justify-center py-20 text-slate-400 animate-fadeIn">
+                             <div className="w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-4 text-3xl"><i className="fas fa-search"></i></div>
+                             <p className="font-bold">Nenhum resultado encontrado.</p>
+                          </div>
+                        )}
+                    </div>
                   </div>
                 )}
             </div>
         </div>
       </main>
 
-      {/* --- Notification Toast --- */}
       {showToast && (
-          <div className="fixed bottom-8 right-8 z-[60] bg-slate-900 text-white p-5 rounded-2xl shadow-2xl flex items-center gap-4 animate-slideIn border border-slate-700">
-              <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-sm shadow-lg shadow-indigo-900/40">
-                  <i className="fas fa-bell"></i>
-              </div>
-              <div className="flex-1">
-                  <h4 className="font-bold text-sm">Atualização do Mural</h4>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Novas mensagens recebidas</p>
-              </div>
-              <button onClick={() => setShowToast(false)} className="text-slate-500 hover:text-white"><i className="fas fa-times"></i></button>
+          <div onClick={handleOpenModal} className="fixed bottom-8 right-8 z-[60] bg-slate-900 text-white p-5 rounded-3xl shadow-2xl flex items-center gap-5 animate-slideUp cursor-pointer hover:scale-105 transition-all border border-slate-700 min-w-[300px]">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-lg shadow-lg animate-bounce"><i className="fas fa-bullhorn"></i></div>
+              <div className="flex-1"><h4 className="font-bold text-sm">Novo Aviso no Mural</h4><p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5 tracking-wider">Clique para ler as atualizações</p></div>
+              <button onClick={(e) => { e.stopPropagation(); setShowToast(false); }} className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-500 hover:text-white"><i className="fas fa-times"></i></button>
           </div>
       )}
 
-      {/* Modals */}
       <AnnouncementsModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} announcements={announcements} loading={loading} />
-      
       <style>{`
         .animate-fadeIn { animation: fadeIn 0.4s ease-out; }
-        .animate-slideIn { animation: slideIn(0.16, 1, 0.3, 1); }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes slideIn { from { transform: translateY(100px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .animate-slideUp { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideUp { from { transform: translateY(100px) scale(0.9); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
       `}</style>
     </div>
   );
