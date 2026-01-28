@@ -105,6 +105,9 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
   }
 };
 
+/**
+ * Salva uma nova admissão no Supabase
+ */
 export const saveAdmission = async (admissionData: any) => {
   const { data, error } = await supabase
     .from('admissions')
@@ -112,26 +115,6 @@ export const saveAdmission = async (admissionData: any) => {
     
   if (error) {
     console.error("Erro ao salvar admissão:", error);
-    throw error;
-  }
-  return data;
-};
-
-/**
- * Busca a admissão mais recente de um leito específico em um posto
- */
-export const fetchLatestAdmissionByBed = async (posto: string, leito: string) => {
-  const { data, error } = await supabase
-    .from('admissions')
-    .select('*')
-    .eq('posto', posto)
-    .eq('leito', leito)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .single();
-
-  if (error) {
-    if (error.code === 'PGRST116') return null; // Registro não encontrado
     throw error;
   }
   return data;
