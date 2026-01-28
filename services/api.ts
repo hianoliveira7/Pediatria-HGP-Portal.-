@@ -1,48 +1,50 @@
+
 import { Announcement, DashboardData } from '../types';
+import { supabase } from '../lib/supabase';
 
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwzLoxoCyasiwLQm5Jr2DgTluNVPghIu0Sn5w3pnIpemmFZzCYKyt1PjYDCNkUvEFAeyA/exec';
-
-// Simple in-memory cache to prevent spamming the API on re-renders
+// Mantemos o cache para não sobrecarregar o Supabase, mas com duração menor
 let cache: { data: Announcement[]; timestamp: number } | null = null;
-const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+const CACHE_DURATION = 1 * 60 * 1000; // 1 minuto
 
 export const fetchAnnouncements = async (): Promise<Announcement[]> => {
-  // Check in-memory cache first
   if (cache && (Date.now() - cache.timestamp < CACHE_DURATION)) {
     return cache.data;
   }
 
   try {
-    const response = await fetch(SCRIPT_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: 'action=getAvisos',
-    });
+    const { data, error } = await supabase
+      .from('announcements')
+      .select('*')
+      .order('created_at', { ascending: false });
 
-    const result = await response.json();
+    if (error) throw error;
 
-    if (result.success && result.data) {
-      // Update cache
-      cache = {
-        data: result.data,
-        timestamp: Date.now()
-      };
-      return result.data;
-    }
-    return [];
+    const mappedData: Announcement[] = data.map(item => ({
+      id: item.id,
+      titulo: item.title,
+      mensagem: item.message,
+      prioridade: item.priority,
+      ativo: item.active,
+      data: new Date(item.created_at).toLocaleDateString('pt-BR')
+    }));
+
+    cache = {
+      data: mappedData,
+      timestamp: Date.now()
+    };
+    
+    return mappedData;
   } catch (error) {
-    console.error('API Error (Announcements):', error);
-    // Return stale cache if available, otherwise empty
+    console.error('Erro ao buscar avisos no Supabase:', error);
     return cache ? cache.data : [];
   }
 };
 
 export const fetchDashboardData = async (): Promise<DashboardData | null> => {
+  // Nota: Esta função ainda pode apontar para o Google Script se os indicadores
+  // vierem de planilhas complexas, ou você pode migrar para Supabase futuramente.
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwzLoxoCyasiwLQm5Jr2DgTluNVPghIu0Sn5w3pnIpemmFZzCYKyt1PjYDCNkUvEFAeyA/exec';
   try {
-    // Note: This calls the same script URL, but with action='getDashboard'
-    // You must update your Google Apps Script to handle this action.
     const response = await fetch(SCRIPT_URL, {
       method: 'POST',
       headers: {
@@ -50,12 +52,8 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
       },
       body: 'action=getDashboard',
     });
-
     const result = await response.json();
-
-    if (result.success && result.data) {
-      return result.data;
-    }
+    if (result.success && result.data) return result.data;
     return null;
   } catch (error) {
     console.error('API Error (Dashboard):', error);
