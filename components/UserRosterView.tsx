@@ -13,6 +13,7 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack }) => {
   const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
   const [roster, setRoster] = useState<DutyShift[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
   const monthYear = useMemo(() => `${(currentMonth + 1).toString().padStart(2, '0')}/${currentYear}`, [currentMonth, currentYear]);
 
@@ -21,6 +22,8 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack }) => {
       setLoading(true);
       const data = await fetchGlobalRoster(monthYear);
       setRoster(data);
+      // Resetar seleção ao mudar de mês
+      setSelectedDay(null);
       setLoading(false);
     };
     load();
@@ -32,70 +35,192 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack }) => {
 
   const myShifts = useMemo(() => {
     return roster.filter(shift => 
-      shift.staff.some(name => name.toLowerCase().includes(userName.toLowerCase()))
+      shift.staff.some(name => name.toLowerCase().trim() === userName.toLowerCase().trim())
     );
   }, [roster, userName]);
 
-  if (loading) return <div className="h-full flex items-center justify-center text-indigo-500"><i className="fas fa-circle-notch fa-spin text-3xl"></i></div>;
+  // Estatísticas do mês
+  const stats = useMemo(() => {
+    return {
+      manha: myShifts.filter(s => s.period === 'Manhã').length,
+      tarde: myShifts.filter(s => s.period === 'Tarde').length,
+      noite: myShifts.filter(s => s.period === 'Noite').length,
+      total: myShifts.length
+    };
+  }, [myShifts]);
+
+  const todayStr = useMemo(() => {
+    const d = new Date();
+    return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}`;
+  }, []);
+
+  const getDayDetails = (dateStr: string) => {
+    return myShifts.filter(s => s.date === dateStr);
+  };
+
+  if (loading) return <div className="h-full flex items-center justify-center text-indigo-500"><i className="fas fa-circle-notch fa-spin text-4xl"></i></div>;
 
   return (
-    <div className="flex flex-col h-full animate-fadeIn">
-      <div className="flex items-center justify-between mb-8 px-2">
-        <div className="flex items-center gap-4">
-          <button onClick={onBack} className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:text-indigo-600 transition-all">
+    <div className="flex flex-col h-full animate-fadeIn pb-10">
+      {/* Header com Navegação */}
+      <div className="flex flex-col md:flex-row items-center justify-between mb-8 gap-6 px-2">
+        <div className="flex items-center gap-4 w-full md:w-auto">
+          <button onClick={onBack} className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:text-indigo-600 transition-all shadow-sm">
             <i className="fas fa-arrow-left"></i>
           </button>
           <div>
             <h2 className="text-3xl font-display font-bold text-slate-800 dark:text-white leading-none">Minha Escala</h2>
-            <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-2">Olá, {userName}! Confira seus plantões.</p>
+            <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-2">Equipe: {userName}</p>
           </div>
         </div>
+        
         <div className="flex items-center gap-4 bg-white dark:bg-slate-800 p-2 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
             <button onClick={() => setCurrentMonth(prev => prev === 0 ? 11 : prev - 1)} className="w-10 h-10 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center transition-colors">
                 <i className="fas fa-chevron-left text-slate-400"></i>
             </button>
-            <span className="text-xs font-bold uppercase tracking-widest px-4 dark:text-white">{monthName} {currentYear}</span>
+            <span className="text-xs font-bold uppercase tracking-widest min-w-[120px] text-center dark:text-white">{monthName} {currentYear}</span>
             <button onClick={() => setCurrentMonth(prev => prev === 11 ? 0 : prev + 1)} className="w-10 h-10 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center transition-colors">
                 <i className="fas fa-chevron-right text-slate-400"></i>
             </button>
         </div>
       </div>
 
-      <div className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-md rounded-[3rem] p-8 border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden">
-        <div className="grid grid-cols-7 gap-4">
-          {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(d => (
-            <div key={d} className="text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest py-2">{d}</div>
-          ))}
-          {Array.from({ length: firstDayOfMonth }).map((_, i) => (
-            <div key={`empty-${i}`} className="aspect-square opacity-0"></div>
-          ))}
-          {Array.from({ length: daysInMonth }).map((_, i) => {
-            const day = i + 1;
-            const dateStr = `${day.toString().padStart(2, '0')}/${(currentMonth + 1).toString().padStart(2, '0')}`;
-            const dayShifts = myShifts.filter(s => s.date === dateStr);
-            
-            return (
-              <div key={day} className={`aspect-square rounded-3xl border p-3 flex flex-col items-center justify-center gap-1.5 transition-all relative ${dayShifts.length > 0 ? 'bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-200 dark:shadow-none transform scale-105 z-10' : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700'}`}>
-                <span className={`text-sm font-bold ${dayShifts.length > 0 ? 'text-white' : 'text-slate-400'}`}>{day}</span>
-                <div className="flex gap-1">
-                   {dayShifts.map((s, idx) => (
-                      <div key={idx} className={`w-2 h-2 rounded-full ${s.period === 'Manhã' ? 'bg-white' : s.period === 'Tarde' ? 'bg-amber-300' : 'bg-purple-300'}`} title={s.period}></div>
-                   ))}
-                </div>
-                {dayShifts.length > 0 && (
-                    <span className="text-[8px] font-bold text-indigo-100 uppercase tracking-tighter absolute bottom-2 text-center w-full px-1">
-                        {dayShifts.map(s => s.period[0]).join('/')}
-                    </span>
-                )}
-              </div>
-            );
-          })}
+      {/* Resumo de Plantões */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div className="bg-white dark:bg-slate-800 p-4 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm flex items-center gap-4">
+              <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 flex items-center justify-center"><i className="fas fa-sun"></i></div>
+              <div><p className="text-[10px] font-bold text-slate-400 uppercase">Manhã</p><p className="text-xl font-bold dark:text-white">{stats.manha}</p></div>
+          </div>
+          <div className="bg-white dark:bg-slate-800 p-4 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm flex items-center gap-4">
+              <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 flex items-center justify-center"><i className="fas fa-cloud-sun"></i></div>
+              <div><p className="text-[10px] font-bold text-slate-400 uppercase">Tarde</p><p className="text-xl font-bold dark:text-white">{stats.tarde}</p></div>
+          </div>
+          <div className="bg-white dark:bg-slate-800 p-4 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm flex items-center gap-4">
+              <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-900/30 text-purple-600 flex items-center justify-center"><i className="fas fa-moon"></i></div>
+              <div><p className="text-[10px] font-bold text-slate-400 uppercase">Noite</p><p className="text-xl font-bold dark:text-white">{stats.noite}</p></div>
+          </div>
+          <div className="bg-white dark:bg-slate-800 p-4 rounded-3xl border-2 border-indigo-600 shadow-md flex items-center gap-4">
+              <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center"><i className="fas fa-calendar-check"></i></div>
+              <div><p className="text-[10px] font-bold text-indigo-600 uppercase">Total do Mês</p><p className="text-xl font-bold dark:text-white">{stats.total}</p></div>
+          </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Calendário */}
+        <div className="lg:col-span-2 bg-white/50 dark:bg-slate-800/50 backdrop-blur-md rounded-[3rem] p-8 border border-slate-200 dark:border-slate-700 shadow-xl">
+          <div className="grid grid-cols-7 gap-3 sm:gap-4">
+            {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(d => (
+              <div key={d} className="text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest py-2">{d}</div>
+            ))}
+            {Array.from({ length: firstDayOfMonth }).map((_, i) => (
+              <div key={`empty-${i}`} className="aspect-square opacity-0"></div>
+            ))}
+            {Array.from({ length: daysInMonth }).map((_, i) => {
+              const day = i + 1;
+              const dateStr = `${day.toString().padStart(2, '0')}/${(currentMonth + 1).toString().padStart(2, '0')}`;
+              const dayShifts = getDayDetails(dateStr);
+              const isToday = dateStr === todayStr && currentMonth === new Date().getMonth();
+              const isSelected = selectedDay === dateStr;
+              
+              return (
+                <button 
+                  key={day} 
+                  onClick={() => setSelectedDay(dateStr)}
+                  className={`
+                    aspect-square rounded-2xl sm:rounded-3xl border flex flex-col items-center justify-center gap-1 transition-all relative overflow-hidden group
+                    ${dayShifts.length > 0 ? 'bg-indigo-600 border-indigo-500 shadow-lg scale-[1.02] z-10' : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700 hover:border-indigo-300'}
+                    ${isSelected ? 'ring-4 ring-indigo-300 dark:ring-indigo-900' : ''}
+                    ${isToday ? 'ring-2 ring-emerald-500' : ''}
+                  `}
+                >
+                  <span className={`text-xs sm:text-sm font-black ${dayShifts.length > 0 ? 'text-white' : 'text-slate-500'}`}>{day}</span>
+                  
+                  {dayShifts.length > 0 && (
+                    <div className="flex gap-0.5">
+                       {dayShifts.map((s, idx) => (
+                          <div key={idx} className={`w-1.5 h-1.5 rounded-full ${s.period === 'Manhã' ? 'bg-white' : s.period === 'Tarde' ? 'bg-amber-300' : 'bg-purple-300'}`}></div>
+                       ))}
+                    </div>
+                  )}
+                  
+                  {isToday && <div className="absolute top-1 right-1 w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        
-        <div className="mt-12 flex justify-center gap-8 border-t border-slate-200 dark:border-slate-700 pt-8">
-            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-indigo-600"></div><span className="text-[10px] font-bold text-slate-500 uppercase">Manhã</span></div>
-            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-amber-500"></div><span className="text-[10px] font-bold text-slate-500 uppercase">Tarde</span></div>
-            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-purple-500"></div><span className="text-[10px] font-bold text-slate-500 uppercase">Noite</span></div>
+
+        {/* Detalhes do Dia Selecionado */}
+        <div className="lg:col-span-1 space-y-6">
+            <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 shadow-lg h-full flex flex-col">
+                <div className="mb-6">
+                    <h3 className="text-slate-400 font-bold text-[10px] uppercase tracking-[0.2em] mb-1">Detalhes do Dia</h3>
+                    <p className="text-2xl font-display font-bold dark:text-white">
+                        {selectedDay ? `${selectedDay.split('/')[0]} de ${monthName}` : 'Selecione um dia'}
+                    </p>
+                </div>
+
+                <div className="flex-1 space-y-4">
+                    {selectedDay ? (
+                        getDayDetails(selectedDay).length > 0 ? (
+                            getDayDetails(selectedDay).map((s, idx) => (
+                                <div key={idx} className={`p-5 rounded-3xl border animate-fadeIn flex flex-col gap-3 ${s.period === 'Manhã' ? 'bg-indigo-50 dark:bg-indigo-900/20 border-indigo-100 dark:border-indigo-800' : s.period === 'Tarde' ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-100 dark:border-amber-800' : 'bg-purple-50 dark:bg-purple-900/20 border-purple-100 dark:border-purple-800'}`}>
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md ${s.period === 'Manhã' ? 'bg-indigo-600' : s.period === 'Tarde' ? 'bg-amber-500' : 'bg-purple-600'}`}>
+                                                <i className={s.period === 'Manhã' ? 'fas fa-sun' : s.period === 'Tarde' ? 'fas fa-cloud-sun' : 'fas fa-moon'}></i>
+                                            </div>
+                                            <div>
+                                                <h4 className={`font-bold text-lg ${s.period === 'Manhã' ? 'text-indigo-900 dark:text-indigo-100' : s.period === 'Tarde' ? 'text-amber-900 dark:text-amber-100' : 'text-purple-900 dark:text-purple-100'}`}>{s.period}</h4>
+                                                <p className="text-[10px] font-bold uppercase opacity-60">Plantão Confirmado</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="pt-3 border-t border-black/5 dark:border-white/5">
+                                        <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Equipe no Turno:</p>
+                                        <div className="flex flex-wrap gap-2">
+                                            {s.staff.map((name, nIdx) => (
+                                                <span key={nIdx} className={`px-3 py-1 rounded-full text-[10px] font-bold ${name.toLowerCase().includes(userName.toLowerCase()) ? 'bg-white dark:bg-slate-700 shadow-sm border border-black/5' : 'opacity-60'}`}>
+                                                    {name}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            ))
+                        ) : (
+                            <div className="flex flex-col items-center justify-center py-10 opacity-40 text-center">
+                                <i className="fas fa-bed text-4xl mb-4"></i>
+                                <p className="font-bold text-sm">Você não tem plantão<br/>neste dia.</p>
+                            </div>
+                        )
+                    ) : (
+                        <div className="flex flex-col items-center justify-center py-20 opacity-30 text-center">
+                            <i className="fas fa-calendar-alt text-5xl mb-4"></i>
+                            <p className="font-bold">Clique em um dia no<br/>calendário para ver detalhes.</p>
+                        </div>
+                    )}
+                </div>
+
+                <div className="mt-8 p-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase mb-3 text-center">Legenda de Turnos</p>
+                    <div className="flex justify-between items-center px-2">
+                        <div className="flex flex-col items-center gap-1">
+                            <div className="w-3 h-3 rounded-full bg-indigo-600"></div>
+                            <span className="text-[9px] font-bold text-slate-500">M</span>
+                        </div>
+                        <div className="flex flex-col items-center gap-1">
+                            <div className="w-3 h-3 rounded-full bg-amber-500"></div>
+                            <span className="text-[9px] font-bold text-slate-500">T</span>
+                        </div>
+                        <div className="flex flex-col items-center gap-1">
+                            <div className="w-3 h-3 rounded-full bg-purple-500"></div>
+                            <span className="text-[9px] font-bold text-slate-500">N</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
       </div>
     </div>
