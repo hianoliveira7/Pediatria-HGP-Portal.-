@@ -50,12 +50,29 @@ const App: React.FC = () => {
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchUserProfile = async (uid: string) => {
+  const ensureProfileExists = async (user: any) => {
     try {
-      const data = await fetchSingleProfile(uid);
-      if (data) {
+      const data = await fetchSingleProfile(user.id);
+      
+      if (!data) {
+        // Se o perfil não existe, cria um agora
+        console.log("[AUTH] Criando perfil inicial para:", user.email);
+        const newProfile = {
+          id: user.id,
+          full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'Novo Usuário',
+          email: user.email,
+          role: user.user_metadata?.role || 'user',
+          avatar_url: ''
+        };
+        
+        const { error } = await supabase.from('profiles').upsert(newProfile);
+        if (error) throw error;
+        
+        setUserName(newProfile.full_name);
+        setTempName(newProfile.full_name);
+        setUserRole(newProfile.role as any);
+      } else {
         const role = (data.role || 'user').toLowerCase().trim();
-        console.log(`[PERFIL] Carregado: ${data.full_name} | Role: ${role}`);
         setUserName(data.full_name);
         setTempName(data.full_name);
         setUserAvatar(data.avatar_url || '');
@@ -63,7 +80,7 @@ const App: React.FC = () => {
         setUserRole(role === 'admin' ? 'admin' : 'user');
       }
     } catch (err) {
-      console.error("Erro ao carregar perfil:", err);
+      console.error("Erro ao verificar/criar perfil:", err);
     }
   };
 
@@ -73,7 +90,7 @@ const App: React.FC = () => {
         setUserId(session.user.id);
         setUserEmail(session.user.email || '');
         setIsLoggedIn(true);
-        fetchUserProfile(session.user.id);
+        ensureProfileExists(session.user);
       }
     });
 
@@ -82,7 +99,7 @@ const App: React.FC = () => {
         setUserId(session.user.id);
         setUserEmail(session.user.email || '');
         setIsLoggedIn(true);
-        fetchUserProfile(session.user.id);
+        ensureProfileExists(session.user);
       } else {
         setIsLoggedIn(false);
         setUserRole('guest');
@@ -172,12 +189,11 @@ const App: React.FC = () => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       setSelectedFile(file);
-      // Feedback Instantâneo: Optimistic UI
       const reader = new FileReader();
       reader.onload = (event) => {
         const url = event.target?.result as string;
         setTempAvatar(url);
-        setUserAvatar(url); // Muda no topo imediatamente
+        setUserAvatar(url);
       };
       reader.readAsDataURL(file);
     }
@@ -211,7 +227,8 @@ const App: React.FC = () => {
     setIsUpdatingProfile(true);
     try {
       await updateUserProfile(userId, { role: 'admin' });
-      await fetchUserProfile(userId);
+      const data = await fetchSingleProfile(userId);
+      if (data) setUserRole(data.role as any);
       alert("Acesso admin restaurado!");
     } catch (err: any) {
       alert("Erro ao restaurar: " + err.message);
