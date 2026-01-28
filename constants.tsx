@@ -1,11 +1,49 @@
+
 import { ResourceItem } from './types';
 
-// Assigned 'themes' to make the grid colorful and playful
+export const METAS_MOTORAS = [
+  'Manter ADM funcional',
+  'Estimular sedestação ativa',
+  'Fortalecimento muscular global',
+  'Treino de Ortostatismo',
+  'Marcha estacionária/assistida',
+  'Transferência leito/poltrona',
+  'Minimizar perdas de massa magra'
+];
+
+export const METAS_RESPIRATORIAS = [
+  'Higiene brônquica/Clearance',
+  'Otimizar reexpansão pulmonar',
+  'Progressão de desmame ventilatório',
+  'Manutenção de vias aéreas',
+  'Sucesso no TRE',
+  'Proteção alveolar (Vent. Gentil)',
+  'Prevenção de PAV'
+];
+
+export const CONDUTAS_MOTORAS = [
+  'Alongamento passivo/ativo',
+  'Exercícios metabólicos',
+  'Cinesioterapia motora',
+  'Uso de cicloergômetro',
+  'Posicionamento terapêutico',
+  'Treino de equilíbrio de tronco'
+];
+
+export const CONDUTAS_RESPIRATORIAS = [
+  'Manobra de higiene brônquica',
+  'Ajuste de parâmetros em VM',
+  'VNI (CPAP/BiPAP)',
+  'Cough Assist / In-Exsufflator',
+  'Aspirado Traqueal',
+  'Manejo de TQT'
+];
+
 export const MAIN_TOOLS: ResourceItem[] = [
   {
     title: "Admissões",
     icon: "fas fa-baby-carriage",
-    url: "https://script.google.com/macros/s/AKfycbxf1ZupkrQFfj467-w1G_lPk1WLC74yRjHPmEORClBbXQzOYCmwcqXaIitvQNd1ujUxqA/exec",
+    url: "#",
     category: "todos",
     description: "Novos pacientes",
     theme: "blue"
@@ -13,7 +51,7 @@ export const MAIN_TOOLS: ResourceItem[] = [
   {
     title: "Indicadores",
     icon: "fas fa-chart-pie",
-    url: "https://script.google.com/macros/s/AKfycbwV5NPKuBuVYbVfdxwcL_6dJ3phbLSxRbDEs1HDrzNp_aKL_VDfqsSHUq1CniqbEpgsHw/exec",
+    url: "#",
     category: "todos",
     description: "Dashboard clínico",
     theme: "pink"
@@ -21,7 +59,7 @@ export const MAIN_TOOLS: ResourceItem[] = [
   {
     title: "Censo Diário",
     icon: "fas fa-clipboard-check",
-    url: "https://docs.google.com/forms/d/e/1FAIpQLSffVPFNbkxavLnGcz7PT4IzlBSrdecHqav29a8pSRiue9aPeQ/viewform?hr_submission=ChkI68rZt7YVEhAIopbW4aoUEgcI44rsqJkREAA",
+    url: "#",
     category: "todos",
     description: "Registro de pacientes",
     theme: "yellow"
@@ -29,7 +67,7 @@ export const MAIN_TOOLS: ResourceItem[] = [
   {
     title: "Monitorizações",
     icon: "fas fa-heartbeat",
-    url: "https://drive.google.com/drive/folders/17ZDROMSUQMC6PqP61D_o5qrlmCgnLu9t",
+    url: "#",
     category: "todos",
     description: "Fichas de monitorização",
     theme: "green"
@@ -37,7 +75,7 @@ export const MAIN_TOOLS: ResourceItem[] = [
   {
     title: "Escala",
     icon: "fas fa-calendar-day",
-    url: "https://drive.google.com/drive/folders/1tWsYudNqZlTEFIaKubUHCWpl05MCKRcv",
+    url: "#",
     category: "todos",
     description: "Plantão da equipe",
     theme: "purple"
@@ -45,7 +83,7 @@ export const MAIN_TOOLS: ResourceItem[] = [
   {
     title: "Drive Equipe",
     icon: "fab fa-google-drive",
-    url: "https://drive.google.com/drive/my-drive",
+    url: "#",
     category: "todos",
     description: "Arquivos na nuvem",
     theme: "blue"
@@ -53,7 +91,7 @@ export const MAIN_TOOLS: ResourceItem[] = [
   {
     title: "Notificações",
     icon: "fas fa-bell",
-    url: "https://forms.gle/HeDZ4xpTUzBS9Ais6",
+    url: "#",
     category: "todos",
     description: "Relatar inconformidades",
     theme: "pink"
@@ -61,7 +99,7 @@ export const MAIN_TOOLS: ResourceItem[] = [
   {
     title: "Eventos Adv.",
     icon: "fas fa-first-aid",
-    url: "https://docs.google.com/forms/d/1m3wt1DLrYBlaRoyrO3dmJtVwOVsWsicBKa-A_KjQeWw/edit?authuser=0",
+    url: "#",
     category: "todos",
     description: "Segurança",
     theme: "yellow"
@@ -72,7 +110,7 @@ export const PROTOCOLS: ResourceItem[] = [
   {
     title: "Protocolos",
     icon: "fas fa-book-medical",
-    url: "https://drive.google.com/drive/folders/1JP5nqpBHzlroJehDBAAeUvIG_U1ErID5",
+    url: "#",
     category: "todos",
     description: "Diretrizes",
     theme: "purple"
@@ -80,7 +118,7 @@ export const PROTOCOLS: ResourceItem[] = [
   {
     title: "Calc. VM",
     icon: "fas fa-calculator",
-    url: "https://script.google.com/macros/s/AKfycbwxvAcYp_uMe-2bsaC7c7REtKLzi9rDVEdmd9JjqSvM-jPQ6Vb6Q_FQMRxe8VCCclx3-Q/exec",
+    url: "#",
     category: "todos",
     description: "Cálculos vent.",
     theme: "green"
@@ -88,7 +126,7 @@ export const PROTOCOLS: ResourceItem[] = [
   {
     title: "Estudos",
     icon: "fas fa-graduation-cap",
-    url: "https://drive.google.com/drive/folders/1lhWxphEMF2y9kzJimWsCT_ILAAyEBsAC",
+    url: "#",
     category: "todos",
     description: "Artigos e ref.",
     theme: "blue"
@@ -96,7 +134,7 @@ export const PROTOCOLS: ResourceItem[] = [
   {
     title: "Bundle PAV",
     icon: "fas fa-shield-virus",
-    url: "https://docs.google.com/forms/d/e/1FAIpQLSdXN4PgbH2mThlrTS7Jx4mwuyAjC8-FxN7up6l8EnhSgscIyQ/viewform?pli=1",
+    url: "#",
     category: "todos",
     description: "Prevenção",
     theme: "pink"
@@ -107,7 +145,7 @@ export const QUICK_LINKS: ResourceItem[] = [
   {
     title: "Sistema IS",
     icon: "fas fa-laptop-medical",
-    url: "https://app.redeis.com.br/neo/IS/#/",
+    url: "#",
     category: "todos",
     description: "Prontuário",
     theme: "yellow"
@@ -115,7 +153,7 @@ export const QUICK_LINKS: ResourceItem[] = [
   {
     title: "Radiologia",
     icon: "fas fa-x-ray",
-    url: "https://laudos.mobilemed.com.br/exames",
+    url: "#",
     category: "todos",
     description: "Imagens",
     theme: "green"
@@ -123,7 +161,7 @@ export const QUICK_LINKS: ResourceItem[] = [
   {
     title: "HACOR",
     icon: "fas fa-lungs",
-    url: "https://www.mdcalc.com/calc/10460/hacor-score",
+    url: "#",
     category: "todos",
     description: "Calculadora",
     theme: "purple"
@@ -131,7 +169,7 @@ export const QUICK_LINKS: ResourceItem[] = [
   {
     title: "Laboratório",
     icon: "fas fa-flask",
-    url: "https://neolabdiagnostico.com.br/",
+    url: "#",
     category: "todos",
     description: "Resultados",
     theme: "blue"
@@ -142,7 +180,7 @@ export const EVOLUTION_LINKS: ResourceItem[] = [
   {
     title: "Posto A",
     icon: "fas fa-star",
-    url: "https://script.google.com/macros/s/AKfycbw6liaLcO5V9j0_PKVx8BO6V673Uudkr1nQFHAnO48uP0NRyvIIKx7bZcVYH0XQXaxy/exec",
+    url: "#",
     category: "postoA",
     description: "Evolução Posto A",
     theme: "yellow"
@@ -150,7 +188,7 @@ export const EVOLUTION_LINKS: ResourceItem[] = [
   {
     title: "Posto B",
     icon: "fas fa-star",
-    url: "https://script.google.com/macros/s/AKfycbyR0DX6m6rNboev8SDL4nOtu7xnZvgur-6FoiPyX6DgaAZjhZzgiOPdiLAy8HXaVQa6/exec",
+    url: "#",
     category: "postoB",
     description: "Evolução Posto B",
     theme: "purple"
@@ -161,7 +199,7 @@ export const ATTENDANCE_LINKS: ResourceItem[] = [
   {
     title: "Controle Lado A",
     icon: "fas fa-clipboard-list",
-    url: "https://docs.google.com/spreadsheets/d/1hQtYudLSruP-AOJdsU9bY5ohUagogm9i/edit?gid=1791788095#gid=1791788095",
+    url: "#",
     category: "controle",
     description: "Atendimentos Lado A",
     theme: "blue"
@@ -169,7 +207,7 @@ export const ATTENDANCE_LINKS: ResourceItem[] = [
   {
     title: "Controle Lado B",
     icon: "fas fa-clipboard-list",
-    url: "https://docs.google.com/spreadsheets/d/15wvx-LH-YVAY9tD2sn6nso-GNiN4eHbP/edit?gid=171597497#gid=171597497",
+    url: "#",
     category: "controle",
     description: "Atendimentos Lado B",
     theme: "pink"
@@ -177,6 +215,6 @@ export const ATTENDANCE_LINKS: ResourceItem[] = [
 ];
 
 export const STATION_LINKS = [
-  { name: "Posto A", url: "https://drive.google.com/drive/folders/1IHIQnfmUqNPOuRk2iATKZfNGIo7yQFxL" },
-  { name: "Posto B", url: "https://drive.google.com/drive/folders/1Bj6GJTpr-buvYPqXAAw0jPQDAW2mLcqX" },
+  { name: "Posto A", url: "#" },
+  { name: "Posto B", url: "#" },
 ];

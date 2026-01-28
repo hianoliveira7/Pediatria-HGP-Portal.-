@@ -18,7 +18,6 @@ export const fetchProfiles = async () => {
   
   return (data || []).map(profile => {
     const role = (profile.role || 'user').toLowerCase();
-    // Fallback caso a coluna não exista no objeto retornado
     const isApproved = profile.is_approved === true || role === 'admin';
     
     return {
@@ -39,9 +38,6 @@ export const approveUser = async (userId: string) => {
   
   if (error) {
     console.error("Erro Supabase (Approve):", error);
-    if (error.message.includes('is_approved')) {
-      throw new Error("A coluna 'is_approved' está faltando no banco de dados.");
-    }
     throw error;
   }
   return data;
@@ -59,9 +55,6 @@ export const updateUserRole = async (userId: string, newRole: 'admin' | 'user') 
   
   if (error) {
     console.error("Erro Supabase (UpdateRole):", error);
-    if (error.message.includes('is_approved')) {
-       throw new Error("Erro de banco: Coluna 'is_approved' não encontrada.");
-    }
     throw error;
   }
   return data;
@@ -134,11 +127,7 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
     if (error) throw error;
 
     const mockClinical: ClinicalMetrics = {
-      admissionsVM: [
-        { month: 'Jan', value: 12 }, { month: 'Fev', value: 15 }, 
-        { month: 'Mar', value: 10 }, { month: 'Abr', value: 18 },
-        { month: 'Mai', value: 14 }, { month: 'Jun', value: 16 }
-      ],
+      admissionsVM: [{ month: 'Jan', value: 12 }, { month: 'Fev', value: 15 }, { month: 'Mar', value: 10 }, { month: 'Abr', value: 18 }, { month: 'Mai', value: 14 }, { month: 'Jun', value: 16 }],
       avgTimeFirstTRE: 36,
       totalExtubations: 45,
       weaningSuccess: 38,
@@ -147,16 +136,8 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
       reintubations: 5,
       genderDist: { male: 14, female: 10 },
       avgAge: 4.5,
-      avgVMTime: [
-        { month: 'Jan', value: 7.2 }, { month: 'Fev', value: 6.8 }, 
-        { month: 'Mar', value: 8.5 }, { month: 'Abr', value: 5.9 },
-        { month: 'Mai', value: 7.0 }, { month: 'Jun', value: 6.4 }
-      ],
-      traqueostomies: [
-        { month: 'Jan', value: 1 }, { month: 'Fev', value: 2 }, 
-        { month: 'Mar', value: 0 }, { month: 'Abr', value: 3 },
-        { month: 'Mai', value: 1 }, { month: 'Jun', value: 2 }
-      ],
+      avgVMTime: [{ month: 'Jan', value: 7.2 }, { month: 'Fev', value: 6.8 }, { month: 'Mar', value: 8.5 }, { month: 'Abr', value: 5.9 }, { month: 'Mai', value: 7.0 }, { month: 'Jun', value: 6.4 }],
+      traqueostomies: [{ month: 'Jan', value: 1 }, { month: 'Fev', value: 2 }, { month: 'Mar', value: 0 }, { month: 'Abr', value: 3 }, { month: 'Mai', value: 1 }, { month: 'Jun', value: 2 }],
       successRate: 84.4,
       reintubationRate: 11.1,
       extubationsHistory: []
@@ -165,20 +146,11 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
     return {
       activePatients: data.active_patients,
       occupancyRate: data.occupancy_rate,
-      extubations: {
-        total: data.total_extubations,
-        success: data.success_extubations,
-        fail: data.fail_extubations
-      },
+      extubations: { total: data.total_extubations, success: data.success_extubations, fail: data.fail_extubations },
       avgAge: data.avg_age,
       mvTime: [5, 8, 12, 4, 7, 9],
       admissions: [12, 15, 10, 18, 14, 16],
-      userStats: {
-        total: 24,
-        activeToday: 6,
-        byRole: [],
-        recentActivity: []
-      },
+      userStats: { total: 24, activeToday: 6, byRole: [], recentActivity: [] },
       clinical: mockClinical,
       inventory: [],
       roster: [],
@@ -194,11 +166,7 @@ export const saveAdmission = async (admissionData: any) => {
   const { data, error } = await supabase
     .from('admissions')
     .insert([admissionData]);
-    
-  if (error) {
-    console.error("Erro ao salvar admissão:", error);
-    throw error;
-  }
+  if (error) throw error;
   return data;
 };
 
@@ -214,5 +182,16 @@ export const fetchAdmissions = async (searchTerm?: string) => {
 
   const { data, error } = await query;
   if (error) throw error;
+  return data;
+};
+
+export const saveEvolution = async (evolutionData: any) => {
+  const { data, error } = await supabase
+    .from('evolutions')
+    .insert([evolutionData]);
+  if (error) {
+    console.error("Erro ao salvar evolução:", error);
+    throw error;
+  }
   return data;
 };
