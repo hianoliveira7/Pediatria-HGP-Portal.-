@@ -40,9 +40,7 @@ const App: React.FC = () => {
   const [activeView, setActiveView] = useState<ViewType>('home');
   const [activeCategory, setActiveCategory] = useState<Category>('tudo');
 
-  // Função robusta para buscar o perfil e cargo real
   const fetchUserProfile = async (userId: string) => {
-    console.log("Buscando cargo para usuário:", userId);
     try {
       const { data, error } = await supabase
         .from('profiles')
@@ -50,48 +48,32 @@ const App: React.FC = () => {
         .eq('id', userId)
         .single();
       
-      if (error) {
-        console.warn("Erro ao buscar perfil na tabela 'profiles'. Verifique se a tabela existe e se o ID está lá.", error);
-        return;
-      }
+      if (error) return;
 
       if (data) {
-        console.log("Dados do perfil encontrados:", data);
         setUserName(data.full_name);
-        
-        // Normalização do cargo: converte para minúsculo para evitar erros de digitação (Admin vs admin)
         const normalizedRole = (data.role || 'user').toLowerCase().trim();
-        
-        if (normalizedRole === 'admin') {
-          console.log("Acesso ADMINISTRADOR confirmado.");
-          setUserRole('admin');
-        } else {
-          console.log("Acesso USUÁRIO COMUM confirmado.");
-          setUserRole('user');
-        }
+        setUserRole(normalizedRole === 'admin' ? 'admin' : 'user');
       }
     } catch (err) {
-      console.error("Erro inesperado ao carregar perfil:", err);
+      console.error("Erro ao carregar perfil:", err);
     }
   };
 
-  // Persistência de Sessão Supabase
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        const user = session.user;
-        setUserEmail(user.email || '');
+        setUserEmail(session.user.email || '');
         setIsLoggedIn(true);
-        fetchUserProfile(user.id);
+        fetchUserProfile(session.user.id);
       }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) {
-        const user = session.user;
-        setUserEmail(user.email || '');
+        setUserEmail(session.user.email || '');
         setIsLoggedIn(true);
-        fetchUserProfile(user.id);
+        fetchUserProfile(session.user.id);
       } else {
         setIsLoggedIn(false);
         setUserRole('guest');
@@ -102,7 +84,6 @@ const App: React.FC = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Toggle Theme
   useEffect(() => {
     if (darkMode) {
       document.documentElement.classList.add('dark');
@@ -113,60 +94,70 @@ const App: React.FC = () => {
     }
   }, [darkMode]);
 
-  // Greeting & Date Logic
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
       const hour = now.getHours();
-      
       if (hour >= 5 && hour < 12) setGreeting('Bom dia');
       else if (hour >= 12 && hour < 18) setGreeting('Boa tarde');
       else setGreeting('Boa noite');
-
-      const options: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
-      setCurrentDate(now.toLocaleDateString('pt-BR', options));
+      setCurrentDate(now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
     };
-
     updateTime();
     const timer = setInterval(updateTime, 60000);
     return () => clearInterval(timer);
   }, []);
 
-  // Initial Data Load
+  // CARGA INICIAL E REALTIME DO MURAL
   useEffect(() => {
     if (!isLoggedIn) return;
     
     const loadData = async () => {
       setLoading(true);
       const data = await fetchAnnouncements();
-      const activeData = data.filter(a => a.ativo !== false);
-      setAnnouncements(activeData);
+      setAnnouncements(data);
       setLoading(false);
-
-      if (activeData.length > 0) {
-        const lastHash = localStorage.getItem('lastAnnouncementsHash');
-        const currentHash = JSON.stringify(activeData.map(a => a.id));
-        
-        if (lastHash !== currentHash) {
-            setHasUnread(true);
-            setTimeout(() => setShowToast(true), 1000);
-        }
-      }
     };
 
     loadData();
+
+    // Inscrição Realtime para a tabela announcements
+    const channel = supabase
+      .channel('schema-db-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*', // Monitorar INSERT, UPDATE e DELETE
+          schema: 'public',
+          table: 'announcements',
+        },
+        async (payload) => {
+          console.log('Mudança detectada no Mural:', payload);
+          // Recarregar os avisos para garantir a ordenação correta
+          const updatedData = await fetchAnnouncements();
+          setAnnouncements(updatedData);
+
+          // Se for uma inserção de um aviso ativo, notificar o usuário
+          if (payload.eventType === 'INSERT' && payload.new.active) {
+            setHasUnread(true);
+            setShowToast(true);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [isLoggedIn]);
 
-  // Unified list of resources
-  const allResources = useMemo(() => {
-    return [
-      ...MAIN_TOOLS.map(t => ({ ...t, catType: 'gestao' })),
-      ...PROTOCOLS.map(t => ({ ...t, catType: 'diretrizes' })),
-      ...QUICK_LINKS.map(t => ({ ...t, catType: 'sistemas' })),
-      ...EVOLUTION_LINKS.map(t => ({ ...t, catType: 'rotina' })),
-      ...ATTENDANCE_LINKS.map(t => ({ ...t, catType: 'rotina' }))
-    ];
-  }, []);
+  const allResources = useMemo(() => [
+    ...MAIN_TOOLS.map(t => ({ ...t, catType: 'gestao' as Category })),
+    ...PROTOCOLS.map(t => ({ ...t, catType: 'diretrizes' as Category })),
+    ...QUICK_LINKS.map(t => ({ ...t, catType: 'sistemas' as Category })),
+    ...EVOLUTION_LINKS.map(t => ({ ...t, catType: 'rotina' as Category })),
+    ...ATTENDANCE_LINKS.map(t => ({ ...t, catType: 'rotina' as Category }))
+  ], []);
 
   const filteredResources = useMemo(() => {
     let items = allResources;
@@ -190,10 +181,6 @@ const App: React.FC = () => {
     setUserName(name);
     setUserEmail(email || '');
     setIsLoggedIn(true);
-    // Após login bem sucedido, força uma verificação no banco para confirmar o cargo real
-    supabase.auth.getUser().then(({data}) => {
-      if (data.user) fetchUserProfile(data.user.id);
-    });
   };
 
   const handleLogout = async () => {
@@ -208,10 +195,6 @@ const App: React.FC = () => {
     setIsModalOpen(true);
     setHasUnread(false);
     setShowToast(false);
-    if (announcements.length > 0) {
-        const currentHash = JSON.stringify(announcements.map(a => a.id));
-        localStorage.setItem('lastAnnouncementsHash', currentHash);
-    }
   };
 
   const handleViewChange = (view: ViewType) => {
@@ -220,22 +203,11 @@ const App: React.FC = () => {
   };
 
   const handleQuickActionClick = (e: React.MouseEvent, title: string) => {
-    if (title === "Admissões") {
-      e.preventDefault();
-      handleViewChange('admissions');
-    } else if (title === "Monitorizações") {
-      e.preventDefault();
-      handleViewChange('monitoring');
-    } else if (title === "Escala") {
-      e.preventDefault();
-      handleViewChange('roster');
-    } else if (title === "Posto A") {
-      e.preventDefault();
-      handleViewChange('evolution_a');
-    } else if (title === "Posto B") {
-      e.preventDefault();
-      handleViewChange('evolution_b');
-    }
+    if (title === "Admissões") { e.preventDefault(); handleViewChange('admissions'); }
+    else if (title === "Monitorizações") { e.preventDefault(); handleViewChange('monitoring'); }
+    else if (title === "Escala") { e.preventDefault(); handleViewChange('roster'); }
+    else if (title === "Posto A") { e.preventDefault(); handleViewChange('evolution_a'); }
+    else if (title === "Posto B") { e.preventDefault(); handleViewChange('evolution_b'); }
   };
 
   const categories: { id: Category; label: string; icon: string }[] = [
@@ -246,19 +218,10 @@ const App: React.FC = () => {
     { id: 'gestao', label: 'Gestão', icon: 'fas fa-tasks' },
   ];
 
-  if (!isLoggedIn) {
-    return <LoginScreen onLogin={handleLogin} />;
-  }
+  if (!isLoggedIn) return <LoginScreen onLogin={handleLogin} />;
 
   if (activeView === 'admin' && userRole === 'admin') {
-    return (
-      <AdminDashboard 
-        onBack={() => setActiveView('home')} 
-        onLogout={handleLogout} 
-        darkMode={darkMode}
-        setDarkMode={setDarkMode}
-      />
-    );
+    return <AdminDashboard onBack={() => setActiveView('home')} onLogout={handleLogout} darkMode={darkMode} setDarkMode={setDarkMode} />;
   }
 
   return (
@@ -268,17 +231,12 @@ const App: React.FC = () => {
          <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-100 rounded-full blur-[120px]"></div>
       </div>
 
-      {sidebarOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 z-40 lg:hidden backdrop-blur-md transition-opacity" onClick={() => setSidebarOpen(false)} />
-      )}
+      {sidebarOpen && <div className="fixed inset-0 bg-slate-900/60 z-40 lg:hidden backdrop-blur-md transition-opacity" onClick={() => setSidebarOpen(false)} />}
 
-      {/* --- SIDEBAR --- */}
       <aside className={`fixed lg:relative z-50 h-[calc(100vh-2rem)] my-4 ml-4 w-72 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl rounded-[2rem] border border-slate-200 dark:border-slate-700 shadow-xl transform transition-transform duration-300 ease-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-[110%] lg:translate-x-0'} flex flex-col`}>
         <div className="h-24 flex items-center px-8">
            <div className="flex items-center gap-3 cursor-pointer" onClick={() => handleViewChange('home')}>
-              <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg shadow-lg shadow-indigo-200 dark:shadow-none transition-transform hover:scale-110">
-                <i className="fas fa-heartbeat"></i>
-              </div>
+              <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg shadow-lg shadow-indigo-200 dark:shadow-none transition-transform hover:scale-110"><i className="fas fa-heartbeat"></i></div>
               <div>
                 <h1 className="font-display font-bold text-lg text-slate-800 dark:text-white leading-none tracking-tight">Portal UTI</h1>
                 <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-[0.2em] mt-1">Pediátrica HGP</p>
@@ -290,58 +248,32 @@ const App: React.FC = () => {
           <div>
             <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 px-2">Navegação Principal</h3>
             <div className="space-y-1.5">
-              <button onClick={() => handleViewChange('home')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'home' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}>
-                <i className="fas fa-home w-5"></i> Início
-              </button>
-              
-              <button onClick={() => handleViewChange('admissions')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admissions' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}>
-                <i className="fas fa-baby-carriage w-5"></i> Admissão
-              </button>
-
-              <a href="https://docs.google.com/forms/d/e/1FAIpQLSffVPFNbkxavLnGcz7PT4IzlBSrdecHqav29a8pSRiue9aPeQ/viewform?hr_submission=ChkI68rZt7YVEhAIopbW4aoUEgcI44rsqJkREAA" target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50">
-                <i className="fas fa-clipboard-check w-5 text-amber-500"></i> Censo
-              </a>
-
-              <button onClick={() => handleViewChange('monitoring')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'monitoring' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}>
-                <i className="fas fa-heartbeat w-5 text-rose-500"></i> Monitorização
-              </button>
-
-              <button onClick={() => handleViewChange('roster')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'roster' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}>
-                <i className="fas fa-calendar-alt w-5 text-emerald-500"></i> Minha Escala
-              </button>
+              <button onClick={() => handleViewChange('home')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'home' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-home w-5"></i> Início</button>
+              <button onClick={() => handleViewChange('admissions')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admissions' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-baby-carriage w-5"></i> Admissão</button>
+              <a href="https://docs.google.com/forms/d/e/1FAIpQLSffVPFNbkxavLnGcz7PT4IzlBSrdecHqav29a8pSRiue9aPeQ/viewform?hr_submission=ChkI68rZt7YVEhAIopbW4aoUEgcI44rsqJkREAA" target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50"><i className="fas fa-clipboard-check w-5 text-amber-500"></i> Censo</a>
+              <button onClick={() => handleViewChange('monitoring')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'monitoring' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-heartbeat w-5 text-rose-500"></i> Monitorização</button>
+              <button onClick={() => handleViewChange('roster')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'roster' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-calendar-alt w-5 text-emerald-500"></i> Minha Escala</button>
             </div>
           </div>
-
           <div>
             <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-3">Evoluções</h3>
             <div className="space-y-1.5">
-              <button onClick={() => handleViewChange('evolution_a')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_a' ? 'bg-amber-500 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 hover:text-amber-600'}`}>
-                <i className="fas fa-notes-medical w-5"></i> Posto A
-              </button>
-              <button onClick={() => handleViewChange('evolution_b')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_b' ? 'bg-purple-600 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-600'}`}>
-                <i className="fas fa-notes-medical w-5"></i> Posto B
-              </button>
+              <button onClick={() => handleViewChange('evolution_a')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_a' ? 'bg-amber-500 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 hover:text-amber-600'}`}><i className="fas fa-notes-medical w-5"></i> Posto A</button>
+              <button onClick={() => handleViewChange('evolution_b')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_b' ? 'bg-purple-600 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-600'}`}><i className="fas fa-notes-medical w-5"></i> Posto B</button>
             </div>
           </div>
-
           {userRole === 'admin' && (
             <div className="pt-2">
               <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-3">Administração</h3>
-              <button onClick={() => handleViewChange('admin')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admin' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}>
-                <i className="fas fa-user-shield w-5 text-indigo-500"></i> Painel Admin
-              </button>
+              <button onClick={() => handleViewChange('admin')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admin' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-user-shield w-5 text-indigo-500"></i> Painel Admin</button>
             </div>
           )}
         </div>
-        
         <div className="p-6 mt-auto">
-           <button onClick={handleLogout} className="w-full py-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 font-bold text-xs uppercase tracking-widest hover:bg-rose-100 transition-all flex items-center justify-center gap-2">
-              <i className="fas fa-sign-out-alt"></i> Sair
-           </button>
+           <button onClick={handleLogout} className="w-full py-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 font-bold text-xs uppercase tracking-widest hover:bg-rose-100 transition-all flex items-center justify-center gap-2"><i className="fas fa-sign-out-alt"></i> Sair</button>
         </div>
       </aside>
 
-      {/* --- MAIN CONTENT --- */}
       <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
         <header className="h-20 flex items-center justify-between px-8 sm:px-12 bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl border-b border-slate-200/50 dark:border-slate-700/50 z-30 transition-all">
           <div className="flex items-center gap-6">
@@ -350,7 +282,6 @@ const App: React.FC = () => {
                 <span className="flex items-center gap-2"><i className="far fa-calendar-alt text-indigo-500"></i> {currentDate}</span>
              </div>
           </div>
-
           <div className="flex items-center gap-3">
              <button onClick={handleOpenModal} className="relative w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center transition-all border border-slate-100 dark:border-slate-700 shadow-sm">
                 <i className="fas fa-bell"></i>
@@ -363,9 +294,7 @@ const App: React.FC = () => {
              <div className="flex items-center gap-3 group cursor-pointer">
                 <div className="text-right hidden sm:block">
                     <div className="flex items-center gap-2 justify-end">
-                      {userRole === 'admin' && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 text-[9px] font-black uppercase tracking-wider border border-indigo-200 dark:border-indigo-800">Admin</span>
-                      )}
+                      {userRole === 'admin' && <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 text-[9px] font-black uppercase tracking-wider border border-indigo-200 dark:border-indigo-800">Admin</span>}
                       <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{userName || 'Membro da Equipe'}</p>
                     </div>
                     <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-tighter">Fisioterapeuta</p>
@@ -395,22 +324,13 @@ const App: React.FC = () => {
                         <div className="relative rounded-[2.5rem] p-10 sm:p-14 pb-14 overflow-hidden border border-white/40 dark:border-slate-700 shadow-2xl bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-800">
                              <div className="absolute inset-0 opacity-10 pointer-events-none rounded-[2.5rem]" style={{backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)', backgroundSize: '40px 40px'}}></div>
                              <div className="absolute -right-20 -top-20 w-80 h-80 bg-indigo-500/20 rounded-full blur-[100px]"></div>
-                            
                             <div className="relative z-10 flex flex-col md:flex-row items-center gap-16 lg:gap-24">
                                 <div className="flex-1 text-white max-w-xl text-center md:text-left">
-                                     <h2 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold mb-4 tracking-tight leading-none">
-                                        Central de <br/><span className="text-indigo-400">Comando</span>
-                                     </h2>
-                                     <p className="text-slate-300 text-base md:text-lg font-medium mb-10 leading-relaxed max-w-md mx-auto md:mx-0">
-                                        Monitoramento e ferramentas de suporte para a equipe de fisioterapia pediátrica do HGP.
-                                     </p>
+                                     <h2 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold mb-4 tracking-tight leading-none">Central de <br/><span className="text-indigo-400">Comando</span></h2>
+                                     <p className="text-slate-300 text-base md:text-lg font-medium mb-10 leading-relaxed max-w-md mx-auto md:mx-0">Monitoramento e ferramentas de suporte para a equipe de fisioterapia pediátrica do HGP.</p>
                                      <div className="flex flex-wrap justify-center md:justify-start gap-4">
-                                         <button onClick={() => handleViewChange('roster')} className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold shadow-xl shadow-indigo-900/40 transition-all flex items-center gap-3 group">
-                                            <i className="fas fa-calendar-alt transition-transform group-hover:scale-110"></i> Minha Escala
-                                         </button>
-                                         <button onClick={() => handleViewChange('monitoring')} className="px-8 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl text-sm font-bold transition-all border border-white/10 flex items-center gap-3 group">
-                                            <i className="fas fa-heartbeat transition-transform group-hover:scale-110"></i> Monitorizações
-                                         </button>
+                                         <button onClick={() => handleViewChange('roster')} className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold shadow-xl shadow-indigo-900/40 transition-all flex items-center gap-3 group"><i className="fas fa-calendar-alt transition-transform group-hover:scale-110"></i> Minha Escala</button>
+                                         <button onClick={() => handleViewChange('monitoring')} className="px-8 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl text-sm font-bold transition-all border border-white/10 flex items-center gap-3 group"><i className="fas fa-heartbeat transition-transform group-hover:scale-110"></i> Monitorizações</button>
                                      </div>
                                 </div>
                                 <div className="hidden md:flex flex-col items-end justify-center shrink-0 pr-12 w-[300px]">

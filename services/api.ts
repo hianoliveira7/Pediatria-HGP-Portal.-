@@ -34,7 +34,6 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
 
     if (error) throw error;
 
-    // Mapeia os dados do Supabase para o formato esperado pelo app
     return {
       activePatients: data.active_patients,
       occupancyRate: data.occupancy_rate,
@@ -44,7 +43,7 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
         fail: data.fail_extubations
       },
       avgAge: data.avg_age,
-      mvTime: [5, 8, 12, 4, 7, 9], // Exemplos estáticos ou podem vir de outra tabela
+      mvTime: [5, 8, 12, 4, 7, 9],
       admissions: [12, 15, 10, 18, 14, 16],
       userStats: {
         total: 24,
