@@ -18,6 +18,15 @@ import { MAIN_TOOLS, PROTOCOLS, QUICK_LINKS, EVOLUTION_LINKS, STATION_LINKS, ATT
 type Category = 'tudo' | 'rotina' | 'diretrizes' | 'sistemas' | 'gestao';
 type ViewType = 'home' | 'admissions' | 'monitoring' | 'admin' | 'roster' | 'evolution_a' | 'evolution_b';
 
+// Fixed: Added the missing categories constant used in the UI
+const categories: { id: Category; label: string; icon: string }[] = [
+  { id: 'tudo', label: 'Tudo', icon: 'fas fa-th-large' },
+  { id: 'rotina', label: 'Rotina', icon: 'fas fa-tasks' },
+  { id: 'diretrizes', label: 'Diretrizes', icon: 'fas fa-book' },
+  { id: 'sistemas', label: 'Sistemas', icon: 'fas fa-laptop' },
+  { id: 'gestao', label: 'Gestão', icon: 'fas fa-user-cog' },
+];
+
 const App: React.FC = () => {
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     return localStorage.getItem('theme') === 'dark';
@@ -43,44 +52,42 @@ const App: React.FC = () => {
   const [activeView, setActiveView] = useState<ViewType>('home');
   const [activeCategory, setActiveCategory] = useState<Category>('tudo');
 
-  // Perfil Update States
   const [tempName, setTempName] = useState('');
   const [tempAvatar, setTempAvatar] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const ensureProfileExists = async (user: any) => {
+  const ensureProfileSync = async (user: any) => {
+    if (!user) return;
     try {
-      const data = await fetchSingleProfile(user.id);
+      const existing = await fetchSingleProfile(user.id);
       
-      if (!data) {
-        // Se o perfil não existe, cria um agora
-        console.log("[AUTH] Criando perfil inicial para:", user.email);
-        const newProfile = {
+      if (!existing) {
+        console.log("[AUTH] Perfil não encontrado. Criando agora...");
+        const initialData = {
           id: user.id,
           full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'Novo Usuário',
           email: user.email,
           role: user.user_metadata?.role || 'user',
           avatar_url: ''
         };
-        
-        const { error } = await supabase.from('profiles').upsert(newProfile);
+        const { error } = await supabase.from('profiles').upsert(initialData);
         if (error) throw error;
         
-        setUserName(newProfile.full_name);
-        setTempName(newProfile.full_name);
-        setUserRole(newProfile.role as any);
+        setUserName(initialData.full_name);
+        setTempName(initialData.full_name);
+        setUserRole(initialData.role as any);
       } else {
-        const role = (data.role || 'user').toLowerCase().trim();
-        setUserName(data.full_name);
-        setTempName(data.full_name);
-        setUserAvatar(data.avatar_url || '');
-        setTempAvatar(data.avatar_url || '');
+        const role = (existing.role || 'user').toLowerCase().trim();
+        setUserName(existing.full_name);
+        setTempName(existing.full_name);
+        setUserAvatar(existing.avatar_url || '');
+        setTempAvatar(existing.avatar_url || '');
         setUserRole(role === 'admin' ? 'admin' : 'user');
       }
     } catch (err) {
-      console.error("Erro ao verificar/criar perfil:", err);
+      console.error("[AUTH] Erro na sincronização de perfil:", err);
     }
   };
 
@@ -90,7 +97,7 @@ const App: React.FC = () => {
         setUserId(session.user.id);
         setUserEmail(session.user.email || '');
         setIsLoggedIn(true);
-        ensureProfileExists(session.user);
+        ensureProfileSync(session.user);
       }
     });
 
@@ -99,7 +106,7 @@ const App: React.FC = () => {
         setUserId(session.user.id);
         setUserEmail(session.user.email || '');
         setIsLoggedIn(true);
-        ensureProfileExists(session.user);
+        ensureProfileSync(session.user);
       } else {
         setIsLoggedIn(false);
         setUserRole('guest');
@@ -137,13 +144,7 @@ const App: React.FC = () => {
 
   useEffect(() => {
     if (isLoggedIn) {
-      const loadData = async () => {
-        setLoading(true);
-        const data = await fetchAnnouncements();
-        setAnnouncements(data);
-        setLoading(false);
-      };
-      loadData();
+      fetchAnnouncements().then(setAnnouncements);
     }
   }, [isLoggedIn]);
 
@@ -157,12 +158,8 @@ const App: React.FC = () => {
 
   const filteredResources = useMemo(() => {
     let items = allResources;
-    if (userRole !== 'admin') {
-      items = items.filter(item => item.title !== "Indicadores");
-    }
-    if (activeCategory !== 'tudo') {
-      items = items.filter(item => item.catType === activeCategory);
-    }
+    if (userRole !== 'admin') items = items.filter(item => item.title !== "Indicadores");
+    if (activeCategory !== 'tudo') items = items.filter(item => item.catType === activeCategory);
     if (searchTerm) {
       items = items.filter(item => 
         item.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -204,46 +201,27 @@ const App: React.FC = () => {
     setIsUpdatingProfile(true);
     try {
       let finalAvatarUrl = userAvatar;
-      if (selectedFile) {
-        finalAvatarUrl = await uploadAvatar(userId, selectedFile);
-      }
-      await updateUserProfile(userId, { 
-        full_name: tempName, 
-        avatar_url: finalAvatarUrl 
-      });
+      if (selectedFile) finalAvatarUrl = await uploadAvatar(userId, selectedFile);
+      await updateUserProfile(userId, { full_name: tempName, avatar_url: finalAvatarUrl });
       setUserName(tempName);
       setUserAvatar(finalAvatarUrl);
       setIsProfileModalOpen(false);
       setSelectedFile(null);
-    } catch (err: any) {
-      alert(`Erro: ${err.message}`);
-    } finally {
-      setIsUpdatingProfile(false);
-    }
+    } catch (err: any) { alert(`Erro: ${err.message}`); }
+    finally { setIsUpdatingProfile(false); }
   };
 
   const emergencyAdminRestore = async () => {
-    if (!userId || !confirm("Deseja forçar seu acesso de administrador?")) return;
+    if (!userId || !confirm("Restaurar cargo Admin?")) return;
     setIsUpdatingProfile(true);
     try {
       await updateUserProfile(userId, { role: 'admin' });
-      const data = await fetchSingleProfile(userId);
-      if (data) setUserRole(data.role as any);
-      alert("Acesso admin restaurado!");
-    } catch (err: any) {
-      alert("Erro ao restaurar: " + err.message);
-    } finally {
-      setIsUpdatingProfile(false);
-    }
+      const updated = await fetchSingleProfile(userId);
+      if (updated) setUserRole(updated.role as any);
+      alert("Sucesso!");
+    } catch (err: any) { alert(err.message); }
+    finally { setIsUpdatingProfile(false); }
   };
-
-  const categories: { id: Category; label: string; icon: string }[] = [
-    { id: 'tudo', label: 'Tudo', icon: 'fas fa-grid-2' },
-    { id: 'rotina', label: 'Rotina', icon: 'fas fa-clipboard-list' },
-    { id: 'diretrizes', label: 'Diretrizes', icon: 'fas fa-book-medical' },
-    { id: 'sistemas', label: 'Sistemas', icon: 'fas fa-laptop-medical' },
-    { id: 'gestao', label: 'Gestão', icon: 'fas fa-tasks' },
-  ];
 
   if (!isLoggedIn) return <LoginScreen onLogin={handleLogin} />;
 
