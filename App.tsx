@@ -108,7 +108,6 @@ const App: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
-  // CARGA INICIAL E REALTIME DO MURAL
   useEffect(() => {
     if (!isLoggedIn) return;
     
@@ -121,23 +120,18 @@ const App: React.FC = () => {
 
     loadData();
 
-    // Inscrição Realtime para a tabela announcements
     const channel = supabase
       .channel('schema-db-changes')
       .on(
         'postgres_changes',
         {
-          event: '*', // Monitorar INSERT, UPDATE e DELETE
+          event: '*',
           schema: 'public',
           table: 'announcements',
         },
         async (payload) => {
-          console.log('Mudança detectada no Mural:', payload);
-          // Recarregar os avisos para garantir a ordenação correta
           const updatedData = await fetchAnnouncements();
           setAnnouncements(updatedData);
-
-          // Se for uma inserção de um aviso ativo, notificar o usuário
           if (payload.eventType === 'INSERT' && payload.new.active) {
             setHasUnread(true);
             setShowToast(true);
@@ -161,9 +155,26 @@ const App: React.FC = () => {
 
   const filteredResources = useMemo(() => {
     let items = allResources;
+    
+    // Restrições totais para convidado nos cards
+    if (userRole === 'guest') {
+      items = items.filter(item => 
+        item.title !== "Admissões" && 
+        item.title !== "Monitorizações" && 
+        item.title !== "Posto A" && 
+        item.title !== "Posto B" &&
+        item.title !== "Controle Lado A" &&
+        item.title !== "Controle Lado B" &&
+        item.title !== "Censo Diário" &&
+        item.title !== "Drive Equipe" &&
+        item.title !== "Escala"
+      );
+    }
+
     if (userRole !== 'admin') {
       items = items.filter(item => item.title !== "Indicadores");
     }
+
     if (activeCategory !== 'tudo') {
       items = items.filter(item => item.catType === activeCategory);
     }
@@ -198,11 +209,24 @@ const App: React.FC = () => {
   };
 
   const handleViewChange = (view: ViewType) => {
+    // Bloqueio de acesso via mudança de estado para convidados
+    const restrictedViews: ViewType[] = ['admissions', 'monitoring', 'evolution_a', 'evolution_b', 'roster'];
+    if (userRole === 'guest' && restrictedViews.includes(view)) {
+      return;
+    }
     setActiveView(view);
     setSidebarOpen(false);
   };
 
   const handleQuickActionClick = (e: React.MouseEvent, title: string) => {
+    if (userRole === 'guest') {
+      const restrictedTitles = ["Admissões", "Monitorizações", "Posto A", "Posto B", "Censo Diário", "Drive Equipe", "Escala"];
+      if (restrictedTitles.includes(title)) {
+        e.preventDefault();
+        return;
+      }
+    }
+
     if (title === "Admissões") { e.preventDefault(); handleViewChange('admissions'); }
     else if (title === "Monitorizações") { e.preventDefault(); handleViewChange('monitoring'); }
     else if (title === "Escala") { e.preventDefault(); handleViewChange('roster'); }
@@ -249,19 +273,28 @@ const App: React.FC = () => {
             <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 px-2">Navegação Principal</h3>
             <div className="space-y-1.5">
               <button onClick={() => handleViewChange('home')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'home' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-home w-5"></i> Início</button>
-              <button onClick={() => handleViewChange('admissions')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admissions' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-baby-carriage w-5"></i> Admissão</button>
-              <a href="https://docs.google.com/forms/d/e/1FAIpQLSffVPFNbkxavLnGcz7PT4IzlBSrdecHqav29a8pSRiue9aPeQ/viewform?hr_submission=ChkI68rZt7YVEhAIopbW4aoUEgcI44rsqJkREAA" target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50"><i className="fas fa-clipboard-check w-5 text-amber-500"></i> Censo</a>
-              <button onClick={() => handleViewChange('monitoring')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'monitoring' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-heartbeat w-5 text-rose-500"></i> Monitorização</button>
-              <button onClick={() => handleViewChange('roster')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'roster' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-calendar-alt w-5 text-emerald-500"></i> Minha Escala</button>
+              
+              {userRole !== 'guest' && (
+                <>
+                  <button onClick={() => handleViewChange('admissions')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admissions' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-baby-carriage w-5"></i> Admissão</button>
+                  <a href="https://docs.google.com/forms/d/e/1FAIpQLSffVPFNbkxavLnGcz7PT4IzlBSrdecHqav29a8pSRiue9aPeQ/viewform?hr_submission=ChkI68rZt7YVEhAIopbW4aoUEgcI44rsqJkREAA" target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50"><i className="fas fa-clipboard-check w-5 text-amber-500"></i> Censo</a>
+                  <button onClick={() => handleViewChange('monitoring')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'monitoring' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-heartbeat w-5 text-rose-500"></i> Monitorização</button>
+                  <button onClick={() => handleViewChange('roster')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'roster' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-calendar-alt w-5 text-emerald-500"></i> Minha Escala</button>
+                </>
+              )}
             </div>
           </div>
-          <div>
-            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-3">Evoluções</h3>
-            <div className="space-y-1.5">
-              <button onClick={() => handleViewChange('evolution_a')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_a' ? 'bg-amber-500 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 hover:text-amber-600'}`}><i className="fas fa-notes-medical w-5"></i> Posto A</button>
-              <button onClick={() => handleViewChange('evolution_b')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_b' ? 'bg-purple-600 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-600'}`}><i className="fas fa-notes-medical w-5"></i> Posto B</button>
+          
+          {userRole !== 'guest' && (
+            <div>
+              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-3">Evoluções</h3>
+              <div className="space-y-1.5">
+                <button onClick={() => handleViewChange('evolution_a')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_a' ? 'bg-amber-500 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 hover:text-amber-600'}`}><i className="fas fa-notes-medical w-5"></i> Posto A</button>
+                <button onClick={() => handleViewChange('evolution_b')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_b' ? 'bg-purple-600 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-600'}`}><i className="fas fa-notes-medical w-5"></i> Posto B</button>
+              </div>
             </div>
-          </div>
+          )}
+
           {userRole === 'admin' && (
             <div className="pt-2">
               <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-3">Administração</h3>
@@ -306,76 +339,98 @@ const App: React.FC = () => {
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 pt-6 pb-12">
-            <div className="max-w-7xl mx-auto">
-                {activeView === 'admissions' ? (
-                  <AdmissionsView onBack={() => handleViewChange('home')} />
-                ) : activeView === 'monitoring' ? (
-                  <MonitoringView onBack={() => handleViewChange('home')} />
-                ) : activeView === 'roster' ? (
-                  <UserRosterView userName={userName} onBack={() => handleViewChange('home')} />
-                ) : activeView === 'evolution_a' ? (
-                  <EvolutionView posto="A" onBack={() => handleViewChange('home')} />
-                ) : activeView === 'evolution_b' ? (
-                  <EvolutionView posto="B" onBack={() => handleViewChange('home')} />
-                ) : (
-                  <div className="space-y-8 animate-fadeIn">
-                    <div className="relative mt-4">
-                        <div className="relative rounded-[2.5rem] p-10 sm:p-14 pb-14 overflow-hidden border border-white/40 dark:border-slate-700 shadow-2xl bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-800">
-                             <div className="absolute inset-0 opacity-10 pointer-events-none rounded-[2.5rem]" style={{backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)', backgroundSize: '40px 40px'}}></div>
-                             <div className="absolute -right-20 -top-20 w-80 h-80 bg-indigo-500/20 rounded-full blur-[100px]"></div>
-                            <div className="relative z-10 flex flex-col md:flex-row items-center gap-16 lg:gap-24">
-                                <div className="flex-1 text-white max-w-xl text-center md:text-left">
-                                     <h2 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold mb-4 tracking-tight leading-none">Central de <br/><span className="text-indigo-400">Comando</span></h2>
-                                     <p className="text-slate-300 text-base md:text-lg font-medium mb-10 leading-relaxed max-w-md mx-auto md:mx-0">Monitoramento e ferramentas de suporte para a equipe de fisioterapia pediátrica do HGP.</p>
-                                     <div className="flex flex-wrap justify-center md:justify-start gap-4">
-                                         <button onClick={() => handleViewChange('roster')} className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold shadow-xl shadow-indigo-900/40 transition-all flex items-center gap-3 group"><i className="fas fa-calendar-alt transition-transform group-hover:scale-110"></i> Minha Escala</button>
-                                         <button onClick={() => handleViewChange('monitoring')} className="px-8 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl text-sm font-bold transition-all border border-white/10 flex items-center gap-3 group"><i className="fas fa-heartbeat transition-transform group-hover:scale-110"></i> Monitorizações</button>
+        <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 pt-6 pb-6">
+            <div className="max-w-7xl mx-auto flex flex-col min-h-full">
+                <div className="flex-1">
+                  {activeView === 'admissions' && userRole !== 'guest' ? (
+                    <AdmissionsView onBack={() => handleViewChange('home')} userRole={userRole} />
+                  ) : activeView === 'monitoring' && userRole !== 'guest' ? (
+                    <MonitoringView onBack={() => handleViewChange('home')} userRole={userRole} />
+                  ) : activeView === 'roster' && userRole !== 'guest' ? (
+                    <UserRosterView userName={userName} onBack={() => handleViewChange('home')} userRole={userRole} />
+                  ) : activeView === 'evolution_a' && userRole !== 'guest' ? (
+                    <EvolutionView posto="A" onBack={() => handleViewChange('home')} userRole={userRole} />
+                  ) : activeView === 'evolution_b' && userRole !== 'guest' ? (
+                    <EvolutionView posto="B" onBack={() => handleViewChange('home')} userRole={userRole} />
+                  ) : (
+                    <div className="space-y-8 animate-fadeIn">
+                      <div className="relative mt-4">
+                          <div className="relative rounded-[2.5rem] p-10 sm:p-14 pb-14 overflow-hidden border border-white/40 dark:border-slate-700 shadow-2xl bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-800">
+                               <div className="absolute inset-0 opacity-10 pointer-events-none rounded-[2.5rem]" style={{backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)', backgroundSize: '40px 40px'}}></div>
+                               <div className="absolute -right-20 -top-20 w-80 h-80 bg-indigo-500/20 rounded-full blur-[100px]"></div>
+                              <div className="relative z-10 flex flex-col md:flex-row items-center gap-16 lg:gap-24">
+                                  <div className="flex-1 text-white max-w-xl text-center md:text-left">
+                                       <h2 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold mb-4 tracking-tight leading-none">Central de <br/><span className="text-indigo-400">Comando</span></h2>
+                                       <p className="text-slate-300 text-base md:text-lg font-medium mb-10 leading-relaxed max-w-md mx-auto md:mx-0">Monitoramento e ferramentas de suporte para a equipe de fisioterapia pediátrica do HGP.</p>
+                                       <div className="flex flex-wrap justify-center md:justify-start gap-4">
+                                           {userRole !== 'guest' && (
+                                             <>
+                                               <button onClick={() => handleViewChange('roster')} className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold shadow-xl shadow-indigo-900/40 transition-all flex items-center gap-3 group"><i className="fas fa-calendar-alt transition-transform group-hover:scale-110"></i> Minha Escala</button>
+                                               <button onClick={() => handleViewChange('monitoring')} className="px-8 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl text-sm font-bold transition-all border border-white/10 flex items-center gap-3 group"><i className="fas fa-heartbeat transition-transform group-hover:scale-110"></i> Monitorizações</button>
+                                             </>
+                                           )}
+                                       </div>
+                                  </div>
+                                  <div className="hidden md:flex flex-col items-end justify-center shrink-0 pr-12 w-[300px]">
+                                     <div className="relative pt-4">
+                                        <div className="absolute inset-0 bg-indigo-400/20 blur-[60px] rounded-full scale-150 animate-pulse"></div>
+                                        <FisioBot greeting={hasUnread ? "Ei! Tem avisos novos no mural!" : greeting} inHero={true} bubblePosition="left" />
                                      </div>
-                                </div>
-                                <div className="hidden md:flex flex-col items-end justify-center shrink-0 pr-12 w-[300px]">
-                                   <div className="relative pt-4">
-                                      <div className="absolute inset-0 bg-indigo-400/20 blur-[60px] rounded-full scale-150 animate-pulse"></div>
-                                      <FisioBot greeting={hasUnread ? "Ei! Tem avisos novos no mural!" : greeting} inHero={true} bubblePosition="left" />
-                                   </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="-mt-12 relative z-10 space-y-6">
-                        <SearchBar value={searchTerm} onChange={setSearchTerm} />
-                        <div className="flex items-center justify-center">
-                          <div className="inline-flex flex-wrap items-center justify-center p-1.5 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl border border-slate-200 dark:border-slate-700 rounded-3xl shadow-lg gap-1">
-                            {categories.map((cat) => (
-                              <button key={cat.id} onClick={() => setActiveCategory(cat.id)} className={`flex items-center gap-2.5 px-6 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${activeCategory === cat.id ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-indigo-600'}`}>
-                                <i className={`${cat.icon}`}></i> {cat.label}
-                              </button>
-                            ))}
+                                  </div>
+                              </div>
                           </div>
-                        </div>
-                    </div>
+                      </div>
 
-                    <div className="min-h-[400px]">
-                        <div className="flex items-center gap-3 mb-8 px-2">
-                            <div className="w-2 h-8 bg-indigo-500 rounded-full"></div>
-                            <h2 className="text-xl font-display font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">{categories.find(c => c.id === activeCategory)?.label}</h2>
-                        </div>
-                        {filteredResources.length > 0 ? (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-fadeIn">
-                              {filteredResources.map((item, idx) => (
-                                  <QuickActionCard key={`${activeCategory}-${idx}`} item={item} onClick={(e) => handleQuickActionClick(e, item.title)} />
+                      <div className="-mt-12 relative z-10 space-y-6">
+                          <SearchBar value={searchTerm} onChange={setSearchTerm} />
+                          <div className="flex items-center justify-center">
+                            <div className="inline-flex flex-wrap items-center justify-center p-1.5 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl border border-slate-200 dark:border-slate-700 rounded-3xl shadow-lg gap-1">
+                              {categories.map((cat) => (
+                                <button key={cat.id} onClick={() => setActiveCategory(cat.id)} className={`flex items-center gap-2.5 px-6 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${activeCategory === cat.id ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-indigo-600'}`}>
+                                  <i className={`${cat.icon}`}></i> {cat.label}
+                                </button>
                               ))}
+                            </div>
                           </div>
-                        ) : (
-                          <div className="flex flex-col items-center justify-center py-20 text-slate-400 animate-fadeIn">
-                             <div className="w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-4 text-3xl"><i className="fas fa-search"></i></div>
-                             <p className="font-bold">Nenhum resultado encontrado.</p>
+                      </div>
+
+                      <div className="min-h-[400px]">
+                          <div className="flex items-center gap-3 mb-8 px-2">
+                              <div className="w-2 h-8 bg-indigo-500 rounded-full"></div>
+                              <h2 className="text-xl font-display font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">{categories.find(c => c.id === activeCategory)?.label}</h2>
                           </div>
-                        )}
+                          {filteredResources.length > 0 ? (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-fadeIn">
+                                {filteredResources.map((item, idx) => (
+                                    <QuickActionCard key={`${activeCategory}-${idx}`} item={item} onClick={(e) => handleQuickActionClick(e, item.title)} />
+                                ))}
+                            </div>
+                          ) : (
+                            <div className="flex flex-col items-center justify-center py-20 text-slate-400 animate-fadeIn">
+                               <div className="w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-4 text-3xl"><i className="fas fa-search"></i></div>
+                               <p className="font-bold">Nenhum resultado encontrado.</p>
+                            </div>
+                          )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Footer Credits */}
+                <footer className="mt-16 pt-8 pb-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-widest">
+                    <i className="fas fa-copyright"></i> 2024 Portal UTI Pediátrica
+                  </div>
+                  <div className="group flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm transition-all hover:shadow-md">
+                    <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-tighter">Desenvolvido por</span>
+                    <span className="font-display font-bold text-sm text-slate-800 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                      Hian Oliveira
+                    </span>
+                    <div className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-500 text-[10px]">
+                      <i className="fas fa-code"></i>
                     </div>
                   </div>
-                )}
+                </footer>
             </div>
         </div>
       </main>

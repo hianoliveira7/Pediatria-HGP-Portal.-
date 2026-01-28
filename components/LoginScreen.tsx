@@ -30,24 +30,23 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
 
     try {
       if (isRegistering) {
-        // Fluxo de Cadastro
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
           password,
           options: {
             data: {
               full_name: fullName,
-              role: 'user'
+              role: 'user',
+              is_approved: false
             }
           }
         });
 
         if (signUpError) throw signUpError;
         
-        setMessage('Cadastro realizado! Verifique seu e-mail para confirmar a conta.');
-        setTimeout(() => setIsRegistering(false), 3000);
+        setMessage('Cadastro realizado! Sua conta precisa ser aprovada por um administrador antes do primeiro login.');
+        setTimeout(() => setIsRegistering(false), 5000);
       } else {
-        // Fluxo de Login
         const { data, error: signInError } = await supabase.auth.signInWithPassword({
           email,
           password
@@ -56,8 +55,25 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
         if (signInError) throw signInError;
 
         const user = data.user;
-        const name = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Usuário';
-        const role = user?.user_metadata?.role || 'user';
+        
+        // Verificar aprovação na tabela de perfis
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles')
+          .select('is_approved, full_name, role')
+          .eq('id', user.id)
+          .single();
+
+        if (profileError || !profile) {
+            throw new Error('Erro ao carregar seu perfil.');
+        }
+
+        if (!profile.is_approved && profile.role !== 'admin') {
+            await supabase.auth.signOut();
+            throw new Error('Sua conta ainda não foi aprovada pelo administrador. Por favor, aguarde a liberação.');
+        }
+
+        const name = profile.full_name || 'Usuário';
+        const role = profile.role || 'user';
         
         onLogin(role as any, name, user?.email);
       }
@@ -73,14 +89,25 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-slate-50 dark:bg-slate-950 font-sans">
-      {/* Background Decor */}
+    <div className="min-h-screen flex flex-col items-center justify-center p-4 relative overflow-hidden bg-slate-50 dark:bg-slate-950 font-sans">
       <div className="fixed top-20 left-10 w-32 h-32 bg-indigo-200 dark:bg-indigo-900/20 rounded-full blur-2xl animate-float opacity-60 pointer-events-none"></div>
       <div className="fixed bottom-20 right-10 w-40 h-40 bg-pink-200 dark:bg-pink-900/20 rounded-full blur-2xl animate-float opacity-60 pointer-events-none" style={{animationDelay: '1s'}}></div>
 
       <div className="w-full max-w-md relative z-10">
-        <div className="flex justify-center mb-10 relative z-20">
-            <FisioBot greeting={isRegistering ? "Vamos criar sua conta!" : "Quem está de plantão?"} bubblePosition="top" />
+        {/* BRAND HEADER - MOVED CLOSER TO BOX */}
+        <div className="flex items-center justify-center gap-5 mb-5 relative z-20 translate-y-2">
+            <div className="shrink-0">
+                <FisioBot greeting={isRegistering ? "Vamos criar sua conta!" : "Quem está de plantão?"} bubblePosition="top" />
+            </div>
+            <div className="flex flex-col">
+              <h1 className="font-display font-bold text-4xl sm:text-5xl text-slate-800 dark:text-white tracking-tight leading-none">
+                Fisio<span className="text-indigo-600 dark:text-indigo-400">PED</span>
+              </h1>
+              <div className="mt-1 flex items-center gap-2">
+                <div className="h-px w-6 bg-indigo-500/30"></div>
+                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.4em]">Login</span>
+              </div>
+            </div>
         </div>
 
         <div className="bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-[2.5rem] shadow-2xl p-8 border border-white/50 dark:border-slate-700 animate-fadeInUp relative overflow-hidden">
@@ -163,9 +190,9 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
             )}
 
             {message && (
-              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-300 text-xs font-bold flex items-center gap-2 animate-fadeIn">
-                <i className="fas fa-check-circle"></i>
-                {message}
+              <div className="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 text-xs font-bold flex items-center gap-3 animate-fadeIn border border-indigo-100 dark:border-indigo-800">
+                <i className="fas fa-info-circle text-lg"></i>
+                <p>{message}</p>
               </div>
             )}
 
@@ -195,6 +222,21 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
           <div className="mt-8 pt-4 border-t border-slate-100 dark:border-slate-700 text-center">
              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Acesso Restrito à Equipe de Fisioterapia</p>
           </div>
+        </div>
+
+        <div className="mt-10 flex flex-col items-center gap-4 animate-fadeInUp" style={{animationDelay: '0.4s'}}>
+          <div className="group flex items-center gap-2 px-4 py-2 bg-white/50 dark:bg-slate-800/50 backdrop-blur-md rounded-2xl border border-white/40 dark:border-slate-700 shadow-sm transition-all hover:shadow-md">
+            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-tighter">Desenvolvido por</span>
+            <span className="font-display font-bold text-sm text-slate-800 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+              Hian Oliveira
+            </span>
+            <div className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-500 text-[10px]">
+              <i className="fas fa-code"></i>
+            </div>
+          </div>
+          <p className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-widest">
+            Portal UTI Pediátrica HGP &copy; 2024
+          </p>
         </div>
       </div>
       <style>{`

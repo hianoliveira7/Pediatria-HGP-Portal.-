@@ -6,9 +6,10 @@ import { fetchGlobalRoster } from '../services/api';
 interface Props {
   userName: string;
   onBack: () => void;
+  userRole?: 'admin' | 'user' | 'guest';
 }
 
-const UserRosterView: React.FC<Props> = ({ userName, onBack }) => {
+const UserRosterView: React.FC<Props> = ({ userName, onBack, userRole }) => {
   const [currentMonth, setCurrentMonth] = useState(new Date().getMonth());
   const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
   const [roster, setRoster] = useState<DutyShift[]>([]);
@@ -18,6 +19,10 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack }) => {
   const monthYear = useMemo(() => `${(currentMonth + 1).toString().padStart(2, '0')}/${currentYear}`, [currentMonth, currentYear]);
 
   useEffect(() => {
+    if (userRole === 'guest') {
+      setLoading(false);
+      return;
+    }
     const load = async () => {
       setLoading(true);
       const data = await fetchGlobalRoster(monthYear);
@@ -27,7 +32,7 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack }) => {
       setLoading(false);
     };
     load();
-  }, [monthYear]);
+  }, [monthYear, userRole]);
 
   const daysInMonth = useMemo(() => new Date(currentYear, currentMonth + 1, 0).getDate(), [currentMonth, currentYear]);
   const firstDayOfMonth = useMemo(() => new Date(currentYear, currentMonth, 1).getDay(), [currentMonth, currentYear]);
@@ -57,6 +62,29 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack }) => {
   const getDayDetails = (dateStr: string) => {
     return myShifts.filter(s => s.date === dateStr);
   };
+
+  if (userRole === 'guest') {
+    return (
+      <div className="flex flex-col h-full animate-fadeIn pb-20">
+        <div className="flex items-center gap-4 mb-12 px-2">
+          <button onClick={onBack} className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500">
+            <i className="fas fa-arrow-left"></i>
+          </button>
+          <h2 className="text-3xl font-display font-bold text-slate-800 dark:text-white leading-none">Minha Escala</h2>
+        </div>
+        
+        <div className="flex flex-col items-center justify-center py-20 bg-white dark:bg-slate-800 rounded-[2.5rem] border border-slate-200 dark:border-slate-700 shadow-sm">
+          <div className="w-20 h-20 bg-amber-50 dark:bg-amber-900/20 text-amber-500 rounded-full flex items-center justify-center text-3xl mb-6">
+            <i className="fas fa-lock"></i>
+          </div>
+          <h3 className="text-xl font-display font-bold text-slate-800 dark:text-white mb-2">Acesso Restrito</h3>
+          <p className="text-slate-500 dark:text-slate-400 font-medium text-center px-8 max-w-md">
+            A escala de trabalho contém nomes e horários da equipe e é restrita a usuários autenticados por razões de privacidade.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) return <div className="h-full flex items-center justify-center text-indigo-500"><i className="fas fa-circle-notch fa-spin text-4xl"></i></div>;
 

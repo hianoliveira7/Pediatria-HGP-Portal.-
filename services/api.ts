@@ -1,13 +1,38 @@
 
-
 import { Announcement, DashboardData, DutyShift, ClinicalMetrics } from '../types';
 import { supabase } from '../lib/supabase';
 
 export const fetchProfiles = async () => {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, role, email')
+    .select('*')
     .order('full_name');
+    
+  if (error) {
+    console.error("Erro ao buscar perfis:", error);
+    throw error;
+  }
+  
+  return (data || []).map(profile => {
+    const role = profile.role || 'user';
+    // Se o usuário já for admin, ele deve estar aprovado por padrão
+    const isApproved = profile.is_approved === true || role === 'admin';
+    
+    return {
+      ...profile,
+      is_approved: isApproved,
+      role: role,
+      email: profile.email || 'E-mail não registrado'
+    };
+  });
+};
+
+export const approveUser = async (userId: string) => {
+  const { data, error } = await supabase
+    .from('profiles')
+    .update({ is_approved: true })
+    .eq('id', userId);
+  
   if (error) throw error;
   return data;
 };
@@ -15,7 +40,7 @@ export const fetchProfiles = async () => {
 export const updateUserRole = async (userId: string, newRole: 'admin' | 'user') => {
   const { data, error } = await supabase
     .from('profiles')
-    .update({ role: newRole })
+    .update({ role: newRole, is_approved: true }) // Ao mudar cargo, garantimos que está aprovado
     .eq('id', userId);
   
   if (error) throw error;
@@ -88,7 +113,6 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
 
     if (error) throw error;
 
-    // Added missing mandatory properties from ClinicalMetrics interface
     const mockClinical: ClinicalMetrics = {
       admissionsVM: [
         { month: 'Jan', value: 12 }, { month: 'Fev', value: 15 }, 
@@ -155,5 +179,20 @@ export const saveAdmission = async (admissionData: any) => {
     console.error("Erro ao salvar admissão:", error);
     throw error;
   }
+  return data;
+};
+
+export const fetchAdmissions = async (searchTerm?: string) => {
+  let query = supabase
+    .from('admissions')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (searchTerm) {
+    query = query.ilike('patient_name', `%${searchTerm}%`);
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
   return data;
 };
