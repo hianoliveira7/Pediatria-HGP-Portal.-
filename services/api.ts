@@ -15,7 +15,7 @@ export const fetchProfiles = async () => {
   
   return (data || []).map(profile => {
     const role = profile.role || 'user';
-    // Se o usuário já for admin, ele deve estar aprovado por padrão
+    // Lógica de aprovação: admin é sempre aprovado, outros dependem da coluna ou se já estavam no sistema (null vira false para segurança)
     const isApproved = profile.is_approved === true || role === 'admin';
     
     return {
@@ -28,22 +28,34 @@ export const fetchProfiles = async () => {
 };
 
 export const approveUser = async (userId: string) => {
+  // Adicionamos .select() para forçar o retorno do dado e confirmar sucesso
   const { data, error } = await supabase
     .from('profiles')
     .update({ is_approved: true })
-    .eq('id', userId);
+    .eq('id', userId)
+    .select();
   
-  if (error) throw error;
+  if (error) {
+    console.error("Erro Supabase (Approve):", error);
+    throw error;
+  }
   return data;
 };
 
 export const updateUserRole = async (userId: string, newRole: 'admin' | 'user') => {
   const { data, error } = await supabase
     .from('profiles')
-    .update({ role: newRole, is_approved: true }) // Ao mudar cargo, garantimos que está aprovado
-    .eq('id', userId);
+    .update({ 
+      role: newRole, 
+      is_approved: true // Se mudar cargo, assume-se que está aprovado
+    })
+    .eq('id', userId)
+    .select();
   
-  if (error) throw error;
+  if (error) {
+    console.error("Erro Supabase (UpdateRole):", error);
+    throw error;
+  }
   return data;
 };
 
