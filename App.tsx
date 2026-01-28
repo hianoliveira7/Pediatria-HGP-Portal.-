@@ -40,44 +40,59 @@ const App: React.FC = () => {
   const [activeView, setActiveView] = useState<ViewType>('home');
   const [activeCategory, setActiveCategory] = useState<Category>('tudo');
 
-  const fetchUserProfile = async (userId: string) => {
+  const validateAndFetchProfile = async (userId: string) => {
     try {
-      const { data, error } = await supabase
+      const { data: profile, error } = await supabase
         .from('profiles')
-        .select('full_name, role')
+        .select('full_name, role, is_approved')
         .eq('id', userId)
         .single();
       
-      if (error) return;
-
-      if (data) {
-        setUserName(data.full_name);
-        const normalizedRole = (data.role || 'user').toLowerCase().trim();
-        setUserRole(normalizedRole === 'admin' ? 'admin' : 'user');
+      if (error || !profile) {
+        await supabase.auth.signOut();
+        setIsLoggedIn(false);
+        return;
       }
+
+      const role = (profile.role || 'user').toLowerCase();
+      const isApproved = profile.is_approved === true || role === 'admin';
+
+      if (!isApproved) {
+        await supabase.auth.signOut();
+        setIsLoggedIn(false);
+        alert("Sua conta ainda não foi liberada por um administrador.");
+        return;
+      }
+
+      setUserName(profile.full_name);
+      setUserRole(role === 'admin' ? 'admin' : 'user');
+      setIsLoggedIn(true);
     } catch (err) {
       console.error("Erro ao carregar perfil:", err);
+      setIsLoggedIn(false);
     }
   };
 
   useEffect(() => {
+    // Verificar sessão ao iniciar
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         setUserEmail(session.user.email || '');
-        setIsLoggedIn(true);
-        fetchUserProfile(session.user.id);
+        validateAndFetchProfile(session.user.id);
       }
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
+    // Escutar mudanças na autenticação
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session) {
         setUserEmail(session.user.email || '');
-        setIsLoggedIn(true);
-        fetchUserProfile(session.user.id);
-      } else {
+        validateAndFetchProfile(session.user.id);
+      } else if (event === 'SIGNED_OUT') {
         setIsLoggedIn(false);
-        setUserRole('guest');
         setUserName('');
+        setUserRole('guest');
+        setUserEmail('');
+        setActiveView('home');
       }
     });
 
@@ -109,41 +124,31 @@ const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!isLoggedIn) return;
+    if (!isLoggedIn || userRole === 'guest') return;
     
-    const loadData = async () => {
+    const loadAnnouncements = async () => {
       setLoading(true);
       const data = await fetchAnnouncements();
       setAnnouncements(data);
       setLoading(false);
     };
 
-    loadData();
+    loadAnnouncements();
 
     const channel = supabase
-      .channel('schema-db-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'announcements',
-        },
-        async (payload) => {
-          const updatedData = await fetchAnnouncements();
-          setAnnouncements(updatedData);
-          if (payload.eventType === 'INSERT' && payload.new.active) {
-            setHasUnread(true);
-            setShowToast(true);
-          }
+      .channel('announcement-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, async (payload) => {
+        const updated = await fetchAnnouncements();
+        setAnnouncements(updated);
+        if (payload.eventType === 'INSERT') {
+          setHasUnread(true);
+          setShowToast(true);
         }
-      )
+      })
       .subscribe();
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [isLoggedIn]);
+    return () => { supabase.removeChannel(channel); };
+  }, [isLoggedIn, userRole]);
 
   const allResources = useMemo(() => [
     ...MAIN_TOOLS.map(t => ({ ...t, catType: 'gestao' as Category })),
@@ -156,19 +161,9 @@ const App: React.FC = () => {
   const filteredResources = useMemo(() => {
     let items = allResources;
     
-    // Restrições totais para convidado nos cards
     if (userRole === 'guest') {
-      items = items.filter(item => 
-        item.title !== "Admissões" && 
-        item.title !== "Monitorizações" && 
-        item.title !== "Posto A" && 
-        item.title !== "Posto B" &&
-        item.title !== "Controle Lado A" &&
-        item.title !== "Controle Lado B" &&
-        item.title !== "Censo Diário" &&
-        item.title !== "Drive Equipe" &&
-        item.title !== "Escala"
-      );
+      const restricted = ["Admissões", "Monitorizações", "Posto A", "Posto B", "Controle Lado A", "Controle Lado B", "Censo Diário", "Drive Equipe", "Escala"];
+      items = items.filter(item => !restricted.includes(item.title));
     }
 
     if (userRole !== 'admin') {
@@ -179,67 +174,45 @@ const App: React.FC = () => {
       items = items.filter(item => item.catType === activeCategory);
     }
     if (searchTerm) {
-      items = items.filter(item => 
-        item.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-        item.description.toLowerCase().includes(searchTerm.toLowerCase())
-      );
+      items = items.filter(item => item.title.toLowerCase().includes(searchTerm.toLowerCase()) || item.description.toLowerCase().includes(searchTerm.toLowerCase()));
     }
     return items;
   }, [allResources, activeCategory, searchTerm, userRole]);
 
   const handleLogin = (role: 'admin' | 'user' | 'guest', name: string, email?: string) => {
-    setUserRole(role);
-    setUserName(name);
-    setUserEmail(email || '');
-    setIsLoggedIn(true);
+    if (role === 'guest') {
+      setUserRole('guest');
+      setUserName('Convidado');
+      setIsLoggedIn(true);
+    } else {
+      // O validateAndFetchProfile será chamado pelo onAuthStateChange
+    }
   };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setIsLoggedIn(false);
-    setActiveView('home');
     setUserName('');
     setUserRole('guest');
+    setUserEmail('');
+    setActiveView('home');
+    setSearchTerm('');
   };
 
-  const handleOpenModal = () => {
-    setIsModalOpen(true);
-    setHasUnread(false);
-    setShowToast(false);
-  };
+  const handleOpenModal = () => { setIsModalOpen(true); setHasUnread(false); setShowToast(false); };
 
   const handleViewChange = (view: ViewType) => {
-    // Bloqueio de acesso via mudança de estado para convidados
-    const restrictedViews: ViewType[] = ['admissions', 'monitoring', 'evolution_a', 'evolution_b', 'roster'];
-    if (userRole === 'guest' && restrictedViews.includes(view)) {
-      return;
-    }
+    if (userRole === 'guest' && ['admissions', 'monitoring', 'evolution_a', 'evolution_b', 'roster'].includes(view)) return;
     setActiveView(view);
     setSidebarOpen(false);
   };
 
-  const handleQuickActionClick = (e: React.MouseEvent, title: string) => {
-    if (userRole === 'guest') {
-      const restrictedTitles = ["Admissões", "Monitorizações", "Posto A", "Posto B", "Censo Diário", "Drive Equipe", "Escala"];
-      if (restrictedTitles.includes(title)) {
-        e.preventDefault();
-        return;
-      }
-    }
-
-    if (title === "Admissões") { e.preventDefault(); handleViewChange('admissions'); }
-    else if (title === "Monitorizações") { e.preventDefault(); handleViewChange('monitoring'); }
-    else if (title === "Escala") { e.preventDefault(); handleViewChange('roster'); }
-    else if (title === "Posto A") { e.preventDefault(); handleViewChange('evolution_a'); }
-    else if (title === "Posto B") { e.preventDefault(); handleViewChange('evolution_b'); }
-  };
-
   const categories: { id: Category; label: string; icon: string }[] = [
-    { id: 'tudo', label: 'Tudo', icon: 'fas fa-grid-2' },
-    { id: 'rotina', label: 'Rotina', icon: 'fas fa-clipboard-list' },
+    { id: 'tudo', label: 'Tudo', icon: 'fas fa-th-large' },
+    { id: 'rotina', label: 'Rotina', icon: 'fas fa-tasks' },
     { id: 'diretrizes', label: 'Diretrizes', icon: 'fas fa-book-medical' },
     { id: 'sistemas', label: 'Sistemas', icon: 'fas fa-laptop-medical' },
-    { id: 'gestao', label: 'Gestão', icon: 'fas fa-tasks' },
+    { id: 'gestao', label: 'Gestão', icon: 'fas fa-shield-alt' },
   ];
 
   if (!isLoggedIn) return <LoginScreen onLogin={handleLogin} />;
@@ -255,84 +228,72 @@ const App: React.FC = () => {
          <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-100 rounded-full blur-[120px]"></div>
       </div>
 
-      {sidebarOpen && <div className="fixed inset-0 bg-slate-900/60 z-40 lg:hidden backdrop-blur-md transition-opacity" onClick={() => setSidebarOpen(false)} />}
+      {sidebarOpen && <div className="fixed inset-0 bg-slate-900/60 z-40 lg:hidden backdrop-blur-md" onClick={() => setSidebarOpen(false)} />}
 
-      <aside className={`fixed lg:relative z-50 h-[calc(100vh-2rem)] my-4 ml-4 w-72 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl rounded-[2rem] border border-slate-200 dark:border-slate-700 shadow-xl transform transition-transform duration-300 ease-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-[110%] lg:translate-x-0'} flex flex-col`}>
-        <div className="h-24 flex items-center px-8">
-           <div className="flex items-center gap-3 cursor-pointer" onClick={() => handleViewChange('home')}>
-              <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg shadow-lg shadow-indigo-200 dark:shadow-none transition-transform hover:scale-110"><i className="fas fa-heartbeat"></i></div>
-              <div>
-                <h1 className="font-display font-bold text-lg text-slate-800 dark:text-white leading-none tracking-tight">Portal UTI</h1>
-                <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-[0.2em] mt-1">Pediátrica HGP</p>
-              </div>
-           </div>
+      <aside className={`fixed lg:relative z-50 h-[calc(100vh-2rem)] my-4 ml-4 w-72 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl rounded-[2rem] border border-slate-200 dark:border-slate-700 shadow-xl transition-transform duration-300 ${sidebarOpen ? 'translate-x-0' : '-translate-x-[110%] lg:translate-x-0'} flex flex-col`}>
+        <div className="h-24 flex items-center px-8 cursor-pointer" onClick={() => handleViewChange('home')}>
+            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg shadow-lg"><i className="fas fa-heartbeat"></i></div>
+            <div className="ml-3">
+              <h1 className="font-display font-bold text-lg text-slate-800 dark:text-white leading-none">Portal UTI</h1>
+              <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-widest mt-1">Pediátrica HGP</p>
+            </div>
         </div>
 
         <div className="flex-1 overflow-y-auto py-2 px-6 space-y-6">
-          <div>
-            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 px-2">Navegação Principal</h3>
-            <div className="space-y-1.5">
-              <button onClick={() => handleViewChange('home')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'home' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-home w-5"></i> Início</button>
-              
-              {userRole !== 'guest' && (
-                <>
-                  <button onClick={() => handleViewChange('admissions')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admissions' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-baby-carriage w-5"></i> Admissão</button>
-                  <a href="https://docs.google.com/forms/d/e/1FAIpQLSffVPFNbkxavLnGcz7PT4IzlBSrdecHqav29a8pSRiue9aPeQ/viewform?hr_submission=ChkI68rZt7YVEhAIopbW4aoUEgcI44rsqJkREAA" target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50"><i className="fas fa-clipboard-check w-5 text-amber-500"></i> Censo</a>
-                  <button onClick={() => handleViewChange('monitoring')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'monitoring' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-heartbeat w-5 text-rose-500"></i> Monitorização</button>
-                  <button onClick={() => handleViewChange('roster')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'roster' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-calendar-alt w-5 text-emerald-500"></i> Minha Escala</button>
-                </>
-              )}
-            </div>
+          <div className="space-y-1.5">
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-2 mb-4">Início</h3>
+            <button onClick={() => handleViewChange('home')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'home' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`}><i className="fas fa-home w-5"></i> Início</button>
+            
+            {userRole !== 'guest' && (
+              <>
+                <button onClick={() => handleViewChange('admissions')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admissions' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`}><i className="fas fa-baby-carriage w-5"></i> Admissão</button>
+                <button onClick={() => handleViewChange('monitoring')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'monitoring' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`}><i className="fas fa-heartbeat w-5"></i> Monitorização</button>
+                <button onClick={() => handleViewChange('roster')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'roster' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`}><i className="fas fa-calendar-alt w-5"></i> Minha Escala</button>
+              </>
+            )}
           </div>
           
           {userRole !== 'guest' && (
-            <div>
+            <div className="space-y-1.5">
               <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-3">Evoluções</h3>
-              <div className="space-y-1.5">
-                <button onClick={() => handleViewChange('evolution_a')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_a' ? 'bg-amber-500 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 hover:text-amber-600'}`}><i className="fas fa-notes-medical w-5"></i> Posto A</button>
-                <button onClick={() => handleViewChange('evolution_b')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_b' ? 'bg-purple-600 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-600'}`}><i className="fas fa-notes-medical w-5"></i> Posto B</button>
-              </div>
+              <button onClick={() => handleViewChange('evolution_a')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_a' ? 'bg-amber-500 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-amber-50 dark:hover:bg-amber-900/20'}`}><i className="fas fa-notes-medical w-5"></i> Posto A</button>
+              <button onClick={() => handleViewChange('evolution_b')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_b' ? 'bg-purple-600 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-purple-50 dark:hover:bg-purple-900/20'}`}><i className="fas fa-notes-medical w-5"></i> Posto B</button>
             </div>
           )}
 
           {userRole === 'admin' && (
-            <div className="pt-2">
+            <div className="space-y-1.5">
               <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-3">Administração</h3>
-              <button onClick={() => handleViewChange('admin')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admin' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-user-shield w-5 text-indigo-500"></i> Painel Admin</button>
+              <button onClick={() => handleViewChange('admin')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admin' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`}><i className="fas fa-user-shield w-5 text-indigo-500"></i> Painel Admin</button>
             </div>
           )}
         </div>
         <div className="p-6 mt-auto">
-           <button onClick={handleLogout} className="w-full py-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 font-bold text-xs uppercase tracking-widest hover:bg-rose-100 transition-all flex items-center justify-center gap-2"><i className="fas fa-sign-out-alt"></i> Sair</button>
+           <button onClick={handleLogout} className="w-full py-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 font-bold text-xs uppercase tracking-widest hover:bg-rose-100 transition-all flex items-center justify-center gap-2"><i className="fas fa-sign-out-alt"></i> Sair da Conta</button>
         </div>
       </aside>
 
       <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
-        <header className="h-20 flex items-center justify-between px-8 sm:px-12 bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl border-b border-slate-200/50 dark:border-slate-700/50 z-30 transition-all">
+        <header className="h-20 flex items-center justify-between px-8 bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl border-b border-slate-200/50 dark:border-slate-700/50 z-30">
           <div className="flex items-center gap-6">
              <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 bg-white dark:bg-slate-800 rounded-xl shadow-sm flex items-center justify-center text-slate-500"><i className="fas fa-bars"></i></button>
-             <div className="hidden md:flex items-center gap-4 text-slate-400 font-bold text-xs uppercase tracking-widest">
-                <span className="flex items-center gap-2"><i className="far fa-calendar-alt text-indigo-500"></i> {currentDate}</span>
-             </div>
+             <span className="hidden md:block text-slate-400 font-bold text-xs uppercase tracking-widest"><i className="far fa-calendar-alt text-indigo-500 mr-2"></i> {currentDate}</span>
           </div>
           <div className="flex items-center gap-3">
-             <button onClick={handleOpenModal} className="relative w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center transition-all border border-slate-100 dark:border-slate-700 shadow-sm">
+             <button onClick={handleOpenModal} className="relative w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center transition-all border border-slate-100 dark:border-slate-700">
                 <i className="fas fa-bell"></i>
                 {hasUnread && <span className="absolute -top-1 -right-1 w-3 h-3 bg-rose-500 rounded-full border-2 border-white dark:border-slate-900 animate-pulse"></span>}
              </button>
-             <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center transition-all border border-slate-100 dark:border-slate-700 shadow-sm">
+             <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center transition-all border border-slate-100 dark:border-slate-700">
                 {darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}
              </button>
-             <div className="h-10 w-px bg-slate-200 dark:bg-slate-700 mx-2"></div>
-             <div className="flex items-center gap-3 group cursor-pointer">
+             <div className="h-8 w-px bg-slate-200 dark:bg-slate-700 mx-2"></div>
+             <div className="flex items-center gap-3">
                 <div className="text-right hidden sm:block">
-                    <div className="flex items-center gap-2 justify-end">
-                      {userRole === 'admin' && <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 text-[9px] font-black uppercase tracking-wider border border-indigo-200 dark:border-indigo-800">Admin</span>}
-                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{userName || 'Membro da Equipe'}</p>
-                    </div>
-                    <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-tighter">Fisioterapeuta</p>
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{userName || 'Usuário'}</p>
+                    <p className="text-[9px] text-indigo-500 font-bold uppercase">{userRole === 'admin' ? 'Administrador' : userRole === 'guest' ? 'Convidado' : 'Fisioterapeuta'}</p>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-100 dark:shadow-none">
+                <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg text-sm font-bold">
                   {userName ? userName.substring(0,2).toUpperCase() : 'FT'}
                 </div>
              </div>
@@ -357,24 +318,19 @@ const App: React.FC = () => {
                       <div className="relative mt-4">
                           <div className="relative rounded-[2.5rem] p-10 sm:p-14 pb-14 overflow-hidden border border-white/40 dark:border-slate-700 shadow-2xl bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-800">
                                <div className="absolute inset-0 opacity-10 pointer-events-none rounded-[2.5rem]" style={{backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)', backgroundSize: '40px 40px'}}></div>
-                               <div className="absolute -right-20 -top-20 w-80 h-80 bg-indigo-500/20 rounded-full blur-[100px]"></div>
-                              <div className="relative z-10 flex flex-col md:flex-row items-center gap-16 lg:gap-24">
-                                  <div className="flex-1 text-white max-w-xl text-center md:text-left">
-                                       <h2 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold mb-4 tracking-tight leading-none">Central de <br/><span className="text-indigo-400">Comando</span></h2>
-                                       <p className="text-slate-300 text-base md:text-lg font-medium mb-10 leading-relaxed max-w-md mx-auto md:mx-0">Monitoramento e ferramentas de suporte para a equipe de fisioterapia pediátrica do HGP.</p>
+                              <div className="relative z-10 flex flex-col md:flex-row items-center gap-16">
+                                  <div className="flex-1 text-white text-center md:text-left">
+                                       <h2 className="text-4xl md:text-5xl font-display font-bold mb-4 leading-tight">Central de <br/><span className="text-indigo-400">Comando</span></h2>
+                                       <p className="text-slate-300 text-base mb-10 max-w-md mx-auto md:mx-0">Ferramentas de suporte assistencial para a fisioterapia pediátrica do HGP.</p>
                                        <div className="flex flex-wrap justify-center md:justify-start gap-4">
                                            {userRole !== 'guest' && (
-                                             <>
-                                               <button onClick={() => handleViewChange('roster')} className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold shadow-xl shadow-indigo-900/40 transition-all flex items-center gap-3 group"><i className="fas fa-calendar-alt transition-transform group-hover:scale-110"></i> Minha Escala</button>
-                                               <button onClick={() => handleViewChange('monitoring')} className="px-8 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl text-sm font-bold transition-all border border-white/10 flex items-center gap-3 group"><i className="fas fa-heartbeat transition-transform group-hover:scale-110"></i> Monitorizações</button>
-                                             </>
+                                             <button onClick={() => handleViewChange('roster')} className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold shadow-xl transition-all flex items-center gap-3"><i className="fas fa-calendar-alt"></i> Ver Minha Escala</button>
                                            )}
                                        </div>
                                   </div>
-                                  <div className="hidden md:flex flex-col items-end justify-center shrink-0 pr-12 w-[300px]">
+                                  <div className="hidden md:flex flex-col items-end pr-12 w-[300px]">
                                      <div className="relative pt-4">
-                                        <div className="absolute inset-0 bg-indigo-400/20 blur-[60px] rounded-full scale-150 animate-pulse"></div>
-                                        <FisioBot greeting={hasUnread ? "Ei! Tem avisos novos no mural!" : greeting} inHero={true} bubblePosition="left" />
+                                        <FisioBot greeting={hasUnread ? "Novos avisos no mural!" : greeting} inHero={true} bubblePosition="left" />
                                      </div>
                                   </div>
                               </div>
@@ -386,8 +342,8 @@ const App: React.FC = () => {
                           <div className="flex items-center justify-center">
                             <div className="inline-flex flex-wrap items-center justify-center p-1.5 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl border border-slate-200 dark:border-slate-700 rounded-3xl shadow-lg gap-1">
                               {categories.map((cat) => (
-                                <button key={cat.id} onClick={() => setActiveCategory(cat.id)} className={`flex items-center gap-2.5 px-6 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${activeCategory === cat.id ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-indigo-600'}`}>
-                                  <i className={`${cat.icon}`}></i> {cat.label}
+                                <button key={cat.id} onClick={() => setActiveCategory(cat.id)} className={`flex items-center gap-2 px-6 py-2.5 rounded-2xl text-xs font-bold uppercase transition-all duration-300 ${activeCategory === cat.id ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-indigo-600'}`}>
+                                  <i className={`${cat.icon} mr-1`}></i> {cat.label}
                                 </button>
                               ))}
                             </div>
@@ -396,19 +352,19 @@ const App: React.FC = () => {
 
                       <div className="min-h-[400px]">
                           <div className="flex items-center gap-3 mb-8 px-2">
-                              <div className="w-2 h-8 bg-indigo-500 rounded-full"></div>
-                              <h2 className="text-xl font-display font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">{categories.find(c => c.id === activeCategory)?.label}</h2>
+                              <div className="w-1.5 h-6 bg-indigo-500 rounded-full"></div>
+                              <h2 className="text-lg font-display font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">{categories.find(c => c.id === activeCategory)?.label}</h2>
                           </div>
                           {filteredResources.length > 0 ? (
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-fadeIn">
                                 {filteredResources.map((item, idx) => (
-                                    <QuickActionCard key={`${activeCategory}-${idx}`} item={item} onClick={(e) => handleQuickActionClick(e, item.title)} />
+                                    <QuickActionCard key={`${activeCategory}-${idx}`} item={item} />
                                 ))}
                             </div>
                           ) : (
-                            <div className="flex flex-col items-center justify-center py-20 text-slate-400 animate-fadeIn">
-                               <div className="w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-4 text-3xl"><i className="fas fa-search"></i></div>
-                               <p className="font-bold">Nenhum resultado encontrado.</p>
+                            <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+                               <div className="w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-4 text-2xl"><i className="fas fa-search"></i></div>
+                               <p className="font-bold">Nenhum resultado para "{searchTerm}"</p>
                             </div>
                           )}
                       </div>
@@ -416,19 +372,11 @@ const App: React.FC = () => {
                   )}
                 </div>
 
-                {/* Footer Credits */}
                 <footer className="mt-16 pt-8 pb-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-widest">
-                    <i className="fas fa-copyright"></i> 2024 Portal UTI Pediátrica
-                  </div>
-                  <div className="group flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm transition-all hover:shadow-md">
-                    <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-tighter">Desenvolvido por</span>
-                    <span className="font-display font-bold text-sm text-slate-800 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                      Hian Oliveira
-                    </span>
-                    <div className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-500 text-[10px]">
-                      <i className="fas fa-code"></i>
-                    </div>
+                  <div className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-widest">&copy; 2024 Portal UTI Pediátrica</div>
+                  <div className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
+                    <span className="text-[10px] text-slate-400 font-bold uppercase">Dev:</span>
+                    <span className="font-display font-bold text-sm text-slate-800 dark:text-slate-100">Hian Oliveira</span>
                   </div>
                 </footer>
             </div>
@@ -436,20 +384,13 @@ const App: React.FC = () => {
       </main>
 
       {showToast && (
-          <div onClick={handleOpenModal} className="fixed bottom-8 right-8 z-[60] bg-slate-900 text-white p-5 rounded-3xl shadow-2xl flex items-center gap-5 animate-slideUp cursor-pointer hover:scale-105 transition-all border border-slate-700 min-w-[300px]">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-lg shadow-lg animate-bounce"><i className="fas fa-bullhorn"></i></div>
-              <div className="flex-1"><h4 className="font-bold text-sm">Novo Aviso no Mural</h4><p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5 tracking-wider">Clique para ler as atualizações</p></div>
-              <button onClick={(e) => { e.stopPropagation(); setShowToast(false); }} className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-500 hover:text-white"><i className="fas fa-times"></i></button>
+          <div onClick={handleOpenModal} className="fixed bottom-8 right-8 z-[60] bg-slate-900 text-white p-5 rounded-3xl shadow-2xl flex items-center gap-5 animate-slideUp cursor-pointer border border-slate-700">
+              <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-lg animate-bounce"><i className="fas fa-bullhorn"></i></div>
+              <div className="flex-1"><h4 className="font-bold text-sm">Novo Aviso</h4><p className="text-[10px] text-slate-400 uppercase tracking-wider">Mural atualizado</p></div>
           </div>
       )}
 
       <AnnouncementsModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} announcements={announcements} loading={loading} />
-      <style>{`
-        .animate-fadeIn { animation: fadeIn 0.4s ease-out; }
-        .animate-slideUp { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes slideUp { from { transform: translateY(100px) scale(0.9); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
-      `}</style>
     </div>
   );
 };
