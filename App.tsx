@@ -372,11 +372,30 @@ const App: React.FC = () => {
                   )}
                 </div>
 
-                <footer className="mt-16 pt-8 pb-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-widest">&copy; 2024 Portal UTI Pediátrica</div>
-                  <div className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase">Dev:</span>
-                    <span className="font-display font-bold text-sm text-slate-800 dark:text-slate-100">Hian Oliveira</span>
+                {/* Rodapé Renovado: Clean & Premium */}
+                <footer className="mt-16 pt-10 pb-8 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-6 relative">
+                  <div className="flex flex-col items-center sm:items-start gap-1">
+                    <div className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 shadow-[0_0_8px_rgba(79,70,229,0.5)]"></div>
+                      <span className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em]">&copy; 2024 Portal UTI Pediátrica</span>
+                    </div>
+                    <p className="text-[9px] text-slate-300 dark:text-slate-600 font-medium ml-3.5 uppercase tracking-widest">HGP - Excelência em Fisioterapia</p>
+                  </div>
+                  
+                  <div className="group relative">
+                    {/* Brilho traseiro sutil */}
+                    <div className="absolute -inset-0.5 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl blur opacity-10 group-hover:opacity-30 transition duration-500"></div>
+                    
+                    <div className="relative flex items-center gap-4 px-6 py-3 bg-white/50 dark:bg-slate-800/50 backdrop-blur-md rounded-2xl border border-white/20 dark:border-slate-700/50 shadow-sm group-hover:shadow-md group-hover:-translate-y-0.5 transition-all duration-300">
+                      <div className="flex flex-col items-end">
+                        <span className="text-[8px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-[0.25em] leading-none mb-1">Developed by</span>
+                        <span className="font-display font-bold text-sm text-slate-800 dark:text-slate-100 tracking-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">Hian Oliveira</span>
+                      </div>
+                      <div className="h-8 w-px bg-slate-200/60 dark:bg-slate-700/60"></div>
+                      <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400 text-xs shadow-inner">
+                        <i className="fas fa-code"></i>
+                      </div>
+                    </div>
                   </div>
                 </footer>
             </div>

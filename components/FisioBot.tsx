@@ -1,9 +1,11 @@
+
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 
 interface Props {
   greeting?: string;
   inHero?: boolean;
   bubblePosition?: 'left' | 'top';
+  shortMode?: boolean; // Propriedade para usar frases reduzidas
 }
 
 type EyeExpression = 'normal' | 'happy' | 'wink' | 'surprised';
@@ -27,9 +29,22 @@ const FUN_PHRASES = [
   "Ventilação gentil: protegendo os pulmões do futuro! 👶"
 ];
 
-const FisioBot: React.FC<Props> = ({ greeting, inHero = false, bubblePosition = 'left' }) => {
+const SHORT_PHRASES = [
+  "Olá!",
+  "Bip Bip!",
+  "Pronto?",
+  "Tudo bem?",
+  "Vamos lá!",
+  "Bons estudos!",
+  "FisioPED",
+  "Oi, colega!"
+];
+
+const FisioBot: React.FC<Props> = ({ greeting, inHero = false, bubblePosition = 'left', shortMode = false }) => {
+  const phraseList = shortMode ? SHORT_PHRASES : FUN_PHRASES;
+
   const [targetMessage, setTargetMessage] = useState<string>(() => {
-    return greeting && greeting.length > 0 ? greeting : FUN_PHRASES[0];
+    return greeting && greeting.length > 0 ? greeting : phraseList[0];
   });
   
   const [displayedText, setDisplayedText] = useState('');
@@ -37,7 +52,7 @@ const FisioBot: React.FC<Props> = ({ greeting, inHero = false, bubblePosition = 
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rotationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Efeito de Digitação com proteção total contra undefined
+  // Efeito de Digitação
   useEffect(() => {
     if (typingTimerRef.current) clearInterval(typingTimerRef.current);
     setDisplayedText('');
@@ -65,15 +80,15 @@ const FisioBot: React.FC<Props> = ({ greeting, inHero = false, bubblePosition = 
 
   const rotatePhrase = useCallback(() => {
     setTargetMessage(prev => {
-      const others = FUN_PHRASES.filter(p => p !== prev);
+      const others = phraseList.filter(p => p !== prev);
       return others[Math.floor(Math.random() * others.length)];
     });
-  }, []);
+  }, [phraseList]);
 
   useEffect(() => {
-    rotationTimerRef.current = setInterval(rotatePhrase, 22000);
+    rotationTimerRef.current = setInterval(rotatePhrase, shortMode ? 10000 : 22000);
     return () => { if (rotationTimerRef.current) clearInterval(rotationTimerRef.current); };
-  }, [rotatePhrase]);
+  }, [rotatePhrase, shortMode]);
 
   const handleAction = (type: 'hover' | 'click') => {
     if (type === 'hover') {
@@ -109,13 +124,13 @@ const FisioBot: React.FC<Props> = ({ greeting, inHero = false, bubblePosition = 
     >
       {/* Speech Bubble */}
       <div className={`
-        absolute z-50 transition-all duration-500 bg-white dark:bg-slate-800 px-6 py-4 rounded-[1.5rem] shadow-2xl border-2 border-indigo-50 dark:border-slate-700 min-w-[180px] max-w-[220px]
+        absolute z-50 transition-all duration-500 bg-white dark:bg-slate-800 px-6 py-4 rounded-[1.5rem] shadow-2xl border-2 border-indigo-50 dark:border-slate-700 min-w-[120px] max-w-[200px]
         ${bubblePosition === 'top' 
           ? 'bottom-full mb-6 left-1/2 -translate-x-1/2' 
           : 'right-full mr-8 top-1/2 -translate-y-1/2'}
       `}>
-        <p className="font-bold text-indigo-600 dark:text-indigo-400 font-display text-center leading-tight italic text-[13px]">
-          "{displayedText || "..."}"
+        <p className="font-bold text-indigo-600 dark:text-indigo-400 font-sans text-center leading-relaxed text-[14px]">
+          {displayedText || "..."}
           <span className="inline-block w-1.5 h-3 bg-indigo-400 ml-1 animate-pulse"></span>
         </p>
         <div className={`absolute w-4 h-4 bg-white dark:bg-slate-800 rotate-45 border-indigo-50 dark:border-slate-700 

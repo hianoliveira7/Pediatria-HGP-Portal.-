@@ -202,6 +202,65 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
   return (
     <div className="flex h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:white overflow-hidden font-sans">
       
+      {/* Modal de Seleção de Profissional (Ao clicar no turno) */}
+      {activeSlot && (
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md animate-fadeIn" onClick={() => setActiveSlot(null)}></div>
+          <div className="relative bg-white dark:bg-slate-900 w-full max-w-md rounded-[2.5rem] shadow-2xl border border-white/20 overflow-hidden flex flex-col animate-slideUp">
+            <div className="px-8 py-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-indigo-50/30 dark:bg-indigo-900/10">
+              <div>
+                <h3 className="font-display font-bold text-lg text-indigo-600">Escalar Profissional</h3>
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-1">Dia {activeSlot.date} • Turno {activeSlot.period}</p>
+              </div>
+              <button onClick={() => setActiveSlot(null)} className="w-10 h-10 rounded-full hover:bg-white dark:hover:bg-slate-800 flex items-center justify-center text-slate-400 transition-all">
+                <i className="fas fa-times"></i>
+              </button>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto p-6 max-h-[60vh] space-y-2">
+              {approvedProfiles.length > 0 ? approvedProfiles.map(u => {
+                const isAlreadySelected = roster.find(s => s.date === activeSlot.date && s.period === activeSlot.period)?.staff.includes(u.full_name);
+                return (
+                  <button 
+                    key={u.id}
+                    onClick={() => {
+                      if (!isAlreadySelected) {
+                        handleAddStaffToSlot(u.full_name, activeSlot.date, activeSlot.period);
+                        setActiveSlot(null);
+                      }
+                    }}
+                    disabled={isAlreadySelected}
+                    className={`w-full p-4 rounded-2xl border transition-all flex items-center gap-4 group ${isAlreadySelected ? 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800 opacity-40 cursor-not-allowed' : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700 hover:border-indigo-500 hover:shadow-md'}`}
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900 flex items-center justify-center text-indigo-600 font-bold text-sm">
+                      {u.full_name.substring(0, 2).toUpperCase()}
+                    </div>
+                    <div className="text-left flex-1">
+                      <p className="font-bold text-sm dark:text-white">{u.full_name}</p>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{u.role === 'admin' ? 'Administrador' : 'Fisioterapeuta'}</p>
+                    </div>
+                    {isAlreadySelected ? (
+                      <i className="fas fa-check-circle text-emerald-500"></i>
+                    ) : (
+                      <i className="fas fa-plus-circle text-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                    )}
+                  </button>
+                );
+              }) : (
+                <div className="py-10 text-center text-slate-400">
+                  <i className="fas fa-user-slash text-3xl mb-3"></i>
+                  <p className="text-sm font-medium">Nenhum profissional disponível.</p>
+                </div>
+              )}
+            </div>
+            
+            <div className="p-6 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800 text-center">
+              <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">Clique no profissional para adicionar ao turno</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="fixed top-8 right-8 z-[110] space-y-4">
         {pendingToasts.map(toast => (
           <div key={toast.id} className="bg-slate-900 text-white p-5 rounded-3xl shadow-2xl border border-indigo-500/30 animate-slideUp flex items-center gap-4 min-w-[320px]">
@@ -276,8 +335,12 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
                <h3 className="font-bold text-indigo-600 mb-6 flex items-center gap-2"><i className="fas fa-users"></i> Fisioterapeutas</h3>
                <div className="space-y-2">
                   <div className="p-4 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800 rounded-2xl mb-4">
-                    <p className="text-[10px] font-bold text-indigo-600 uppercase mb-2">Instrução:</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed italic">Arraste os aprovados para o calendário.</p>
+                    <p className="text-[10px] font-bold text-indigo-600 uppercase mb-2">Instruções:</p>
+                    <ul className="text-xs text-slate-500 dark:text-slate-400 space-y-1 italic">
+                      <li>• Arraste profissionais para o turno.</li>
+                      <li>• Ou clique no turno para escolher.</li>
+                      <li>• Clique no nome no turno para remover.</li>
+                    </ul>
                   </div>
                   {approvedProfiles.length > 0 ? approvedProfiles.map(u => (
                     <div 
@@ -312,18 +375,23 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
                       <span className="text-xs font-black text-slate-300 dark:text-slate-700 mb-1">{day}</span>
                       {(['Manhã', 'Tarde', 'Noite'] as const).map(period => {
                         const shift = roster.find(s => s.date === dateStr && s.period === period);
+                        const isActive = activeSlot?.date === dateStr && activeSlot?.period === period;
                         return (
                           <div 
                             key={period} 
                             onDragOver={(e) => e.preventDefault()} 
                             onDrop={(e) => handleDrop(e, dateStr, period)}
-                            className={`flex-1 rounded-xl p-1.5 border-2 border-dashed transition-all flex flex-col gap-1 min-h-[44px] cursor-pointer hover:border-indigo-400 ${period === 'Manhã' ? 'border-indigo-100 dark:border-indigo-900/30' : period === 'Tarde' ? 'border-amber-100 dark:border-amber-900/30' : 'border-purple-100 dark:border-purple-900/30'}`}
+                            onClick={() => setActiveSlot({ date: dateStr, period })}
+                            className={`flex-1 rounded-xl p-1.5 border-2 border-dashed transition-all flex flex-col gap-1 min-h-[44px] cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 dark:hover:bg-indigo-900/10 ${isActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20 scale-[1.02]' : period === 'Manhã' ? 'border-indigo-100 dark:border-indigo-900/30' : period === 'Tarde' ? 'border-amber-100 dark:border-amber-900/30' : 'border-purple-100 dark:border-purple-900/30'}`}
                           >
                             <span className="text-[8px] font-black uppercase text-slate-400 tracking-tighter">{period}</span>
                             {shift?.staff.map(name => (
                               <div 
                                 key={name} 
-                                onClick={() => removeStaff(dateStr, period, name)} 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  removeStaff(dateStr, period, name);
+                                }} 
                                 className={`text-[9px] font-bold px-2 py-1 rounded-md cursor-pointer hover:line-through transition-all shadow-sm ${period === 'Manhã' ? 'bg-indigo-600 text-white' : period === 'Tarde' ? 'bg-amber-500 text-white' : 'bg-purple-600 text-white'}`}
                               >
                                 {name.split(' ')[0]}
