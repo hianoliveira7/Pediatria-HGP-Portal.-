@@ -11,7 +11,17 @@ export const fetchProfiles = async () => {
   return data;
 };
 
-export const updateUserProfile = async (userId: string, updates: { full_name?: string, avatar_url?: string }) => {
+export const fetchSingleProfile = async (userId: string) => {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .single();
+  if (error) throw error;
+  return data;
+};
+
+export const updateUserProfile = async (userId: string, updates: { full_name?: string, avatar_url?: string, role?: string }) => {
   const { error } = await supabase
     .from('profiles')
     .update(updates)
@@ -21,17 +31,22 @@ export const updateUserProfile = async (userId: string, updates: { full_name?: s
 
 export const uploadAvatar = async (userId: string, file: File): Promise<string> => {
   const fileExt = file.name.split('.').pop();
-  const fileName = `${userId}-${Math.random()}.${fileExt}`;
+  const fileName = `${userId}-${Date.now()}.${fileExt}`;
   const filePath = `avatars/${fileName}`;
 
-  // Upload do arquivo para o bucket 'avatars'
+  // Tenta fazer o upload. Nota: O bucket 'avatars' deve existir e ser público no Supabase
   const { error: uploadError } = await supabase.storage
     .from('avatars')
-    .upload(filePath, file);
+    .upload(filePath, file, {
+      cacheControl: '3600',
+      upsert: true
+    });
 
-  if (uploadError) throw uploadError;
+  if (uploadError) {
+    console.error("Erro no Storage:", uploadError);
+    throw new Error("Não foi possível salvar a imagem no servidor.");
+  }
 
-  // Obter URL pública
   const { data } = supabase.storage
     .from('avatars')
     .getPublicUrl(filePath);

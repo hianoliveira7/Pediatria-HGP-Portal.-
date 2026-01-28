@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { fetchAnnouncements, updateUserProfile, uploadAvatar } from './services/api';
+import { fetchAnnouncements, updateUserProfile, uploadAvatar, fetchSingleProfile } from './services/api';
 import { Announcement, ResourceItem } from './types';
 import { supabase } from './lib/supabase';
 import QuickActionCard from './components/QuickActionCard';
@@ -52,30 +52,23 @@ const App: React.FC = () => {
 
   const fetchUserProfile = async (uid: string) => {
     try {
-      // Prioridade total para a tabela profiles para garantir o cargo correto
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('full_name, role, avatar_url')
-        .eq('id', uid)
-        .single();
+      // BUSCA REAL NO BANCO DE DADOS (Não confia no metadata local)
+      const data = await fetchSingleProfile(uid);
       
-      if (error) {
-         console.warn("Perfil não encontrado no banco, usando dados do Auth");
-         return;
-      }
-
       if (data) {
         const role = (data.role || 'user').toLowerCase().trim();
-        console.log(`[AUTH CHECK] User: ${data.full_name} | Role: ${role} | ID: ${uid}`);
+        console.log(`[VERIFICAÇÃO DE ACESSO] Usuário: ${data.full_name} | Cargo no Banco: ${role}`);
         
         setUserName(data.full_name);
         setTempName(data.full_name);
         setUserAvatar(data.avatar_url || '');
         setTempAvatar(data.avatar_url || '');
+        
+        // Se no banco for 'admin', garante o acesso
         setUserRole(role === 'admin' ? 'admin' : 'user');
       }
     } catch (err) {
-      console.error("Erro ao carregar perfil:", err);
+      console.error("Falha crítica ao buscar perfil. Verifique sua conexão ou ID no Supabase.", err);
     }
   };
 
@@ -89,7 +82,7 @@ const App: React.FC = () => {
       }
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (session) {
         setUserId(session.user.id);
         setUserEmail(session.user.email || '');
@@ -205,7 +198,7 @@ const App: React.FC = () => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       setSelectedFile(file);
-      // Criar preview local
+      // PREVIEW LOCAL IMEDIATO PARA VELOCIDADE VISUAL
       const reader = new FileReader();
       reader.onload = (event) => {
         setTempAvatar(event.target?.result as string);
@@ -221,6 +214,7 @@ const App: React.FC = () => {
       let finalAvatarUrl = userAvatar;
 
       if (selectedFile) {
+        // Mostra feedback de upload
         finalAvatarUrl = await uploadAvatar(userId, selectedFile);
       }
 
@@ -229,15 +223,26 @@ const App: React.FC = () => {
         avatar_url: finalAvatarUrl 
       });
 
+      // Atualiza o estado global para refletir no cabeçalho imediatamente
       setUserName(tempName);
       setUserAvatar(finalAvatarUrl);
       setIsProfileModalOpen(false);
       setSelectedFile(null);
+      
+      // Força recarregamento do perfil para confirmar cargo
+      await fetchUserProfile(userId);
+      
+      alert("Perfil atualizado com sucesso!");
     } catch (err: any) {
-      alert(`Erro ao atualizar perfil: ${err.message}`);
+      alert(`Erro: ${err.message}. Verifique se o bucket 'avatars' existe no seu Supabase Storage.`);
     } finally {
       setIsUpdatingProfile(false);
     }
+  };
+
+  const debugAdminStatus = async () => {
+    alert(`DEBUG:\nID: ${userId}\nNome: ${userName}\nCargo Local: ${userRole}\nVerifique o console (F12) para detalhes do banco.`);
+    await fetchUserProfile(userId);
   };
 
   const categories: { id: Category; label: string; icon: string }[] = [
@@ -322,7 +327,7 @@ const App: React.FC = () => {
              </button>
              <div className="h-10 w-px bg-slate-200 dark:bg-slate-700 mx-2"></div>
              
-             {/* Profile Header Button */}
+             {/* BOTÃO DE PERFIL NO CABEÇALHO */}
              <div 
                 onClick={() => setIsProfileModalOpen(true)}
                 className="flex items-center gap-3 group cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 p-1.5 rounded-2xl transition-all"
@@ -334,11 +339,16 @@ const App: React.FC = () => {
                     </div>
                     <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-tighter">{userRole === 'admin' ? 'Administrador' : 'Fisioterapeuta'}</p>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-indigo-600 overflow-hidden flex items-center justify-center text-white shadow-lg ring-2 ring-transparent group-hover:ring-indigo-400 transition-all">
+                <div className="w-10 h-10 rounded-xl bg-indigo-600 overflow-hidden flex items-center justify-center text-white shadow-lg ring-2 ring-transparent group-hover:ring-indigo-400 transition-all relative">
                   {userAvatar ? (
                     <img src={userAvatar} alt="Avatar" className="w-full h-full object-cover" />
                   ) : (
                     userName ? userName.substring(0,2).toUpperCase() : 'FT'
+                  )}
+                  {isUpdatingProfile && (
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                        <i className="fas fa-circle-notch fa-spin text-xs"></i>
+                    </div>
                   )}
                 </div>
              </div>
@@ -425,29 +435,34 @@ const App: React.FC = () => {
         </div>
       </main>
 
-      {/* Modal de Configurações do Perfil */}
+      {/* MODAL DE PERFIL MELHORADO */}
       {isProfileModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setIsProfileModalOpen(false)}></div>
+          <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-md" onClick={() => setIsProfileModalOpen(false)}></div>
           <div className="relative bg-white dark:bg-slate-900 w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-fadeInUp">
             <div className="p-8 text-center">
-              <h3 className="text-2xl font-display font-bold mb-6 text-slate-800 dark:text-white">Meu Perfil</h3>
+              <h3 className="text-2xl font-display font-bold mb-6 text-slate-800 dark:text-white">Gerenciar Perfil</h3>
               
               <div className="flex flex-col items-center gap-4 mb-8">
                  <div 
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-28 h-28 rounded-3xl bg-indigo-600 overflow-hidden shadow-xl ring-4 ring-indigo-50 dark:ring-indigo-900/20 cursor-pointer relative group"
+                    className="w-32 h-32 rounded-[2.5rem] bg-indigo-600 overflow-hidden shadow-2xl ring-4 ring-indigo-50 dark:ring-indigo-900/20 cursor-pointer relative group transition-all hover:scale-105"
                  >
                     {tempAvatar ? (
-                      <img src={tempAvatar} alt="Preview" className="w-full h-full object-cover group-hover:opacity-50 transition-opacity" />
+                      <img src={tempAvatar} alt="Preview" className="w-full h-full object-cover group-hover:opacity-60 transition-opacity" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-3xl font-bold text-white uppercase group-hover:opacity-50 transition-opacity">
+                      <div className="w-full h-full flex items-center justify-center text-4xl font-bold text-white uppercase group-hover:opacity-60 transition-opacity">
                         {tempName.substring(0,2)}
                       </div>
                     )}
-                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <i className="fas fa-camera text-white text-2xl"></i>
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20">
+                        <div className="bg-white/90 text-indigo-600 p-2 rounded-full"><i className="fas fa-camera text-xl"></i></div>
                     </div>
+                    {isUpdatingProfile && (
+                        <div className="absolute inset-0 bg-indigo-600/60 flex items-center justify-center z-20">
+                             <i className="fas fa-circle-notch fa-spin text-white text-3xl"></i>
+                        </div>
+                    )}
                  </div>
                  <input 
                     type="file" 
@@ -456,39 +471,50 @@ const App: React.FC = () => {
                     accept="image/*"
                     onChange={handleFileChange}
                  />
-                 <button onClick={() => fileInputRef.current?.click()} className="text-[10px] font-bold text-indigo-500 uppercase tracking-widest hover:underline">Alterar Foto do Computador</button>
+                 <div className="space-y-1">
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Foto de Perfil</p>
+                    <p className="text-[10px] text-slate-400 font-medium">PNG, JPG ou GIF até 2MB</p>
+                 </div>
               </div>
 
               <div className="space-y-4 text-left">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">Nome de Exibição</label>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">Seu Nome no Portal</label>
                   <input 
                     type="text" 
                     value={tempName} 
                     onChange={e => setTempName(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl font-bold outline-none focus:ring-2 focus:ring-indigo-500" 
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl font-bold outline-none focus:ring-2 focus:ring-indigo-500 transition-all" 
                   />
                 </div>
-                <div className="p-4 bg-slate-100 dark:bg-slate-950/50 rounded-2xl border border-slate-200 dark:border-slate-800">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">Nível de Acesso</span>
-                        <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${userRole === 'admin' ? 'bg-indigo-500 text-white' : 'bg-slate-300 text-slate-600'}`}>
+                <div className="p-5 bg-slate-50 dark:bg-slate-950/80 rounded-[1.5rem] border border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Cargo Atual</span>
+                        <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${userRole === 'admin' ? 'bg-indigo-600 text-white shadow-md' : 'bg-slate-200 dark:bg-slate-800 text-slate-500'}`}>
                             {userRole.toUpperCase()}
                         </span>
                     </div>
-                    <p className="text-[10px] text-slate-500 italic">Sua ID: <span className="font-mono text-[9px] select-all">{userId}</span></p>
+                    <div className="space-y-2">
+                        <p className="text-[10px] text-slate-400">ID da Conta:</p>
+                        <div className="bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-100 dark:border-slate-800 font-mono text-[9px] text-slate-500 break-all select-all flex justify-between items-center">
+                            {userId}
+                            <i className="fas fa-copy ml-2 opacity-50"></i>
+                        </div>
+                    </div>
                 </div>
               </div>
 
-              <div className="flex gap-3 mt-10">
-                <button onClick={() => setIsProfileModalOpen(false)} className="flex-1 py-4 rounded-2xl font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">Cancelar</button>
+              <div className="flex flex-col gap-3 mt-8">
                 <button 
                   onClick={handleSaveProfile}
                   disabled={isUpdatingProfile}
-                  className="flex-1 py-4 bg-indigo-600 text-white rounded-2xl font-bold shadow-lg shadow-indigo-200 dark:shadow-none hover:bg-indigo-700 transition-all disabled:opacity-50"
+                  className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold shadow-xl shadow-indigo-100 dark:shadow-none hover:bg-indigo-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  {isUpdatingProfile ? <i className="fas fa-circle-notch fa-spin"></i> : 'Salvar Alterações'}
+                  {isUpdatingProfile ? <i className="fas fa-circle-notch fa-spin"></i> : <i className="fas fa-check-circle"></i>}
+                  Salvar Todas as Mudanças
                 </button>
+                <button onClick={debugAdminStatus} className="text-[9px] font-bold text-slate-400 uppercase hover:text-indigo-500 transition-all underline decoration-slate-200 underline-offset-4">Diagnosticar Erros de Acesso</button>
+                <button onClick={() => setIsProfileModalOpen(false)} className="w-full py-3 rounded-2xl font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-all text-sm">Fechar</button>
               </div>
             </div>
           </div>
