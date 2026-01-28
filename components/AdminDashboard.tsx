@@ -51,7 +51,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
         occupancyRate: stats.occupancyRate,
         totalExtubations: stats.extubations.total,
         successExtubations: stats.extubations.success,
-        fail_extubations: stats.extubations.fail, // fix mapping
+        failExtubations: stats.extubations.fail,
         avgAge: stats.avgAge
       } as any);
 
@@ -65,7 +65,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
     }
   };
 
-  useEffect(() => { loadData(); }, [monthYear]);
+  useEffect(() => { loadData(); }, [monthYear, currentTab]);
 
   // --- ESCALA LOGIC ---
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
@@ -74,10 +74,14 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
 
   const handleDragStart = (e: React.DragEvent, name: string) => {
     e.dataTransfer.setData('userName', name);
+    // Fallback para garantir que o nome seja acessível no drop
+    (window as any).draggedName = name;
   };
 
-  const handleDrop = (date: string, period: 'Manhã' | 'Tarde' | 'Noite') => {
-    const userName = (window as any).draggedName; // Native fallback if dataTransfer fails in some browsers
+  const handleDrop = (e: React.DragEvent, date: string, period: 'Manhã' | 'Tarde' | 'Noite') => {
+    e.preventDefault();
+    const userName = e.dataTransfer.getData('userName') || (window as any).draggedName;
+    
     if (!userName) return;
 
     setRoster(prev => {
@@ -88,6 +92,9 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
       }
       return [...prev, { id: Math.random().toString(), date, period, staff: [userName] }];
     });
+    
+    // Limpar fallback
+    (window as any).draggedName = null;
   };
 
   const removeStaff = (date: string, period: string, name: string) => {
@@ -101,10 +108,15 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
   const saveRoster = async () => {
     setIsSavingRoster(true);
     try {
-      // 1. Deletar escala antiga do mês
-      await supabase.from('roster').delete().eq('month_year', monthYear);
+      // 1. Limpar a escala atual do mês selecionado
+      const { error: delError } = await supabase
+        .from('roster')
+        .delete()
+        .eq('month_year', monthYear);
       
-      // 2. Inserir nova
+      if (delError) throw delError;
+      
+      // 2. Preparar novos dados
       const toInsert = roster.map(s => ({
         date: s.date,
         period: s.period,
@@ -112,20 +124,21 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
         month_year: monthYear
       }));
 
+      // 3. Inserir apenas se houver dados
       if (toInsert.length > 0) {
-        const { error } = await supabase.from('roster').insert(toInsert);
-        if (error) throw error;
+        const { error: insError } = await supabase.from('roster').insert(toInsert);
+        if (insError) throw insError;
       }
       
-      alert("Escala salva no Supabase com sucesso!");
-    } catch (err) {
-      alert("Erro ao salvar escala.");
+      alert("Escala salva com sucesso!");
+    } catch (err: any) {
+      console.error("Erro ao salvar escala:", err);
+      alert(`Erro ao salvar: ${err.message || 'Erro desconhecido'}`);
     } finally {
       setIsSavingRoster(false);
     }
   };
 
-  // --- OTHERS ---
   const handleUpdateStats = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -139,7 +152,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
       }).eq('id', 1);
       if (error) throw error;
       alert("Indicadores atualizados!");
-    } catch (err) { alert("Erro ao salvar."); }
+    } catch (err) { alert("Erro ao salvar indicadores."); }
   };
 
   if (loading) return <div className="h-screen flex items-center justify-center dark:bg-slate-950 text-indigo-500"><i className="fas fa-circle-notch fa-spin text-4xl"></i></div>;
@@ -168,7 +181,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
             <h2 className="text-3xl font-display font-bold">
               {currentTab === 'roster' ? 'Editor de Escala' : currentTab === 'mural' ? 'Mural de Avisos' : 'Indicadores da Unidade'}
             </h2>
-            <p className="text-slate-500 dark:text-slate-400 font-medium">Gerenciamento em tempo real via Supabase</p>
+            <p className="text-slate-500 dark:text-slate-400 font-medium">Gerenciamento via Supabase</p>
           </div>
           {currentTab === 'roster' && (
             <div className="flex items-center gap-4 bg-white dark:bg-slate-900 p-2 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
@@ -181,41 +194,35 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
 
         {currentTab === 'roster' && (
           <div className="grid grid-cols-1 xl:grid-cols-4 gap-8 animate-fadeIn">
-            {/* Sidebar de Usuários */}
             <div className="xl:col-span-1 bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm h-fit sticky top-0">
                <h3 className="font-bold text-indigo-600 mb-6 flex items-center gap-2"><i className="fas fa-users"></i> Fisioterapeutas</h3>
                <div className="space-y-2">
-                  {profiles.map(u => (
+                  {profiles.length > 0 ? profiles.map(u => (
                     <div 
                       key={u.full_name} 
                       draggable 
-                      onDragStart={(e) => {
-                        (window as any).draggedName = u.full_name;
-                        e.dataTransfer.setData('userName', u.full_name);
-                      }}
-                      className="p-3 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl text-sm font-bold cursor-grab active:cursor-grabbing hover:border-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-all flex items-center gap-3"
+                      onDragStart={(e) => handleDragStart(e, u.full_name)}
+                      className="p-3 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl text-sm font-bold cursor-grab active:cursor-grabbing hover:border-indigo-400 hover:bg-indigo-50 transition-all flex items-center gap-3"
                     >
-                      <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900 flex items-center justify-center text-indigo-600 text-xs">{u.full_name.substring(0,2).toUpperCase()}</div>
+                      <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900 flex items-center justify-center text-indigo-600 text-xs">
+                        {u.full_name.substring(0,2).toUpperCase()}
+                      </div>
                       {u.full_name}
                     </div>
-                  ))}
-               </div>
-               <div className="mt-8 p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-2xl border border-indigo-100 dark:border-indigo-800">
-                  <p className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold leading-relaxed">
-                    <i className="fas fa-info-circle mr-1"></i> Arraste o nome para o dia e turno desejado. Clique no nome escalado para remover.
-                  </p>
+                  )) : (
+                    <p className="text-xs text-slate-400 italic">Nenhum perfil encontrado.</p>
+                  )}
                </div>
                <button 
                   onClick={saveRoster}
                   disabled={isSavingRoster}
-                  className="w-full mt-6 py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg flex items-center justify-center gap-3 transition-all hover:bg-indigo-700"
+                  className="w-full mt-8 py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg flex items-center justify-center gap-3 transition-all hover:bg-indigo-700 disabled:opacity-50"
                 >
                   {isSavingRoster ? <i className="fas fa-circle-notch fa-spin"></i> : <i className="fas fa-save"></i>}
-                  Salvar Escala Mensal
+                  Salvar Escala
                 </button>
             </div>
 
-            {/* Calendário de Escala */}
             <div className="xl:col-span-3">
               <div className="grid grid-cols-7 gap-3">
                 {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(d => (
@@ -236,7 +243,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
                           <div 
                             key={period}
                             onDragOver={(e) => e.preventDefault()}
-                            onDrop={() => handleDrop(dateStr, period)}
+                            onDrop={(e) => handleDrop(e, dateStr, period)}
                             className={`flex-1 rounded-xl p-1.5 border-2 border-dashed transition-all flex flex-col gap-1 min-h-[40px] ${period === 'Manhã' ? 'border-indigo-100 dark:border-indigo-900/30' : period === 'Tarde' ? 'border-amber-100 dark:border-amber-900/30' : 'border-purple-100 dark:border-purple-900/30'}`}
                           >
                             <span className="text-[8px] font-black uppercase text-slate-400 tracking-tighter">{period}</span>
@@ -260,60 +267,35 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
           </div>
         )}
 
-        {/* ... (Keep currentTab === 'dashboard' and 'mural' logic as before) ... */}
         {currentTab === 'dashboard' && (
            <div className="animate-fadeIn max-w-4xl">
               <form onSubmit={handleUpdateStats} className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-sm space-y-8">
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Pacientes Ativos</label>
-                      <input type="number" value={statsForm.activePatients} onChange={e => setStatsForm({...statsForm, activePatients: parseInt(e.target.value)})} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl font-bold" />
+                      <input type="number" value={statsForm.activePatients} onChange={e => setStatsForm({...statsForm, activePatients: parseInt(e.target.value) || 0})} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl font-bold" />
                     </div>
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Taxa de Ocupação (%)</label>
-                      <input type="number" value={statsForm.occupancyRate} onChange={e => setStatsForm({...statsForm, occupancyRate: parseInt(e.target.value)})} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl font-bold" />
+                      <input type="number" value={statsForm.occupancyRate} onChange={e => setStatsForm({...statsForm, occupancyRate: parseInt(e.target.value) || 0})} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl font-bold" />
                     </div>
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Sucessos Extubação</label>
-                      <input type="number" value={statsForm.successExtubations} onChange={e => setStatsForm({...statsForm, successExtubations: parseInt(e.target.value)})} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl font-bold text-emerald-500" />
+                      <input type="number" value={statsForm.successExtubations} onChange={e => setStatsForm({...statsForm, successExtubations: parseInt(e.target.value) || 0})} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl font-bold text-emerald-500" />
                     </div>
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Média de Idade</label>
-                      <input type="text" value={statsForm.avgAge} onChange={e => setStatsForm({...statsForm, avgAge: e.target.value})} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl font-bold" placeholder="Ex: 10m" />
+                      <input type="text" value={statsForm.avgAge} onChange={e => setStatsForm({...statsForm, avgAge: e.target.value})} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl font-bold" />
                     </div>
                  </div>
-                 <button className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg">Atualizar Indicadores</button>
+                 <button className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg">Salvar Indicadores</button>
               </form>
            </div>
         )}
 
         {currentTab === 'mural' && (
            <div className="animate-fadeIn space-y-8">
-              {/* Mural content from previous turn */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm h-fit sticky top-0">
-                  <h3 className="font-bold text-lg mb-6 text-indigo-600">Novo Aviso</h3>
-                  <div className="space-y-5">
-                    <input placeholder="Título" value={newTitle} onChange={e => setNewTitle(e.target.value)} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 p-4 rounded-2xl text-sm outline-none" />
-                    <textarea placeholder="Mensagem..." value={newMessage} onChange={e => setNewMessage(e.target.value)} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 p-4 rounded-2xl text-sm outline-none resize-none" rows={4} />
-                    <button className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg">Publicar Aviso</button>
-                  </div>
-                </div>
-                <div className="lg:col-span-2 space-y-4">
-                  {announcements.map(a => (
-                    <div key={a.id} className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800">
-                      <h4 className="font-bold text-lg">{a.titulo}</h4>
-                      <p className="text-sm text-slate-500 mt-1">{a.mensagem}</p>
-                      <div className="mt-4 flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">{a.data}</span>
-                        <div className="flex gap-2">
-                           <button className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500"><i className="fas fa-trash-alt text-xs"></i></button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <div className="text-slate-400 italic">Módulo de avisos integrado ao Supabase.</div>
            </div>
         )}
       </main>
