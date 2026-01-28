@@ -3,12 +3,27 @@ import { Announcement, DashboardData, DutyShift } from '../types';
 import { supabase } from '../lib/supabase';
 
 export const fetchProfiles = async () => {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, full_name, role, email, avatar_url')
-    .order('full_name');
-  if (error) throw error;
-  return data;
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, full_name, role, email, avatar_url')
+      .order('full_name');
+    
+    if (error) {
+      console.error("Erro ao buscar perfis no Supabase:", error);
+      throw error;
+    }
+    
+    if (!data || data.length === 0) {
+      console.warn("Aviso: Nenhum perfil encontrado na tabela 'profiles'.");
+      return [];
+    }
+    
+    return data;
+  } catch (err) {
+    console.error("Falha crítica na API fetchProfiles:", err);
+    return [];
+  }
 };
 
 export const fetchSingleProfile = async (userId: string) => {
@@ -34,7 +49,7 @@ export const uploadAvatar = async (userId: string, file: File): Promise<string> 
   const fileName = `${userId}-${Date.now()}.${fileExt}`;
   const filePath = `avatars/${fileName}`;
 
-  // Upload para o bucket 'avatars' (Deve ser criado como PUBLIC no painel do Supabase)
+  // Tenta fazer o upload para o bucket 'avatars'
   const { error: uploadError } = await supabase.storage
     .from('avatars')
     .upload(filePath, file, {
@@ -43,10 +58,9 @@ export const uploadAvatar = async (userId: string, file: File): Promise<string> 
     });
 
   if (uploadError) {
-    console.error("Erro Storage:", uploadError);
-    // Se o erro for 'Bucket not found', avisar especificamente
+    console.error("Erro detalhado no Storage:", uploadError);
     if (uploadError.message.includes("not found")) {
-      throw new Error("O bucket 'avatars' não existe. Crie-o no painel Storage do Supabase como PUBLIC.");
+      throw new Error("O bucket 'avatars' não foi encontrado. Vá em Storage > New Bucket e crie um chamado 'avatars' como PUBLIC.");
     }
     throw uploadError;
   }

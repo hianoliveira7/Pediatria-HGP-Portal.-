@@ -42,10 +42,13 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
   const loadData = async () => {
     setLoading(true);
     try {
-      const [stats, avisos, users, escala] = await Promise.all([
+      // Carrega perfis separadamente para garantir log individual
+      const users = await fetchProfiles();
+      setProfiles(users || []);
+
+      const [stats, avisos, escala] = await Promise.all([
         fetchDashboardData(),
         fetchAnnouncements(),
-        fetchProfiles(),
         fetchGlobalRoster(monthYear)
       ]);
       
@@ -59,7 +62,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
       } as any);
 
       setAnnouncements(avisos);
-      setProfiles(users);
       setRoster(escala);
     } catch (err) {
       console.error("Erro ao carregar dados admin:", err);
@@ -72,7 +74,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
 
   const filteredProfiles = useMemo(() => {
     return profiles.filter(p => 
-      p.full_name.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
+      p.full_name?.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
       (p.email && p.email.toLowerCase().includes(userSearchTerm.toLowerCase()))
     );
   }, [profiles, userSearchTerm]);
@@ -302,10 +304,10 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
                                         {u.avatar_url ? (
                                           <img src={u.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
                                         ) : (
-                                          u.full_name.substring(0,2).toUpperCase()
+                                          u.full_name?.substring(0,2).toUpperCase() || 'FT'
                                         )}
                                      </div>
-                                     <div className="font-bold text-slate-700 dark:text-slate-200">{u.full_name}</div>
+                                     <div className="font-bold text-slate-700 dark:text-slate-200">{u.full_name || 'Usuário Sem Nome'}</div>
                                   </div>
                                </td>
                                <td className="px-8 py-5">
@@ -344,22 +346,31 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
         {currentTab === 'roster' && (
           <div className="grid grid-cols-1 xl:grid-cols-4 gap-8 animate-fadeIn">
             <div className="xl:col-span-1 bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm h-fit sticky top-0">
-               <h3 className="font-bold text-indigo-600 mb-6 flex items-center gap-2"><i className="fas fa-users"></i> Fisioterapeutas</h3>
-               <div className="space-y-2">
+               <div className="flex items-center justify-between mb-6">
+                  <h3 className="font-bold text-indigo-600 flex items-center gap-2"><i className="fas fa-users"></i> Fisioterapeutas</h3>
+                  <button onClick={loadData} className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 hover:text-indigo-600 transition-all shadow-sm" title="Recarregar Lista">
+                    <i className="fas fa-sync-alt text-[10px]"></i>
+                  </button>
+               </div>
+               <p className="text-[10px] text-slate-400 font-bold uppercase mb-4 px-1">Arraste para os dias ao lado</p>
+               <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2 custom-scroll">
                   {profiles.length > 0 ? profiles.map(u => (
                     <div 
-                      key={u.full_name} 
+                      key={u.id} 
                       draggable 
                       onDragStart={(e) => handleDragStart(e, u.full_name)}
-                      className="p-3 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl text-sm font-bold cursor-grab active:cursor-grabbing hover:border-indigo-400 hover:bg-indigo-50 transition-all flex items-center gap-3"
+                      className="p-3 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl text-sm font-bold cursor-grab active:cursor-grabbing hover:border-indigo-400 hover:bg-indigo-50 transition-all flex items-center gap-3 group"
                     >
-                      <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900 flex items-center justify-center text-indigo-600 text-xs overflow-hidden">
-                        {u.avatar_url ? <img src={u.avatar_url} className="w-full h-full object-cover" /> : u.full_name.substring(0,2).toUpperCase()}
+                      <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900 flex items-center justify-center text-indigo-600 text-xs overflow-hidden shadow-sm group-hover:scale-110 transition-transform">
+                        {u.avatar_url ? <img src={u.avatar_url} className="w-full h-full object-cover" /> : u.full_name?.substring(0,2).toUpperCase() || 'FT'}
                       </div>
-                      {u.full_name}
+                      <span className="truncate">{u.full_name || 'Usuário'}</span>
                     </div>
                   )) : (
-                    <p className="text-xs text-slate-400 italic">Nenhum perfil encontrado.</p>
+                    <div className="p-6 border-2 border-dashed border-slate-100 dark:border-slate-800 rounded-2xl text-center">
+                        <p className="text-[10px] text-slate-400 font-bold uppercase">Nenhum perfil encontrado</p>
+                        <p className="text-[9px] text-slate-300 mt-2">Certifique-se que os usuários já se cadastraram no portal.</p>
+                    </div>
                   )}
                </div>
                <button 
@@ -368,7 +379,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
                   className="w-full mt-8 py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg flex items-center justify-center gap-3 transition-all hover:bg-indigo-700 disabled:opacity-50"
                 >
                   {isSavingRoster ? <i className="fas fa-circle-notch fa-spin"></i> : <i className="fas fa-save"></i>}
-                  Salvar Escala
+                  Salvar Escala Mensal
                 </button>
             </div>
 
@@ -400,7 +411,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
                               <div 
                                 key={name} 
                                 onClick={() => removeStaff(dateStr, period, name)}
-                                className={`text-[9px] font-bold px-2 py-1 rounded-md cursor-pointer hover:line-through transition-all ${period === 'Manhã' ? 'bg-indigo-600 text-white' : period === 'Tarde' ? 'bg-amber-500 text-white' : 'bg-purple-600 text-white'}`}
+                                className={`text-[9px] font-bold px-2 py-1 rounded-md cursor-pointer hover:line-through transition-all ${period === 'Manhã' ? 'bg-indigo-600 text-white shadow-sm' : period === 'Tarde' ? 'bg-amber-500 text-white shadow-sm' : 'bg-purple-600 text-white shadow-sm'}`}
                               >
                                 {name.split(' ')[0]}
                               </div>
@@ -533,6 +544,11 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, darkMode, setDarkMo
            </div>
         )}
       </main>
+      <style>{`
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        .dark .custom-scroll::-webkit-scrollbar-thumb { background: #334155; }
+      `}</style>
     </div>
   );
 };
