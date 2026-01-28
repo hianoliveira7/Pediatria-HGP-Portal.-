@@ -34,7 +34,7 @@ export const uploadAvatar = async (userId: string, file: File): Promise<string> 
   const fileName = `${userId}-${Date.now()}.${fileExt}`;
   const filePath = `avatars/${fileName}`;
 
-  // Tenta fazer o upload. Nota: O bucket 'avatars' deve existir e ser público no Supabase
+  // Upload para o bucket 'avatars' (Deve ser criado como PUBLIC no painel do Supabase)
   const { error: uploadError } = await supabase.storage
     .from('avatars')
     .upload(filePath, file, {
@@ -43,8 +43,12 @@ export const uploadAvatar = async (userId: string, file: File): Promise<string> 
     });
 
   if (uploadError) {
-    console.error("Erro no Storage:", uploadError);
-    throw new Error("Não foi possível salvar a imagem no servidor.");
+    console.error("Erro Storage:", uploadError);
+    // Se o erro for 'Bucket not found', avisar especificamente
+    if (uploadError.message.includes("not found")) {
+      throw new Error("O bucket 'avatars' não existe. Crie-o no painel Storage do Supabase como PUBLIC.");
+    }
+    throw uploadError;
   }
 
   const { data } = supabase.storage

@@ -52,23 +52,18 @@ const App: React.FC = () => {
 
   const fetchUserProfile = async (uid: string) => {
     try {
-      // BUSCA REAL NO BANCO DE DADOS (Não confia no metadata local)
       const data = await fetchSingleProfile(uid);
-      
       if (data) {
         const role = (data.role || 'user').toLowerCase().trim();
-        console.log(`[VERIFICAÇÃO DE ACESSO] Usuário: ${data.full_name} | Cargo no Banco: ${role}`);
-        
+        console.log(`[PERFIL] Carregado: ${data.full_name} | Role: ${role}`);
         setUserName(data.full_name);
         setTempName(data.full_name);
         setUserAvatar(data.avatar_url || '');
         setTempAvatar(data.avatar_url || '');
-        
-        // Se no banco for 'admin', garante o acesso
         setUserRole(role === 'admin' ? 'admin' : 'user');
       }
     } catch (err) {
-      console.error("Falha crítica ao buscar perfil. Verifique sua conexão ou ID no Supabase.", err);
+      console.error("Erro ao carregar perfil:", err);
     }
   };
 
@@ -131,26 +126,7 @@ const App: React.FC = () => {
         setAnnouncements(data);
         setLoading(false);
       };
-
       loadData();
-
-      const channel = supabase
-        .channel('schema-db-changes')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'announcements' },
-          async (payload) => {
-            const updatedData = await fetchAnnouncements();
-            setAnnouncements(updatedData);
-            if (payload.eventType === 'INSERT' && payload.new.active) {
-              setHasUnread(true);
-              setShowToast(true);
-            }
-          }
-        )
-        .subscribe();
-
-      return () => { supabase.removeChannel(channel); };
     }
   }, [isLoggedIn]);
 
@@ -190,18 +166,18 @@ const App: React.FC = () => {
     await supabase.auth.signOut();
     setIsLoggedIn(false);
     setActiveView('home');
-    setUserName('');
-    setUserRole('guest');
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       setSelectedFile(file);
-      // PREVIEW LOCAL IMEDIATO PARA VELOCIDADE VISUAL
+      // Feedback Instantâneo: Optimistic UI
       const reader = new FileReader();
       reader.onload = (event) => {
-        setTempAvatar(event.target?.result as string);
+        const url = event.target?.result as string;
+        setTempAvatar(url);
+        setUserAvatar(url); // Muda no topo imediatamente
       };
       reader.readAsDataURL(file);
     }
@@ -212,37 +188,36 @@ const App: React.FC = () => {
     setIsUpdatingProfile(true);
     try {
       let finalAvatarUrl = userAvatar;
-
       if (selectedFile) {
-        // Mostra feedback de upload
         finalAvatarUrl = await uploadAvatar(userId, selectedFile);
       }
-
       await updateUserProfile(userId, { 
         full_name: tempName, 
         avatar_url: finalAvatarUrl 
       });
-
-      // Atualiza o estado global para refletir no cabeçalho imediatamente
       setUserName(tempName);
       setUserAvatar(finalAvatarUrl);
       setIsProfileModalOpen(false);
       setSelectedFile(null);
-      
-      // Força recarregamento do perfil para confirmar cargo
-      await fetchUserProfile(userId);
-      
-      alert("Perfil atualizado com sucesso!");
     } catch (err: any) {
-      alert(`Erro: ${err.message}. Verifique se o bucket 'avatars' existe no seu Supabase Storage.`);
+      alert(`Erro: ${err.message}`);
     } finally {
       setIsUpdatingProfile(false);
     }
   };
 
-  const debugAdminStatus = async () => {
-    alert(`DEBUG:\nID: ${userId}\nNome: ${userName}\nCargo Local: ${userRole}\nVerifique o console (F12) para detalhes do banco.`);
-    await fetchUserProfile(userId);
+  const emergencyAdminRestore = async () => {
+    if (!userId || !confirm("Deseja forçar seu acesso de administrador?")) return;
+    setIsUpdatingProfile(true);
+    try {
+      await updateUserProfile(userId, { role: 'admin' });
+      await fetchUserProfile(userId);
+      alert("Acesso admin restaurado!");
+    } catch (err: any) {
+      alert("Erro ao restaurar: " + err.message);
+    } finally {
+      setIsUpdatingProfile(false);
+    }
   };
 
   const categories: { id: Category; label: string; icon: string }[] = [
@@ -285,7 +260,6 @@ const App: React.FC = () => {
             <div className="space-y-1.5">
               <button onClick={() => setActiveView('home')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'home' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-home w-5"></i> Início</button>
               <button onClick={() => setActiveView('admissions')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admissions' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-baby-carriage w-5"></i> Admissão</button>
-              <a href="https://docs.google.com/forms/d/e/1FAIpQLSffVPFNbkxavLnGcz7PT4IzlBSrdecHqav29a8pSRiue9aPeQ/viewform?hr_submission=ChkI68rZt7YVEhAIopbW4aoUEgcI44rsqJkREAA" target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50"><i className="fas fa-clipboard-check w-5 text-amber-500"></i> Censo</a>
               <button onClick={() => setActiveView('monitoring')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'monitoring' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-heartbeat w-5 text-rose-500"></i> Monitorização</button>
               <button onClick={() => setActiveView('roster')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'roster' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}><i className="fas fa-calendar-alt w-5 text-emerald-500"></i> Minha Escala</button>
             </div>
@@ -327,7 +301,6 @@ const App: React.FC = () => {
              </button>
              <div className="h-10 w-px bg-slate-200 dark:bg-slate-700 mx-2"></div>
              
-             {/* BOTÃO DE PERFIL NO CABEÇALHO */}
              <div 
                 onClick={() => setIsProfileModalOpen(true)}
                 className="flex items-center gap-3 group cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 p-1.5 rounded-2xl transition-all"
@@ -339,16 +312,11 @@ const App: React.FC = () => {
                     </div>
                     <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-tighter">{userRole === 'admin' ? 'Administrador' : 'Fisioterapeuta'}</p>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-indigo-600 overflow-hidden flex items-center justify-center text-white shadow-lg ring-2 ring-transparent group-hover:ring-indigo-400 transition-all relative">
+                <div className="w-10 h-10 rounded-xl bg-indigo-600 overflow-hidden flex items-center justify-center text-white shadow-lg ring-2 ring-transparent group-hover:ring-indigo-400 transition-all">
                   {userAvatar ? (
                     <img src={userAvatar} alt="Avatar" className="w-full h-full object-cover" />
                   ) : (
                     userName ? userName.substring(0,2).toUpperCase() : 'FT'
-                  )}
-                  {isUpdatingProfile && (
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                        <i className="fas fa-circle-notch fa-spin text-xs"></i>
-                    </div>
                   )}
                 </div>
              </div>
@@ -435,10 +403,10 @@ const App: React.FC = () => {
         </div>
       </main>
 
-      {/* MODAL DE PERFIL MELHORADO */}
+      {/* MODAL DE PERFIL */}
       {isProfileModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-md" onClick={() => setIsProfileModalOpen(false)}></div>
+          <div className="absolute inset-0 bg-slate-900/80 backdrop-blur-md" onClick={() => setIsProfileModalOpen(false)}></div>
           <div className="relative bg-white dark:bg-slate-900 w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-fadeInUp">
             <div className="p-8 text-center">
               <h3 className="text-2xl font-display font-bold mb-6 text-slate-800 dark:text-white">Gerenciar Perfil</h3>
@@ -456,13 +424,8 @@ const App: React.FC = () => {
                       </div>
                     )}
                     <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20">
-                        <div className="bg-white/90 text-indigo-600 p-2 rounded-full"><i className="fas fa-camera text-xl"></i></div>
+                        <div className="bg-white/90 text-indigo-600 p-2 rounded-full shadow-lg"><i className="fas fa-camera text-xl"></i></div>
                     </div>
-                    {isUpdatingProfile && (
-                        <div className="absolute inset-0 bg-indigo-600/60 flex items-center justify-center z-20">
-                             <i className="fas fa-circle-notch fa-spin text-white text-3xl"></i>
-                        </div>
-                    )}
                  </div>
                  <input 
                     type="file" 
@@ -471,15 +434,12 @@ const App: React.FC = () => {
                     accept="image/*"
                     onChange={handleFileChange}
                  />
-                 <div className="space-y-1">
-                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Foto de Perfil</p>
-                    <p className="text-[10px] text-slate-400 font-medium">PNG, JPG ou GIF até 2MB</p>
-                 </div>
+                 <button onClick={() => fileInputRef.current?.click()} className="text-[10px] font-bold text-indigo-500 uppercase tracking-widest hover:underline">Trocar Foto (Do PC)</button>
               </div>
 
               <div className="space-y-4 text-left">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">Seu Nome no Portal</label>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">Seu Nome</label>
                   <input 
                     type="text" 
                     value={tempName} 
@@ -489,11 +449,19 @@ const App: React.FC = () => {
                 </div>
                 <div className="p-5 bg-slate-50 dark:bg-slate-950/80 rounded-[1.5rem] border border-slate-100 dark:border-slate-800">
                     <div className="flex items-center justify-between mb-3">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Cargo Atual</span>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Acesso</span>
                         <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${userRole === 'admin' ? 'bg-indigo-600 text-white shadow-md' : 'bg-slate-200 dark:bg-slate-800 text-slate-500'}`}>
                             {userRole.toUpperCase()}
                         </span>
                     </div>
+                    {userRole !== 'admin' && (
+                       <button 
+                         onClick={emergencyAdminRestore}
+                         className="w-full py-2 mb-3 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-xl text-[9px] font-black uppercase tracking-widest border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition-all"
+                       >
+                         Forçar Acesso Admin
+                       </button>
+                    )}
                     <div className="space-y-2">
                         <p className="text-[10px] text-slate-400">ID da Conta:</p>
                         <div className="bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-100 dark:border-slate-800 font-mono text-[9px] text-slate-500 break-all select-all flex justify-between items-center">
@@ -511,9 +479,8 @@ const App: React.FC = () => {
                   className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold shadow-xl shadow-indigo-100 dark:shadow-none hover:bg-indigo-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {isUpdatingProfile ? <i className="fas fa-circle-notch fa-spin"></i> : <i className="fas fa-check-circle"></i>}
-                  Salvar Todas as Mudanças
+                  Salvar Perfil
                 </button>
-                <button onClick={debugAdminStatus} className="text-[9px] font-bold text-slate-400 uppercase hover:text-indigo-500 transition-all underline decoration-slate-200 underline-offset-4">Diagnosticar Erros de Acesso</button>
                 <button onClick={() => setIsProfileModalOpen(false)} className="w-full py-3 rounded-2xl font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-all text-sm">Fechar</button>
               </div>
             </div>
