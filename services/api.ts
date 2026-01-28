@@ -3,81 +3,12 @@ import { Announcement, DashboardData, DutyShift } from '../types';
 import { supabase } from '../lib/supabase';
 
 export const fetchProfiles = async () => {
-  try {
-    const { data, error, status } = await supabase
-      .from('profiles')
-      .select('id, full_name, role, email, avatar_url')
-      .order('full_name');
-    
-    if (error) {
-      console.error(`[API] Erro ao buscar perfis (Status ${status}):`, error.message);
-      if (status === 403) {
-        console.error("DICA: Erro 403 geralmente é falta de política de RLS (SELECT) no Supabase.");
-      }
-      return [];
-    }
-    
-    if (!data || data.length === 0) {
-      console.warn("[API] A consulta retornou sucesso, mas a tabela 'profiles' está vazia.");
-      return [];
-    }
-    
-    console.log(`[API] ${data.length} perfis carregados com sucesso.`);
-    return data;
-  } catch (err) {
-    console.error("[API] Falha catastrófica ao conectar com a tabela de perfis:", err);
-    return [];
-  }
-};
-
-export const fetchSingleProfile = async (userId: string) => {
-  try {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .maybeSingle(); // Usar maybeSingle para não disparar erro se não existir
-    if (error) throw error;
-    return data;
-  } catch (err) {
-    console.error("[API] Erro ao buscar perfil único:", err);
-    return null;
-  }
-};
-
-export const updateUserProfile = async (userId: string, updates: { full_name?: string, avatar_url?: string, role?: string }) => {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('profiles')
-    .update(updates)
-    .eq('id', userId);
+    .select('full_name, role')
+    .order('full_name');
   if (error) throw error;
-};
-
-export const uploadAvatar = async (userId: string, file: File): Promise<string> => {
-  const fileExt = file.name.split('.').pop();
-  const fileName = `${userId}-${Date.now()}.${fileExt}`;
-  const filePath = `avatars/${fileName}`;
-
-  const { error: uploadError } = await supabase.storage
-    .from('avatars')
-    .upload(filePath, file, {
-      cacheControl: '3600',
-      upsert: true
-    });
-
-  if (uploadError) {
-    console.error("Erro no Storage:", uploadError.message);
-    if (uploadError.message.includes("not found")) {
-      throw new Error("Bucket 'avatars' não existe. Crie-o no Storage como PUBLIC.");
-    }
-    throw uploadError;
-  }
-
-  const { data } = supabase.storage
-    .from('avatars')
-    .getPublicUrl(filePath);
-
-  return data.publicUrl;
+  return data;
 };
 
 export const fetchGlobalRoster = async (monthYear: string): Promise<DutyShift[]> => {
@@ -116,7 +47,7 @@ export const fetchAnnouncements = async (): Promise<Announcement[]> => {
       data: new Date(item.created_at).toLocaleDateString('pt-BR')
     }));
   } catch (error) {
-    console.error('Erro ao buscar avisos:', error);
+    console.error('Erro ao buscar avisos no Supabase:', error);
     return [];
   }
 };
@@ -169,7 +100,7 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
       protocols: []
     };
   } catch (error) {
-    console.error('Erro ao buscar indicadores:', error);
+    console.error('Erro ao buscar indicadores no Supabase:', error);
     return null;
   }
 };
