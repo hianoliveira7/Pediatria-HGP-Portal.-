@@ -1,16 +1,9 @@
 
 import React, { useState, useMemo } from 'react';
-
-interface User {
-  id: string;
-  full_name: string;
-  role: string;
-  email?: string;
-  is_approved: boolean;
-}
+import { UserProfile } from '../types';
 
 interface Props {
-  users: User[];
+  users: UserProfile[];
   onUpdateRole: (userId: string, newRole: 'admin' | 'user') => void;
   onApprove: (userId: string) => void;
 }
@@ -64,11 +57,17 @@ const UserManagementView: React.FC<Props> = ({ users, onUpdateRole, onApprove })
                   <td className="px-6 py-5">
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-bold text-xs uppercase border border-slate-100 dark:border-slate-800">
-                        {user.full_name.substring(0, 2)}
+                        {user.avatar_url ? (
+                           <img src={user.avatar_url} alt="Avatar" className="w-full h-full rounded-xl object-cover" />
+                        ) : (
+                           user.full_name.substring(0, 2)
+                        )}
                       </div>
                       <div>
                         <p className="font-bold text-sm text-slate-700 dark:text-slate-200">{user.full_name}</p>
-                        <p className="text-[10px] text-slate-400 font-medium">{user.email || 'Sem e-mail'}</p>
+                        <p className="text-[10px] text-slate-400 font-medium">
+                          {user.professional_register ? `CREFITO: ${user.professional_register}` : (user.email || 'Sem e-mail')}
+                        </p>
                       </div>
                     </div>
                   </td>

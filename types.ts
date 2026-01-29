@@ -1,6 +1,21 @@
 
 export type CardTheme = 'blue' | 'pink' | 'yellow' | 'green' | 'purple';
 
+export interface UserProfile {
+  id: string;
+  email?: string;
+  full_name: string;
+  role: 'admin' | 'user';
+  is_approved: boolean;
+  avatar_url?: string;
+  phone?: string;
+  professional_register?: string; // CREFITO
+  birth_date?: string;
+  specialty?: string;
+  emergency_contact?: string;
+  created_at?: string;
+}
+
 export interface ResourceItem {
   title: string;
   icon: string;

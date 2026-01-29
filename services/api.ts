@@ -15,6 +15,52 @@ export const fetchProfiles = async () => {
   }));
 };
 
+export const fetchUserProfile = async (userId: string) => {
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).single();
+  if (error) throw error;
+  return data;
+};
+
+export const updateUserProfile = async (
+  userId: string, 
+  updates: { 
+    full_name?: string; 
+    phone?: string; 
+    professional_register?: string; 
+    avatar_url?: string;
+    birth_date?: string;
+    specialty?: string;
+    emergency_contact?: string;
+  }
+) => {
+  const { data, error } = await supabase.from('profiles').update(updates).eq('id', userId).select();
+  if (error) throw error;
+  return data;
+};
+
+export const updateUserPassword = async (newPassword: string) => {
+  const { data, error } = await supabase.auth.updateUser({
+    password: newPassword
+  });
+  if (error) throw error;
+  return data;
+};
+
+export const uploadUserAvatar = async (userId: string, file: File) => {
+  const fileExt = file.name.split('.').pop();
+  const fileName = `${userId}-${Math.random()}.${fileExt}`;
+  const filePath = `${fileName}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from('avatars')
+    .upload(filePath, file);
+
+  if (uploadError) throw uploadError;
+
+  const { data } = supabase.storage.from('avatars').getPublicUrl(filePath);
+  return data.publicUrl;
+};
+
 export const approveUser = async (userId: string) => {
   const { data, error } = await supabase.from('profiles').update({ is_approved: true }).eq('id', userId).select();
   if (error) throw error;

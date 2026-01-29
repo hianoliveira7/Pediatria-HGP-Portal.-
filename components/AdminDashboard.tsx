@@ -255,6 +255,12 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
     } catch (err: any) { alert("Erro ao remover."); }
   };
 
+  // Helper para buscar avatar
+  const getUserAvatar = (name: string) => {
+    const user = profiles.find(p => p.full_name === name);
+    return user?.avatar_url;
+  };
+
   if (loading) return <div className="h-screen flex items-center justify-center dark:bg-slate-950 text-indigo-500"><i className="fas fa-circle-notch fa-spin text-4xl"></i></div>;
 
   return (
@@ -377,8 +383,14 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
                     >
                       <div className="flex items-center justify-between">
                          <div className="flex items-center gap-3">
-                            <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-[10px] font-bold shrink-0 uppercase shadow-sm ${u.role === 'admin' ? 'bg-gradient-to-br from-indigo-500 to-indigo-700 text-white' : 'bg-gradient-to-br from-slate-100 to-slate-200 text-slate-500 dark:from-slate-700 dark:to-slate-600 dark:text-slate-300'}`}>
-                              {u.full_name.substring(0, 2)}
+                            <div className="w-9 h-9 rounded-xl shrink-0 shadow-sm overflow-hidden border border-slate-100 dark:border-slate-700">
+                              {u.avatar_url ? (
+                                <img src={u.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
+                              ) : (
+                                <div className={`w-full h-full flex items-center justify-center text-[10px] font-bold uppercase ${u.role === 'admin' ? 'bg-gradient-to-br from-indigo-500 to-indigo-700 text-white' : 'bg-gradient-to-br from-slate-100 to-slate-200 text-slate-500 dark:from-slate-700 dark:to-slate-600 dark:text-slate-300'}`}>
+                                  {u.full_name.substring(0, 2)}
+                                </div>
+                              )}
                             </div>
                             <div className="flex flex-col">
                                 <span className="text-xs font-bold text-slate-700 dark:text-slate-200 leading-tight">{u.full_name.split(' ')[0]} {u.full_name.split(' ')[1]?.[0]}.</span>
@@ -494,11 +506,17 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
 
                                     {/* Lista de Profissionais (Pílulas) */}
                                     <div className="flex flex-wrap gap-1 content-start pointer-events-none">
-                                        {shift?.staff.map(name => (
-                                            <div key={name} className="flex items-center gap-1 bg-white dark:bg-slate-800 pr-1.5 pl-1 py-0.5 rounded-md shadow-sm border border-slate-100 dark:border-slate-700 w-full group/pill pointer-events-auto">
-                                                <div className={`w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold text-white shrink-0 ${period === 'Manhã' ? 'bg-amber-400' : period === 'Tarde' ? 'bg-sky-400' : 'bg-indigo-400'}`}>
-                                                    {name[0]}
-                                                </div>
+                                        {shift?.staff.map(name => {
+                                            const avatar = getUserAvatar(name);
+                                            return (
+                                            <div key={name} className="flex items-center gap-1 bg-white dark:bg-slate-800 pr-1.5 pl-0.5 py-0.5 rounded-full shadow-sm border border-slate-100 dark:border-slate-700 w-full group/pill pointer-events-auto">
+                                                {avatar ? (
+                                                    <img src={avatar} className="w-4 h-4 rounded-full object-cover shrink-0" alt={name[0]} />
+                                                ) : (
+                                                    <div className={`w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold text-white shrink-0 ${period === 'Manhã' ? 'bg-amber-400' : period === 'Tarde' ? 'bg-sky-400' : 'bg-indigo-400'}`}>
+                                                        {name[0]}
+                                                    </div>
+                                                )}
                                                 <span className="text-[8px] font-bold truncate flex-1 text-slate-700 dark:text-slate-300">{name.split(' ')[0]}</span>
                                                 <button 
                                                   onClick={(e) => { e.stopPropagation(); removeStaffFromRoster(dateStr, period, name); }} 
@@ -507,7 +525,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
                                                     <i className="fas fa-times text-[8px]"></i>
                                                 </button>
                                             </div>
-                                        ))}
+                                        )})}
                                     </div>
                                 </div>
                             );
@@ -561,8 +579,12 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
                                     className={`w-full p-3 rounded-2xl flex items-center justify-between border-2 transition-all ${isSelected ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-500' : 'bg-white dark:bg-slate-800 border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/80'}`}
                                 >
                                     <div className="flex items-center gap-3">
-                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold uppercase ${isSelected ? 'bg-emerald-500 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'}`}>
-                                            {user.full_name.substring(0, 2)}
+                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold uppercase shrink-0 overflow-hidden border ${isSelected ? 'border-emerald-500' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 border-transparent'}`}>
+                                            {user.avatar_url ? (
+                                                <img src={user.avatar_url} alt={user.full_name} className="w-full h-full object-cover" />
+                                            ) : (
+                                                user.full_name.substring(0, 2)
+                                            )}
                                         </div>
                                         <div className="text-left">
                                             <p className={`text-sm font-bold ${isSelected ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200'}`}>{user.full_name}</p>

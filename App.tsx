@@ -1,10 +1,11 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { fetchAnnouncements } from './services/api';
-import { Announcement, ResourceItem } from './types';
+import { fetchAnnouncements, fetchUserProfile } from './services/api';
+import { Announcement, ResourceItem, UserProfile } from './types';
 import { supabase } from './lib/supabase';
 import QuickActionCard from './components/QuickActionCard';
 import AnnouncementsModal from './components/AnnouncementsModal';
+import UserProfileModal from './components/UserProfileModal';
 import FisioBot from './components/FisioBot';
 import SearchBar from './components/SearchBar';
 import AdmissionsView from './components/AdmissionsView';
@@ -25,14 +26,12 @@ const App: React.FC = () => {
   
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userRole, setUserRole] = useState<'admin' | 'user' | 'guest'>('guest');
-  const [userName, setUserName] = useState('');
-  const [userEmail, setUserEmail] = useState('');
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [hasUnread, setHasUnread] = useState(false);
-  const [showToast, setShowToast] = useState(false);
   const [greeting, setGreeting] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentDate, setCurrentDate] = useState('');
@@ -42,13 +41,10 @@ const App: React.FC = () => {
 
   const validateAndFetchProfile = async (userId: string) => {
     try {
-      const { data: profile, error } = await supabase
-        .from('profiles')
-        .select('full_name, role, is_approved')
-        .eq('id', userId)
-        .single();
+      // Usar a nova função que retorna todos os dados
+      const profile = await fetchUserProfile(userId);
       
-      if (error || !profile) {
+      if (!profile) {
         await supabase.auth.signOut();
         setIsLoggedIn(false);
         return;
@@ -64,33 +60,53 @@ const App: React.FC = () => {
         return;
       }
 
-      setUserName(profile.full_name);
+      setCurrentUser(profile as UserProfile);
       setUserRole(role === 'admin' ? 'admin' : 'user');
       setIsLoggedIn(true);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Erro ao carregar perfil:", err);
+      // Se houver erro de autenticação ou token inválido ao buscar perfil, força logout
+      if (err.message && (err.message.includes('JWT') || err.message.includes('token'))) {
+         await supabase.auth.signOut();
+      }
       setIsLoggedIn(false);
     }
   };
 
+  const refreshProfile = async () => {
+    if (currentUser?.id) {
+      await validateAndFetchProfile(currentUser.id);
+    }
+  };
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        setUserEmail(session.user.email || '');
-        validateAndFetchProfile(session.user.id);
+    const initSession = async () => {
+      const { data, error } = await supabase.auth.getSession();
+      
+      if (error) {
+        console.warn("Session error (Invalid Refresh Token), signing out:", error.message);
+        await supabase.auth.signOut();
+        setIsLoggedIn(false);
+        return;
       }
-    });
+
+      if (data.session) {
+        validateAndFetchProfile(data.session.user.id);
+      }
+    };
+
+    initSession();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session) {
-        setUserEmail(session.user.email || '');
         validateAndFetchProfile(session.user.id);
       } else if (event === 'SIGNED_OUT') {
         setIsLoggedIn(false);
-        setUserName('');
+        setCurrentUser(null);
         setUserRole('guest');
-        setUserEmail('');
         setActiveView('home');
+      } else if (event === 'TOKEN_REFRESH_UPDATED') {
+        // Token atualizado com sucesso
       }
     });
 
@@ -252,13 +268,24 @@ const App: React.FC = () => {
              <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center transition-all border border-slate-100 dark:border-slate-700">
                 {darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}
              </button>
-             <div className="flex items-center gap-3 ml-2">
+             
+             {/* Área do Usuário Clicável */}
+             <button 
+                onClick={() => setIsProfileModalOpen(true)}
+                className="flex items-center gap-3 ml-2 hover:bg-white/50 dark:hover:bg-slate-800/50 p-1.5 pr-3 rounded-2xl transition-all group"
+             >
                 <div className="text-right hidden sm:block">
-                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{userName || 'Profissional'}</p>
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200 group-hover:text-indigo-600 transition-colors">{currentUser?.full_name || 'Profissional'}</p>
                     <p className="text-[9px] text-indigo-500 font-bold uppercase">{userRole === 'admin' ? 'Admin' : 'Fisioterapeuta'}</p>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg text-sm font-bold uppercase">{userName?.substring(0,2)}</div>
-             </div>
+                {currentUser?.avatar_url ? (
+                   <img src={currentUser.avatar_url} alt="Avatar" className="w-10 h-10 rounded-xl object-cover border-2 border-transparent group-hover:border-indigo-500 transition-all" />
+                ) : (
+                   <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg text-sm font-bold uppercase group-hover:scale-105 transition-transform">
+                      {currentUser?.full_name?.substring(0,2) || 'US'}
+                   </div>
+                )}
+             </button>
           </div>
         </header>
 
@@ -270,7 +297,7 @@ const App: React.FC = () => {
                   ) : activeView === 'monitoring' && userRole !== 'guest' ? (
                     <MonitoringView onBack={() => handleViewChange('home')} userRole={userRole} />
                   ) : activeView === 'roster' && userRole !== 'guest' ? (
-                    <UserRosterView userName={userName} onBack={() => handleViewChange('home')} userRole={userRole} />
+                    <UserRosterView userName={currentUser?.full_name || ''} onBack={() => handleViewChange('home')} userRole={userRole} />
                   ) : (activeView === 'evolution_a' || activeView === 'evolution_b') && userRole !== 'guest' ? (
                     <EvolutionView posto={activeView === 'evolution_a' ? 'A' : 'B'} onBack={() => handleViewChange('home')} userRole={userRole} />
                   ) : (
@@ -317,7 +344,15 @@ const App: React.FC = () => {
             </div>
         </div>
       </main>
+      
+      {/* Modais Globais */}
       <AnnouncementsModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} announcements={announcements} loading={loading} />
+      <UserProfileModal 
+          isOpen={isProfileModalOpen} 
+          onClose={() => setIsProfileModalOpen(false)} 
+          currentUser={currentUser} 
+          onProfileUpdate={refreshProfile}
+      />
     </div>
   );
 };

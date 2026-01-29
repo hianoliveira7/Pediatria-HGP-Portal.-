@@ -1,5 +1,6 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { saveAdmission, fetchAdmissions } from '../services/api';
 
 interface Props {
@@ -76,6 +77,11 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
       ml8: Math.round(idealW * 8)
     };
   }, [height]);
+
+  useEffect(() => {
+    // Resetar leito quando mudar o posto
+    setLeito('');
+  }, [posto]);
 
   useEffect(() => {
     if (userRole === 'guest') {
@@ -158,13 +164,13 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
 
   return (
     <div className="flex flex-col h-full animate-fadeIn">
-      {/* Modal de Detalhes do Paciente */}
-      {selectedPatient && userRole !== 'guest' && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md" onClick={() => setSelectedPatient(null)}></div>
-          <div className="relative bg-white dark:bg-slate-800 w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] shadow-2xl animate-fadeIn border border-white/20">
-            {/* Header Modal */}
-            <div className="sticky top-0 z-10 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md px-8 py-6 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
+      {/* Modal de Detalhes do Paciente - Usando Portal para evitar cortes e bugs de overlay */}
+      {selectedPatient && userRole !== 'guest' && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6">
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md transition-opacity" onClick={() => setSelectedPatient(null)}></div>
+          <div className="relative bg-white dark:bg-slate-800 w-full max-w-2xl max-h-[85vh] flex flex-col rounded-[2.5rem] shadow-2xl animate-fadeIn border border-white/20 overflow-hidden z-10">
+            {/* Header Modal - Fixo */}
+            <div className="shrink-0 bg-white dark:bg-slate-800 px-8 py-6 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg">
                   <i className="fas fa-user-injured text-xl"></i>
@@ -179,7 +185,8 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
               </button>
             </div>
 
-            <div className="p-8 space-y-8">
+            {/* Conteúdo com Scroll */}
+            <div className="flex-1 overflow-y-auto p-8 space-y-8 bg-white dark:bg-slate-800">
               {/* Seção 1: Identificação */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700">
@@ -286,15 +293,16 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
               </div>
             </div>
 
-            {/* Footer Modal */}
-            <div className="p-8 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center">
+            {/* Footer Modal - Fixo */}
+            <div className="shrink-0 p-6 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center">
               <span className="text-[10px] font-bold text-slate-400 uppercase">Registrado em: {new Date(selectedPatient.created_at).toLocaleString('pt-BR')}</span>
               <button onClick={() => setSelectedPatient(null)} className="px-8 py-3 bg-indigo-600 text-white rounded-2xl font-bold text-sm shadow-lg hover:bg-indigo-700 transition-all">
                 Fechar Detalhes
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Header */}
@@ -376,7 +384,21 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase ml-1">Leito</label>
-                  <input required value={leito} onChange={e => setLeito(e.target.value)} type="text" className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none dark:text-white font-bold" placeholder="Ex: 05A" />
+                  <select 
+                    required 
+                    value={leito} 
+                    onChange={e => setLeito(e.target.value)} 
+                    disabled={!posto}
+                    className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none dark:text-white font-bold disabled:opacity-50"
+                  >
+                    <option value="">{posto ? 'Selecione...' : 'Selecione o Posto'}</option>
+                    {posto === 'A' && Array.from({length: 10}, (_, i) => String(i + 1).padStart(2, '0')).map(n => (
+                        <option key={n} value={n}>{n}</option>
+                    ))}
+                    {posto === 'B' && Array.from({length: 10}, (_, i) => String(i + 11).padStart(2, '0')).map(n => (
+                        <option key={n} value={n}>{n}</option>
+                    ))}
+                  </select>
                 </div>
                 
                 <div className="space-y-1.5">
@@ -522,7 +544,15 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-6 bg-cyan-50/50 dark:bg-cyan-900/10 rounded-3xl border border-cyan-100 dark:border-cyan-800 animate-fadeIn">
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold text-cyan-600 dark:text-cyan-400 uppercase ml-1">Modo Ventilatório</label>
-                      <input required value={modoVentilatorio} onChange={e => setModoVentilatorio(e.target.value)} type="text" className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-cyan-200 dark:border-cyan-800 outline-none dark:text-white font-bold" placeholder="Ex: PCV / VCV" />
+                      <select required value={modoVentilatorio} onChange={e => setModoVentilatorio(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-cyan-200 dark:border-cyan-800 outline-none dark:text-white font-bold">
+                        <option value="">Selecione...</option>
+                        <option value="PCV">PCV</option>
+                        <option value="VCV">VCV</option>
+                        <option value="PSV">PSV</option>
+                        <option value="SIMV">SIMV</option>
+                        <option value="PRVC">PRVC</option>
+                        <option value="HFOV">HFOV</option>
+                      </select>
                     </div>
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold text-cyan-600 dark:text-cyan-400 uppercase ml-1">Data de Intubação</label>
@@ -682,7 +712,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
                             <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md w-fit ${adm.is_vm ? 'bg-cyan-100 text-cyan-600' : 'bg-emerald-100 text-emerald-600'}`}>
                               {adm.is_vm ? 'Em VM' : 'Espontânea'}
                             </span>
-                            <span className="text-[10px] text-slate-400 font-bold mt-1">
+                            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                               {adm.modo_ventilatorio || adm.other_device}
                             </span>
                           </div>

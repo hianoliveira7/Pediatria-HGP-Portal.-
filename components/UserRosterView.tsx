@@ -1,7 +1,7 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
-import { DutyShift } from '../types';
-import { fetchGlobalRoster } from '../services/api';
+import { DutyShift, UserProfile } from '../types';
+import { fetchGlobalRoster, fetchProfiles } from '../services/api';
 
 interface Props {
   userName: string;
@@ -15,6 +15,7 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack, userRole }) => {
   const [roster, setRoster] = useState<DutyShift[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [allProfiles, setAllProfiles] = useState<UserProfile[]>([]);
 
   const monthYear = useMemo(() => `${(currentMonth + 1).toString().padStart(2, '0')}/${currentYear}`, [currentMonth, currentYear]);
 
@@ -25,8 +26,14 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack, userRole }) => {
     }
     const load = async () => {
       setLoading(true);
-      const data = await fetchGlobalRoster(monthYear);
-      setRoster(data);
+      const [rosterData, profilesData] = await Promise.all([
+        fetchGlobalRoster(monthYear),
+        fetchProfiles() // Busca perfis para mapear fotos
+      ]);
+      
+      setRoster(rosterData);
+      setAllProfiles(profilesData);
+      
       // Resetar seleção ao mudar de mês
       setSelectedDay(null);
       setLoading(false);
@@ -61,6 +68,11 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack, userRole }) => {
 
   const getDayDetails = (dateStr: string) => {
     return myShifts.filter(s => s.date === dateStr);
+  };
+
+  const getUserAvatar = (name: string) => {
+    const user = allProfiles.find(p => p.full_name === name);
+    return user?.avatar_url;
   };
 
   if (userRole === 'guest') {
@@ -208,11 +220,20 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack, userRole }) => {
                                     <div className="pt-3 border-t border-black/5 dark:border-white/5">
                                         <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Equipe no Turno:</p>
                                         <div className="flex flex-wrap gap-2">
-                                            {s.staff.map((name, nIdx) => (
-                                                <span key={nIdx} className={`px-3 py-1 rounded-full text-[10px] font-bold ${name.toLowerCase().includes(userName.toLowerCase()) ? 'bg-white dark:bg-slate-700 shadow-sm border border-black/5' : 'opacity-60'}`}>
-                                                    {name}
-                                                </span>
-                                            ))}
+                                            {s.staff.map((name, nIdx) => {
+                                                const avatar = getUserAvatar(name);
+                                                return (
+                                                <div key={nIdx} className={`flex items-center gap-1.5 pr-3 pl-1 py-1 rounded-full shadow-sm border ${name.toLowerCase().includes(userName.toLowerCase()) ? 'bg-white dark:bg-slate-700 border-black/10 dark:border-white/10' : 'bg-white/50 dark:bg-slate-800/50 border-transparent opacity-80'}`}>
+                                                    {avatar ? (
+                                                        <img src={avatar} className="w-5 h-5 rounded-full object-cover" alt={name[0]} />
+                                                    ) : (
+                                                        <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0 ${s.period === 'Manhã' ? 'bg-amber-400' : s.period === 'Tarde' ? 'bg-sky-400' : 'bg-indigo-400'}`}>
+                                                            {name[0]}
+                                                        </div>
+                                                    )}
+                                                    <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">{name.split(' ')[0]}</span>
+                                                </div>
+                                            )})}
                                         </div>
                                     </div>
                                 </div>
