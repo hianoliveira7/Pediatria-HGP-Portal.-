@@ -117,7 +117,7 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                       <option value="all">Todas as Idades</option>
                       <option value="lactente">Lactentes (0-2 anos)</option>
                       <option value="prescolar">Pré-escolar (2-6 anos)</option>
-                      <option value="escolar">Escolar (> 6 anos)</option>
+                      <option value="escolar">Escolar (&gt; 6 anos)</option>
                    </select>
                 </div>
                 <div className="space-y-2">
