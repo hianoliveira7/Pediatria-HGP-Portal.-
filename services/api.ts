@@ -57,58 +57,258 @@ export const deleteAnnouncement = async (id: number) => {
   if (error) throw error;
 };
 
-// --- FUNÇÃO DE ANALYTICS REAIS COM FILTRO DE MÊS/ANO ---
+// --- FUNÇÃO DE ANALYTICS AVANÇADA ---
 export const fetchRealAnalytics = async (month: number, year: number) => {
-  // Criar range de datas para o mês selecionado
   const startDate = new Date(year, month, 1).toISOString();
-  const endDate = new Date(year, month + 1, 0, 23, 59, 59).toISOString();
+  // Último dia do mês atual para cálculo de VM em aberto
+  const lastDayOfMonth = new Date(year, month + 1, 0); 
+  const endDate = lastDayOfMonth.toISOString();
 
-  const { data: admissions, error } = await supabase
+  // 1. Buscar Admissões (Todas que podem estar ativas no mês ou foram admitidas no mês)
+  const lookBackDate = new Date(year, month - 3, 1).toISOString();
+  
+  const { data: admissions, error: admError } = await supabase
     .from('admissions')
     .select('*')
+    .gte('created_at', lookBackDate);
+
+  if (admError) throw admError;
+
+  // 2. Buscar Evoluções APENAS do mês selecionado
+  const { data: evolutions, error: evoError } = await supabase
+    .from('evolutions')
+    .select('*')
     .gte('created_at', startDate)
-    .lte('created_at', endDate);
+    .lte('created_at', endDate)
+    .order('created_at', { ascending: true }); // Ordenar para pegar a última corretamente depois
 
-  if (error) throw error;
+  if (evoError) throw evoError;
 
-  const total = admissions.length;
-  if (total === 0) return null;
+  // Filtrar admissões que realmente tiveram atividade no mês (Admitidos no mês OU tiveram evolução no mês)
+  const activeAdmissionIds = new Set([
+    ...admissions.filter(a => a.created_at >= startDate && a.created_at <= endDate).map(a => a.id),
+    ...evolutions.map(e => e.admission_id)
+  ]);
 
-  // Processamento de Gênero
-  const male = admissions.filter(a => a.gender === 'M').length;
-  const female = admissions.filter(a => a.gender === 'F').length;
+  const activePatients = admissions.filter(a => activeAdmissionIds.has(a.id));
+  const totalAdmissionsMonth = admissions.filter(a => a.created_at >= startDate && a.created_at <= endDate).length;
 
-  // Processamento de Idade
-  const ages = admissions.map(a => {
-    const match = a.age.match(/\d+/);
-    return match ? parseInt(match[0]) : 0;
-  });
-  const avgAge = ages.reduce((a, b) => a + b, 0) / total;
+  if (activePatients.length === 0 && totalAdmissionsMonth === 0) return null;
 
-  // Respiratório
-  const inVM = admissions.filter(a => a.is_vm).length;
-  const spont = total - inVM;
+  // --- Processamento Bloco 1: Visão Geral (Baseado nas Admissões do Mês) ---
+  const admissionsInMonth = admissions.filter(a => a.created_at >= startDate && a.created_at <= endDate);
   
-  // Motor
-  const avgIMS = admissions.reduce((acc, a) => acc + (a.ims_score || 0), 0) / total;
-  const avgMRC = admissions.reduce((acc, a) => acc + (a.mrc_score || 0), 0) / total;
+  const male = admissionsInMonth.filter(a => a.gender === 'M').length;
+  const female = admissionsInMonth.filter(a => a.gender === 'F').length;
+  
+  const totalAge = admissionsInMonth.reduce((acc, curr) => {
+    const ageNum = parseInt(curr.age.replace(/\D/g, '')) || 0;
+    return acc + ageNum;
+  }, 0);
+  const avgAge = admissionsInMonth.length > 0 ? (totalAge / admissionsInMonth.length).toFixed(1) : '0';
+
+  // --- Processamento Bloco 2: Ventilação Mecânica & Risco de Extubação ---
+  let sumVmDays = 0;
+  let countVmPatients = 0;
+  let countSpontAdmission = 0;
+  let countVmAdmission = 0;
+  
+  // Variáveis para Tempo até 1º TRE e Mobilização
+  let sumTimeFirstTRE = 0;
+  let countFirstTRE = 0;
+  let sumTimeEarlyMob = 0;
+  let countEarlyMob = 0;
+
+  // Matriz de Risco
+  const riskMatrixData: { mrc: number; daysVM: number; status: 'sucesso' | 'falha' }[] = [];
+
+  // Farol de Mobilização
+  let mobGreen = 0;
+  let mobYellow = 0;
+  let mobRed = 0;
+
+  // Contagem de procedimentos
+  const extubationFailures = evolutions.filter(e => e.falha_extubacao === true).length;
+  const weanSuccess = evolutions.filter(e => e.fim_vm === true && (e.motivo_fim_vm?.toLowerCase().includes('sucesso') || e.motivo_fim_vm?.toLowerCase().includes('alta'))).length;
+  const tracheostomies = evolutions.filter(e => e.motivo_fim_vm === 'Traqueostomia' || e.outro_disp?.includes('TQT')).length;
+  const reintubations = extubationFailures; 
+
+  // Iterar sobre pacientes ativos
+  activePatients.forEach(adm => {
+    // Tipo de admissão no mês
+    if (adm.created_at >= startDate && adm.created_at <= endDate) {
+        if (adm.is_vm) countVmAdmission++;
+        else countSpontAdmission++;
+    }
+
+    const patientEvos = evolutions.filter(e => e.admission_id === adm.id);
+    const admDate = new Date(adm.created_at);
+
+    // --- Farol de Mobilização (Baseado na ÚLTIMA evolução) ---
+    if (patientEvos.length > 0) {
+      const lastEvo = patientEvos[patientEvos.length - 1];
+      const ims = typeof lastEvo.ims_score === 'number' ? lastEvo.ims_score : parseInt(lastEvo.ims_score || '0');
+      
+      if (ims > 0) {
+        mobGreen++; // Mobilizado
+      } else {
+        // Se IMS é 0, verifica se tem contraindicação (Sedado ou Instável)
+        if (lastEvo.is_sedated || lastEvo.hemodinamica === 'INSTÁVEL') {
+          mobYellow++; // Contraindicado
+        } else {
+          mobRed++; // Oportunidade Perdida
+        }
+      }
+    }
+
+    // --- Early Mobility (Tempo até primeira mobilização IMS > 0) ---
+    const firstMobEvo = patientEvos.find(e => {
+        const score = typeof e.ims_score === 'number' ? e.ims_score : parseInt(e.ims_score || '0');
+        return score > 0;
+    });
+
+    if (firstMobEvo) {
+        const mobDate = new Date(firstMobEvo.created_at);
+        const diffDaysMob = Math.ceil((mobDate.getTime() - admDate.getTime()) / (1000 * 60 * 60 * 24));
+        if (diffDaysMob >= 0) {
+            sumTimeEarlyMob += diffDaysMob;
+            countEarlyMob++;
+        }
+    }
+
+    // --- VM & Matriz de Risco ---
+    if (adm.is_vm && adm.data_intubacao) {
+      const intubationDate = new Date(adm.data_intubacao);
+      const endVmEvent = patientEvos.find(e => e.fim_vm === true);
+      
+      // Cálculo Tempo VM
+      let endDateCalc: Date;
+      if (endVmEvent) {
+        endDateCalc = new Date(endVmEvent.created_at);
+      } else {
+        const now = new Date();
+        endDateCalc = now < lastDayOfMonth ? now : lastDayOfMonth;
+      }
+      const diffDaysVM = Math.ceil(Math.abs(endDateCalc.getTime() - intubationDate.getTime()) / (1000 * 60 * 60 * 24));
+      
+      if (diffDaysVM > 0) {
+        sumVmDays += diffDaysVM;
+        countVmPatients++;
+      }
+
+      // Matriz de Risco (Apenas para quem saiu da VM)
+      if (endVmEvent) {
+         // Pega o MRC mais próximo da extubação (o da própria evolução de alta ou anterior)
+         const mrc = typeof endVmEvent.forca_muscular === 'number' 
+            ? endVmEvent.forca_muscular 
+            : parseInt(endVmEvent.forca_muscular || '0');
+         
+         if (mrc > 0) {
+             const status = endVmEvent.falha_extubacao ? 'falha' : 'sucesso';
+             riskMatrixData.push({
+                 mrc: mrc,
+                 daysVM: diffDaysVM,
+                 status: status
+             });
+         }
+      }
+
+      // Cálculo Tempo até 1º TRE
+      const treEvents = patientEvos.filter(e => e.tre_elegivel === true);
+      if (treEvents.length > 0) {
+        const firstTreInPeriod = treEvents[0]; 
+        const treDate = firstTreInPeriod.data_tre ? new Date(firstTreInPeriod.data_tre) : new Date(firstTreInPeriod.created_at);
+        const diffDaysTRE = Math.ceil((treDate.getTime() - intubationDate.getTime()) / (1000 * 60 * 60 * 24));
+        if (diffDaysTRE >= 0) {
+            sumTimeFirstTRE += diffDaysTRE;
+            countFirstTRE++;
+        }
+      }
+    }
+  });
+
+  const avgVMTime = countVmPatients > 0 ? (sumVmDays / countVmPatients).toFixed(1) : '0';
+  const avgTimeFirstTRE = countFirstTRE > 0 ? (sumTimeFirstTRE / countFirstTRE).toFixed(1) : '0';
+  const avgTimeEarlyMob = countEarlyMob > 0 ? (sumTimeEarlyMob / countEarlyMob).toFixed(1) : '0';
+
+  // --- Processamento Bloco 3: Perfil VM ---
+  const vmPatientsActive = activePatients.filter(a => a.is_vm);
+  const vmMale = vmPatientsActive.filter(a => a.gender === 'M').length;
+  const vmFemale = vmPatientsActive.filter(a => a.gender === 'F').length;
+  
+  const totalVMAge = vmPatientsActive.reduce((acc, curr) => {
+    const ageNum = parseInt(curr.age.replace(/\D/g, '')) || 0;
+    return acc + ageNum;
+  }, 0);
+  const avgVMAge = vmPatientsActive.length > 0 ? (totalVMAge / vmPatientsActive.length).toFixed(1) : '0';
+
+  const vmDeaths = evolutions.filter(e => e.is_vm === true && e.desfecho_plantao === 'Óbito').length;
+  const vmMortality = countVmPatients > 0 ? ((vmDeaths / countVmPatients) * 100).toFixed(1) : '0';
+
+  // --- Processamento Bloco 4 (MRC) e 5 (Mobilidade IMS) ---
+  let sumAdmMRC = 0, sumLastMRC = 0, countMRC = 0;
+  let sumAdmIMS = 0, sumLastIMS = 0, countIMS = 0;
+
+  activePatients.forEach(adm => {
+    const patientEvos = evolutions.filter(e => e.admission_id === adm.id);
+    if (patientEvos.length > 0) {
+      const lastEvo = patientEvos[patientEvos.length - 1]; 
+
+      const admMrcVal = typeof adm.mrc_score === 'number' ? adm.mrc_score : parseFloat(adm.mrc_score || '0');
+      const lastMrcVal = typeof lastEvo.forca_muscular === 'number' ? lastEvo.forca_muscular : parseFloat(lastEvo.forca_muscular || '0');
+
+      if (!isNaN(admMrcVal) && !isNaN(lastMrcVal) && lastMrcVal > 0) {
+         sumAdmMRC += admMrcVal;
+         sumLastMRC += lastMrcVal;
+         countMRC++;
+      }
+
+      const admImsVal = typeof adm.ims_score === 'number' ? adm.ims_score : parseFloat(adm.ims_score || '0');
+      const lastImsVal = typeof lastEvo.ims_score === 'number' ? lastEvo.ims_score : parseFloat(lastEvo.ims_score || '0');
+
+      if (!isNaN(admImsVal) && !isNaN(lastImsVal)) {
+         sumAdmIMS += admImsVal;
+         sumLastIMS += lastImsVal;
+         countIMS++;
+      }
+    }
+  });
+
+  const mrcData = {
+    admission: countMRC > 0 ? (sumAdmMRC / countMRC).toFixed(1) : '0',
+    outcome: countMRC > 0 ? (sumLastMRC / countMRC).toFixed(1) : '0',
+    gain: countMRC > 0 && sumAdmMRC > 0 ? (((sumLastMRC - sumAdmMRC) / sumAdmMRC) * 100).toFixed(1) : '0'
+  };
+
+  const imsData = {
+    admission: countIMS > 0 ? (sumAdmIMS / countIMS).toFixed(1) : '0',
+    outcome: countIMS > 0 ? (sumLastIMS / countIMS).toFixed(1) : '0',
+    gain: countIMS > 0 && sumAdmIMS > 0 ? (((sumLastIMS - sumAdmIMS) / sumAdmIMS) * 100).toFixed(1) : '0'
+  };
 
   return {
-    general: {
-      total,
-      male,
-      female,
-      avgAge: avgAge.toFixed(1)
+    block1: { total: totalAdmissionsMonth, male, female, avgAge },
+    block2: {
+      inVM: countVmPatients,
+      spont: countSpontAdmission,
+      avgTime: avgVMTime,
+      avgTimeFirstTRE: avgTimeFirstTRE,
+      successWean: weanSuccess,
+      failures: extubationFailures,
+      tqt: tracheostomies,
+      reintubations: reintubations
     },
-    respiratory: {
-      inVM,
-      spont,
-      vmPercent: ((inVM / total) * 100).toFixed(1)
+    block3: { male: vmMale, female: vmFemale, avgAge: avgVMAge, mortality: vmMortality },
+    block4: mrcData,
+    block5: imsData,
+    // Novos Dados
+    mobilizationLighthouse: {
+      green: mobGreen,
+      yellow: mobYellow,
+      red: mobRed
     },
-    motor: {
-      avgIMS: avgIMS.toFixed(1),
-      avgMRC: avgMRC.toFixed(1)
-    }
+    avgTimeEarlyMobility: avgTimeEarlyMob,
+    extubationRiskMatrix: riskMatrixData
   };
 };
 
@@ -117,20 +317,21 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
     const { data, error } = await supabase.from('unit_stats').select('*').single();
     if (error) throw error;
     
+    // Mock parcial para compatibilidade, mas o uso real é no AdminDashboard via fetchRealAnalytics
     const mockClinical: ClinicalMetrics = {
-      admissionsVM: [{ month: 'Jan', value: 12 }, { month: 'Fev', value: 15 }, { month: 'Mar', value: 10 }, { month: 'Abr', value: 18 }, { month: 'Mai', value: 14 }, { month: 'Jun', value: 16 }],
-      avgTimeFirstTRE: 36,
-      totalExtubations: 45,
-      weaningSuccess: 38,
-      deaths: 3,
-      autoExtubations: 2,
-      reintubations: 5,
-      genderDist: { male: 14, female: 10 },
-      avgAge: 4.5,
-      avgVMTime: [{ month: 'Jan', value: 7.2 }, { month: 'Fev', value: 6.8 }, { month: 'Mar', value: 8.5 }, { month: 'Abr', value: 5.9 }, { month: 'Mai', value: 7.0 }, { month: 'Jun', value: 6.4 }],
-      traqueostomies: [{ month: 'Jan', value: 1 }, { month: 'Fev', value: 2 }, { month: 'Mar', value: 0 }, { month: 'Abr', value: 3 }, { month: 'Mai', value: 1 }, { month: 'Jun', value: 2 }],
-      successRate: 84.4,
-      reintubationRate: 11.1,
+      admissionsVM: [],
+      avgTimeFirstTRE: 0,
+      totalExtubations: 0,
+      weaningSuccess: 0,
+      deaths: 0,
+      autoExtubations: 0,
+      reintubations: 0,
+      genderDist: { male: 0, female: 0 },
+      avgAge: 0,
+      avgVMTime: [],
+      traqueostomies: [],
+      successRate: 0,
+      reintubationRate: 0,
       extubationsHistory: []
     };
 
@@ -145,7 +346,10 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
       clinical: mockClinical,
       inventory: [],
       roster: [],
-      protocols: []
+      protocols: [],
+      mobilizationLighthouse: { green: 5, yellow: 2, red: 1 },
+      avgTimeEarlyMobility: '2.5',
+      extubationRiskMatrix: []
     };
   } catch (error) {
     return null;
@@ -167,7 +371,13 @@ export const fetchAdmissions = async (searchTerm?: string) => {
 };
 
 export const saveEvolution = async (evolutionData: any) => {
-  const { data, error } = await supabase.from('evolutions').insert([evolutionData]);
+  const processedData = {
+      ...evolutionData,
+      ims_score: typeof evolutionData.ims_score === 'string' ? parseInt(evolutionData.ims_score) : evolutionData.ims_score,
+      forca_muscular: typeof evolutionData.forca_muscular === 'string' ? parseInt(evolutionData.forca_muscular) : evolutionData.forca_muscular
+  };
+  
+  const { data, error } = await supabase.from('evolutions').insert([processedData]);
   if (error) throw error;
   return data;
 };

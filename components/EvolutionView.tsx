@@ -36,14 +36,14 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   // Identificação e Equipe
   const [medico, setMedico] = useState('');
   const [enfermeiro, setEnfermeiro] = useState('');
-  const [hda, setHda] = useState('');
-  const [nivelIndependencia, setNivelIndependencia] = useState('DEPENDENTE');
+  // HDA removido conforme solicitado
 
   // Metas
   const [metasMotoras, setMetasMotoras] = useState<string[]>([]);
   const [metasResp, setMetasResp] = useState<string[]>([]);
 
   // Avaliação Neurológica
+  const [isSedated, setIsSedated] = useState<boolean>(false);
   const [rass, setRass] = useState('');
   const [glasgow, setGlasgow] = useState('');
 
@@ -54,25 +54,29 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
 
   // Avaliação Respiratória
   const [isVM, setIsVM] = useState<boolean | null>(null);
-  const [modoVM, setModoVM] = useState('');
+  const [modoVM, setModoVM] = useState('PCV');
   const [parametrosVM, setParametrosVM] = useState('');
   const [hasOutroDisp, setHasOutroDisp] = useState<boolean | null>(null);
-  const [qualDisp, setQualDisp] = useState('');
+  const [qualDisp, setQualDisp] = useState('Cateter Nasal');
   const [marcadoresResp, setMarcadoresResp] = useState('ESTÁVEIS');
   const [padraoResp, setPadraoResp] = useState('EUPNEIA');
-  const [spo2, setSpo2] = useState('');
+  const [spo2, setSpo2] = useState('> 95%');
   const [esforcoResp, setEsforcoResp] = useState('AUSENTE');
   const [auscultaPulmonar, setAuscultaPulmonar] = useState('');
 
-  // Funcional e Imagem
-  const [forcaMuscular, setForcaMuscular] = useState('PRESERVADA');
+  // Imagens (Novo)
   const [examesImagem, setExamesImagem] = useState('');
   const [raioX, setRaioX] = useState('');
+
+  // Funcional
+  const [nivelIndependencia, setNivelIndependencia] = useState('DEPENDENTE');
+  const [currentIms, setCurrentIms] = useState('');
+  const [mrcScore, setMrcScore] = useState(''); // Alterado para numérico (dropdown)
 
   // Observações por Turno
   const [obs, setObs] = useState({ 'Manhã': '', 'Tarde': '', 'Noite': '' });
 
-  // Ocorrências
+  // Ocorrências (Restauradas)
   const [treElegivel, setTreElegivel] = useState<boolean | null>(null);
   const [dataTre, setDataTre] = useState('');
   const [motivoNaoTre, setMotivoNaoTre] = useState('');
@@ -81,7 +85,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   const [falhaExtubacao, setFalhaExtubacao] = useState<boolean | null>(null);
   const [dataFalhaExt, setDataFalhaExt] = useState('');
   const [motivoFalhaExt, setMotivoFalhaExt] = useState('');
-  const [houveAspiracao, setHouveAspiracao] = useState<boolean | null>(null);
+  const [houveAspiracao, setHouveAspiracao] = useState<boolean | null>(null); // Extubação acidental
   const [dataAspiracao, setDataAspiracao] = useState('');
 
   // Desfecho Final
@@ -91,8 +95,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   // Condutas
   const [recomendaMotoras, setRecomendaMotoras] = useState<string[]>([]);
   const [recomendaResp, setRecomendaResp] = useState<string[]>([]);
-
-  const isArAmbiente = isVM === false && hasOutroDisp === false;
 
   useEffect(() => {
     const loadStaff = async () => {
@@ -128,31 +130,48 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     const divider = "========================================\n";
     let sbar = `EVOLUÇÃO DE FISIOTERAPIA - SBAR\n\n`;
     sbar += `${divider}SITUAÇÃO\n${divider}`;
-    sbar += `LEITO: ${selectedPatient?.leito || 'N/I'}\n`;
+    sbar += `LEITO: ${selectedPatient?.leito || 'N/I'} | TURNO: ${turno.toUpperCase()}\n`;
     sbar += `PACIENTE: ${selectedPatient?.patient_name?.toUpperCase() || 'N/I'}\n`;
     sbar += `EQUIPE: Med: ${medico || 'N/I'} | Enf: ${enfermeiro || 'N/I'}\n`;
-    sbar += `IMS ATUAL: ${selectedPatient?.ims_score || '0.0'}\n`;
-    sbar += `NÍVEL DE INDEPENDÊNCIA: ${nivelIndependencia}\n\n`;
     sbar += `DIAGNÓSTICO PRINCIPAL:\n${selectedPatient?.diagnostico || 'Não informado'}\n\n`;
-    sbar += `HDA:\n${hda || 'Não informada'}\n\n`;
+    
     sbar += `${divider}BREVE HISTÓRICO\n${divider}`;
     sbar += `METAS MOTORAS: ${metasMotoras.join(', ') || 'Manutenção'}\n`;
     sbar += `METAS RESP: ${metasResp.join(', ') || 'Higiene brônquica'}\n\n`;
-    sbar += `SUPORTE RESPIRATÓRIO:\n`;
-    sbar += isVM ? `EM VM DESDE: ${selectedPatient?.data_intubacao || 'N/I'} | MODO: ${modoVM || 'N/I'}\n` : `RESPIRAÇÃO ESPONTÂNEA | SUPORTE: ${qualDisp || 'Ar Ambiente'}\n`;
-    if (fimVM) sbar += `DESFECHO VM: ${motivoFimVM} no plantão.\n`;
-    if (falhaExtubacao) sbar += `FALHA DE EXTUBAÇÃO: Sim - ${motivoFalhaExt}\n`;
-    sbar += `RAIO X DE TÓRAX: ${raioX || 'N/I'}\n\n`;
-    sbar += `${divider}AVALIAÇÃO ATUAL\n${divider}`;
-    sbar += `NEURO: Glasgow: ${glasgow || 'N/I'} | RASS: ${rass || 'N/I'}\n`;
+    
+    sbar += `${divider}AVALIAÇÃO CLÍNICA\n${divider}`;
+    sbar += isSedated ? `SEDAÇÃO: SIM | RASS: ${rass}\n` : `SEDAÇÃO: NÃO | GLASGOW: ${glasgow}\n`;
     sbar += `CARDIO: Ritmo: ${ritmoCardiaco} | Hemod: ${hemodinamica} | DVA: ${dvas}\n`;
-    sbar += `RESP: Padrão: ${padraoResp} | SpO2: ${spo2} | Esforço: ${esforcoResp} | Ausculta: ${auscultaPulmonar}\n`;
-    sbar += `FUNCIONAL: ${forcaMuscular || 'N/I'}\n\n`;
-    sbar += `EVOLUÇÕES POR PERÍODO:\nManhã: ${obs['Manhã'] || 'N/I'}\nTarde: ${obs['Tarde'] || 'N/I'}\nNoite: ${obs['Noite'] || 'N/I'}\n\n`;
-    sbar += `${divider}RECOMENDAÇÃO/CONDUTA\n${divider}`;
+    sbar += `RESPIRATÓRIO:\n`;
+    sbar += isVM 
+        ? ` - EM VM: ${modoVM} | Params: ${parametrosVM || 'N/I'}\n` 
+        : ` - ESPONTÂNEA: ${hasOutroDisp ? qualDisp : 'Ar Ambiente'}\n`;
+    sbar += ` - SpO2: ${spo2} | Padrão: ${padraoResp}\n`;
+    sbar += ` - Ausculta: ${auscultaPulmonar || 'N/I'}\n`;
+    
+    sbar += `\nNÍVEL DE INDEPENDÊNCIA: ${nivelIndependencia}\n`;
+    
+    sbar += `\n${divider}IMAGENS\n${divider}`;
+    sbar += `RAIO-X: ${raioX || 'Sem alterações agudas'}\n`;
+    sbar += `OUTROS: ${examesImagem || '-'}\n`;
+
+    sbar += `\n${divider}FUNCIONALIDADE\n${divider}`;
+    sbar += `IMS ATUAL: ${currentIms}/10\n`;
+    sbar += `FORÇA MUSCULAR (MRC): ${mrcScore}/60\n`;
+
+    sbar += `\n${divider}OCORRÊNCIAS\n${divider}`;
+    if (treElegivel !== null) sbar += `TRE: ${treElegivel ? 'Realizado' : 'Não elegível'} ${motivoNaoTre ? `(${motivoNaoTre})` : ''}\n`;
+    if (fimVM) sbar += `EXTUBAÇÃO/FIM VM: Sim - ${motivoFimVM}\n`;
+    if (falhaExtubacao) sbar += `FALHA DE EXTUBAÇÃO: Sim - ${motivoFalhaExt}\n`;
+    if (houveAspiracao) sbar += `EXTUBAÇÃO ACIDENTAL: Sim\n`;
+
+    sbar += `\n${divider}EVOLUÇÃO E CONDUTA\n${divider}`;
+    sbar += `OBSERVAÇÕES: ${obs[turno as 'Manhã'|'Tarde'|'Noite'] || 'Sem intercorrências.'}\n`;
     sbar += `CONDUTA MOTORA: ${recomendaMotoras.join(', ') || 'Posicionamento'}\n`;
     sbar += `CONDUTA RESP: ${recomendaResp.join(', ') || 'Monitorização'}\n`;
+    
     if (desfechoPlantao !== 'Nenhum') sbar += `\nDESFECHO FINAL: ${desfechoPlantao.toUpperCase()} em ${dataDesfecho}\n`;
+    
     return sbar;
   };
 
@@ -161,22 +180,71 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     if (!selectedPatient) return;
     setIsSubmitting(true);
     setErrorMsg(null);
+    
     const payload = {
       admission_id: selectedPatient.id,
-      posto, turno, medico: medico || null, enfermeiro: enfermeiro || null, hda: hda || null,
-      nivel_independencia: nivelIndependencia, metas_motoras: metasMotoras, metas_resp: metasResp,
-      rass: rass || null, glasgow: glasgow || null, ritmo_cardiaco: ritmoCardiaco,
-      hemodinamica, dvas: dvas || 'SEM USO', is_vm: isVM, modo_vm: modoVM || null, parametros_vm: parametrosVM || null,
-      outro_disp: hasOutroDisp ? qualDisp : (isVM ? null : 'Ar Ambiente'), marcadores_resp: marcadoresResp || null,
-      padrao_resp: padraoResp, spo2: spo2 || null, esforco_resp: esforcoResp, ausculta_pulmonar: auscultaPulmonar || null,
-      forca_muscular: forcaMuscular || null, exames_imagem: examesImagem || null, raio_x: raioX || null,
-      obs_manha: obs['Manhã'] || null, obs_tarde: obs['Tarde'] || null, obs_noite: obs['Noite'] || null,
-      tre_elegivel: treElegivel, data_tre: dataTre || null, motivo_nao_tre: motivoNaoTre || null,
-      fim_vm: fimVM, motivo_fim_vm: motivoFimVM || null, falha_extubacao: falhaExtubacao, data_falha_ext: dataFalhaExt || null,
-      motivo_falha_ext: motivoFalhaExt || null, houve_aspiracao: houveAspiracao, data_aspiracao: dataAspiracao || null,
-      desfecho_plantao: desfechoPlantao, data_desfecho: dataDesfecho || null,
-      condutas_motoras: recomendaMotoras, condutas_resp: recomendaResp, created_at: new Date().toISOString()
+      posto, 
+      turno, 
+      medico: medico || null, 
+      enfermeiro: enfermeiro || null, 
+      hda: null, // Campo removido da UI
+      
+      // Avaliação Clínica
+      is_sedated: isSedated,
+      rass: isSedated ? rass : null,
+      glasgow: !isSedated ? glasgow : null,
+      nivel_independencia: nivelIndependencia,
+      
+      // Cardio
+      ritmo_cardiaco: ritmoCardiaco,
+      hemodinamica, 
+      dvas: dvas || 'SEM USO', 
+      
+      // Respiratória
+      is_vm: isVM, 
+      modo_vm: modoVM || null, 
+      parametros_vm: parametrosVM || null,
+      outro_disp: hasOutroDisp ? qualDisp : (isVM ? null : 'Ar Ambiente'), 
+      marcadores_resp: marcadoresResp || null,
+      padrao_resp: padraoResp, 
+      spo2: spo2 || null, 
+      esforco_resp: esforcoResp, 
+      ausculta_pulmonar: auscultaPulmonar || null,
+      
+      // Imagens
+      exames_imagem: examesImagem || null, 
+      raio_x: raioX || null,
+      
+      // Funcional
+      ims_score: currentIms ? parseInt(currentIms) : null,
+      forca_muscular: mrcScore || null, // Salva o score numérico
+      
+      metas_motoras: metasMotoras, 
+      metas_resp: metasResp,
+      
+      obs_manha: turno === 'Manhã' ? obs['Manhã'] : null, 
+      obs_tarde: turno === 'Tarde' ? obs['Tarde'] : null, 
+      obs_noite: turno === 'Noite' ? obs['Noite'] : null,
+      
+      // Ocorrências
+      tre_elegivel: treElegivel, 
+      data_tre: dataTre || null, 
+      motivo_nao_tre: motivoNaoTre || null,
+      fim_vm: fimVM, 
+      motivo_fim_vm: motivoFimVM || null, 
+      falha_extubacao: falhaExtubacao, 
+      data_falha_ext: dataFalhaExt || null,
+      motivo_falha_ext: motivoFalhaExt || null, 
+      houve_aspiracao: houveAspiracao, 
+      data_aspiracao: dataAspiracao || null,
+      
+      desfecho_plantao: desfechoPlantao, 
+      data_desfecho: dataDesfecho || null,
+      condutas_motoras: recomendaMotoras, 
+      condutas_resp: recomendaResp, 
+      created_at: new Date().toISOString()
     };
+
     try {
       await saveEvolution(payload);
       setReportText(generateSBAR());
@@ -219,6 +287,8 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   const navItems = [
     { id: 'identificacao', label: 'Identificação', icon: 'fas fa-id-card' },
     { id: 'avaliacao', label: 'Avaliação Clínica', icon: 'fas fa-stethoscope' },
+    { id: 'imagens', label: 'Imagens', icon: 'fas fa-x-ray' },
+    { id: 'funcionalidade', label: 'Funcionalidade', icon: 'fas fa-running' },
     { id: 'ocorrencias', label: 'Ocorrências', icon: 'fas fa-exclamation-circle' },
     { id: 'periodo', label: 'Turno', icon: 'fas fa-clock' },
     { id: 'recomendacoes', label: 'Condutas', icon: 'fas fa-clipboard-check' },
@@ -228,8 +298,8 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     <div className="flex flex-col h-full animate-fadeIn pb-24 relative">
       <div className="flex flex-wrap gap-2 mb-8 bg-white/40 dark:bg-slate-900/40 p-2 rounded-2xl border border-white/20 sticky top-0 z-40 backdrop-blur-md">
         {navItems.map(item => (
-          <button key={item.id} type="button" onClick={() => setActiveSection(item.id)} className={`flex-1 min-w-[120px] py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 border-2 ${activeSection === item.id ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg scale-[1.02]' : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700 text-slate-400 hover:border-indigo-200'}`}>
-            <i className={item.icon}></i> {item.label}
+          <button key={item.id} type="button" onClick={() => setActiveSection(item.id)} className={`flex-1 min-w-[100px] py-3 px-3 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 border-2 ${activeSection === item.id ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg scale-[1.02]' : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700 text-slate-400 hover:border-indigo-200'}`}>
+            <i className={item.icon}></i> <span className="hidden sm:inline">{item.label}</span>
           </button>
         ))}
       </div>
@@ -262,9 +332,11 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                 </div>
                 <div>
                   <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 block">Turno da Evolução</label>
-                  <select required value={turno} onChange={e => setTurno(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold dark:text-white outline-none focus:ring-2 focus:ring-indigo-500">
-                    <option value="">Selecione...</option><option value="Manhã">Manhã</option><option value="Tarde">Tarde</option><option value="Noite">Noite</option>
-                  </select>
+                  <div className="flex gap-2 bg-slate-100 dark:bg-slate-900 p-1.5 rounded-2xl">
+                     {['Manhã', 'Tarde', 'Noite'].map(t => (
+                        <button key={t} type="button" onClick={() => setTurno(t)} className={`flex-1 py-3 rounded-xl font-bold text-xs uppercase transition-all ${turno === t ? 'bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-white' : 'text-slate-400 hover:text-slate-600'}`}>{t}</button>
+                     ))}
+                  </div>
                 </div>
               </div>
 
@@ -290,10 +362,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                     <div className="p-5 bg-indigo-50/30 dark:bg-indigo-900/10 rounded-3xl border border-indigo-100 dark:border-indigo-800"><p className="text-[9px] font-bold text-indigo-500 uppercase mb-2 tracking-widest">Diagnóstico</p><p className="text-sm font-medium text-slate-700 dark:text-slate-300 leading-relaxed">{selectedPatient.diagnostico || 'Não informado'}</p></div>
                     <div className="p-5 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800"><p className="text-[9px] font-bold text-slate-400 uppercase mb-2 tracking-widest">Comorbidades</p><p className="text-sm italic text-slate-500 dark:text-slate-400 leading-relaxed">{selectedPatient.comorbidades || 'Sem antecedentes'}</p></div>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">HDA</label><textarea value={hda} onChange={e => setHda(e.target.value)} rows={4} className="w-full p-5 bg-slate-50 dark:bg-slate-950 border border-slate-100 rounded-2xl text-sm outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Resumo do quadro atual..." /></div>
-                    <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Nível de Independência</label><select value={nivelIndependencia} onChange={e => setNivelIndependencia(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"><option value="DEPENDENTE">DEPENDENTE</option><option value="SEMI-DEPENDENTE">SEMI-DEPENDENTE</option><option value="INDEPENDENTE">INDEPENDENTE</option></select></div>
-                  </div>
                 </div>
               )}
               <button type="button" onClick={() => setActiveSection('avaliacao')} className="mt-12 w-full py-4 bg-slate-900 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-slate-800 transition-all disabled:opacity-30" disabled={!selectedPatient || !turno}>Próxima Etapa</button>
@@ -301,31 +369,62 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
           </div>
         )}
 
-        {/* ... (resto das seções de avaliação clínica, ocorrências, período e condutas mantidas) */}
         {activeSection === 'avaliacao' && (
           <div className="space-y-8 animate-slideUp">
+            
+            {/* Avaliação Neurológica com Toggle */}
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
               <h4 className="text-[11px] font-black text-indigo-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-brain"></i> Avaliação Neurológica</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                  <p className="text-sm font-bold dark:text-white">Escala de Sedação (RASS)</p>
-                  <select value={rass} onChange={e => setRass(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold outline-none">
-                    <option value="">Selecione RASS...</option>
-                    <option value="RASS +4">RASS +4 (Combativo)</option>
-                    <option value="RASS 0">RASS 0 (Alerta e Calmo)</option>
-                    <option value="RASS -5">RASS -5 (Não desperta)</option>
-                  </select>
+                <div>
+                   <label className="text-[10px] font-bold text-slate-400 uppercase block mb-4">Paciente Sedado?</label>
+                   <div className="flex gap-4">
+                       <button type="button" onClick={() => setIsSedated(true)} className={`flex-1 py-4 rounded-xl font-bold border-2 transition-all ${isSedated ? 'bg-indigo-600 border-indigo-600 text-white shadow-md' : 'border-slate-200 text-slate-400'}`}>SIM</button>
+                       <button type="button" onClick={() => setIsSedated(false)} className={`flex-1 py-4 rounded-xl font-bold border-2 transition-all ${!isSedated ? 'bg-indigo-600 border-indigo-600 text-white shadow-md' : 'border-slate-200 text-slate-400'}`}>NÃO</button>
+                   </div>
                 </div>
-                <div className="space-y-4">
-                  <p className="text-sm font-bold dark:text-white">Escala de Glasgow</p>
-                  <select value={glasgow} onChange={e => setGlasgow(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold outline-none">
-                    <option value="">Selecione Glasgow...</option>
-                    {Array.from({length: 13}, (_, i) => 15 - i).map(v => <option key={v} value={`${v} pontos`}>{v} pontos</option>)}
-                  </select>
+                <div>
+                   {isSedated ? (
+                      <div className="space-y-2 animate-fadeIn">
+                         <label className="text-[10px] font-bold text-indigo-500 uppercase">Escala de Sedação (RASS)</label>
+                         <select value={rass} onChange={e => setRass(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold outline-none dark:text-white">
+                            <option value="">Selecione...</option>
+                            <option value="+4 Combativo">+4 Combativo</option>
+                            <option value="+3 Muito Agitado">+3 Muito Agitado</option>
+                            <option value="+2 Agitado">+2 Agitado</option>
+                            <option value="+1 Inquieto">+1 Inquieto</option>
+                            <option value="0 Alerta e Calmo">0 Alerta e Calmo</option>
+                            <option value="-1 Sonolento">-1 Sonolento</option>
+                            <option value="-2 Sedação Leve">-2 Sedação Leve</option>
+                            <option value="-3 Sedação Moderada">-3 Sedação Moderada</option>
+                            <option value="-4 Sedação Profunda">-4 Sedação Profunda</option>
+                            <option value="-5 Não Desperta">-5 Não Desperta</option>
+                        </select>
+                      </div>
+                   ) : (
+                      <div className="space-y-2 animate-fadeIn">
+                         <label className="text-[10px] font-bold text-indigo-500 uppercase">Escala de Glasgow</label>
+                         <select value={glasgow} onChange={e => setGlasgow(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold outline-none dark:text-white">
+                            <option value="">Selecione...</option>
+                            {Array.from({length: 13}, (_, i) => 15 - i).map(v => <option key={v} value={`${v}`}>{v} pontos</option>)}
+                         </select>
+                      </div>
+                   )}
                 </div>
               </div>
             </div>
+            
+            {/* Nível de Independência Movido para cá */}
+            <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
+                <h4 className="text-[11px] font-black text-slate-400 uppercase mb-4">Independência Funcional</h4>
+                <select value={nivelIndependencia} onChange={e => setNivelIndependencia(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold dark:text-white outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="DEPENDENTE">DEPENDENTE</option>
+                    <option value="SEMI-DEPENDENTE">SEMI-DEPENDENTE</option>
+                    <option value="INDEPENDENTE">INDEPENDENTE</option>
+                </select>
+            </div>
 
+            {/* Avaliação Cardiovascular */}
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
               <h4 className="text-[11px] font-black text-rose-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-heartbeat"></i> Avaliação Cardiovascular</h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -361,6 +460,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
               </div>
             </div>
 
+            {/* Avaliação Respiratória Atualizada */}
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
               <h4 className="text-[11px] font-black text-cyan-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-lungs"></i> Avaliação Respiratória</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
@@ -374,50 +474,175 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                 </div>
                 <div className="space-y-4">
                   {isVM && (
-                    <div className="grid grid-cols-2 gap-4 animate-fadeIn">
-                      <input value={modoVM} onChange={e => setModoVM(e.target.value)} placeholder="Modo" className="p-4 border border-slate-100 rounded-xl bg-slate-50 font-bold text-xs" />
-                      <input value={parametrosVM} onChange={e => setParametrosVM(e.target.value)} placeholder="Parâmetros" className="p-4 border border-slate-100 rounded-xl bg-slate-50 text-xs" />
+                    <div className="space-y-3 animate-fadeIn">
+                       <label className="text-[10px] font-bold text-slate-400 uppercase">Modo & Parâmetros</label>
+                       <div className="grid grid-cols-2 gap-4">
+                        <select value={modoVM} onChange={e => setModoVM(e.target.value)} className="p-4 border border-slate-100 rounded-xl bg-slate-50 font-bold text-xs outline-none">
+                            <option value="PCV">PCV</option>
+                            <option value="VCV">VCV</option>
+                            <option value="PSV">PSV</option>
+                            <option value="SIMV">SIMV</option>
+                            <option value="PRVC">PRVC</option>
+                            <option value="HFOV">HFOV</option>
+                        </select>
+                        <input value={parametrosVM} onChange={e => setParametrosVM(e.target.value)} placeholder="Parâmetros..." className="p-4 border border-slate-100 rounded-xl bg-slate-50 text-xs outline-none" />
+                      </div>
                     </div>
                   )}
                   {hasOutroDisp && !isVM && (
-                    <input value={qualDisp} onChange={e => setQualDisp(e.target.value)} placeholder="Qual dispositivo?" className="w-full p-4 border border-slate-100 rounded-xl bg-slate-50 font-bold text-xs" />
+                    <div className="space-y-3 animate-fadeIn">
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">Dispositivo</label>
+                        <select value={qualDisp} onChange={e => setQualDisp(e.target.value)} className="w-full p-4 border border-slate-100 rounded-xl bg-slate-50 font-bold text-xs outline-none">
+                            <option value="Cateter Nasal">Cateter Nasal</option>
+                            <option value="Máscara de Reservatório">Máscara de Reservatório</option>
+                            <option value="Máscara de Venturi">Máscara de Venturi</option>
+                            <option value="Tenda (Oxyhood)">Tenda (Oxyhood)</option>
+                            <option value="VNI">VNI (BiPAP/CPAP)</option>
+                            <option value="CNAF">Cânula de Alto Fluxo</option>
+                            <option value="TQT (O2)">Traqueostomia (Com O2)</option>
+                            <option value="TQT (Ar)">Traqueostomia (Ar Ambiente)</option>
+                        </select>
+                    </div>
                   )}
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">SpO2 (%)</label><input value={spo2} onChange={e => setSpo2(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white" placeholder="Ex: 96%" /></div>
-                <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Esforço</label><select value={esforcoResp} onChange={e => setEsforcoResp(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white"><option value="AUSENTE">AUSENTE</option><option value="LEVE">LEVE</option><option value="MODERADO">MODERADO</option><option value="GRAVE">GRAVE</option></select></div>
-                <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Padrão</label><select value={padraoResp} onChange={e => setPadraoResp(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white"><option value="EUPNEIA">EUPNEIA</option><option value="TAQUIPNEIA">TAQUIPNEIA</option><option value="BRADIPNEIA">BRADIPNEIA</option><option value="DISPNEIA">DISPNEIA</option></select></div>
+                <div>
+                    <label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">SpO2 (%)</label>
+                    <select value={spo2} onChange={e => setSpo2(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none">
+                        <option value="> 95%">Acima de 95%</option>
+                        <option value="92-95%">92% a 95%</option>
+                        <option value="90-92%">90% a 92%</option>
+                        <option value="< 90%">Abaixo de 90%</option>
+                    </select>
+                </div>
+                <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Esforço</label><select value={esforcoResp} onChange={e => setEsforcoResp(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none"><option value="AUSENTE">AUSENTE</option><option value="LEVE">LEVE</option><option value="MODERADO">MODERADO</option><option value="GRAVE">GRAVE</option></select></div>
+                <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Padrão</label><select value={padraoResp} onChange={e => setPadraoResp(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none"><option value="EUPNEIA">EUPNEIA</option><option value="TAQUIPNEIA">TAQUIPNEIA</option><option value="BRADIPNEIA">BRADIPNEIA</option><option value="DISPNEIA">DISPNEIA</option></select></div>
               </div>
               <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Ausculta</label><textarea value={auscultaPulmonar} onChange={e => setAuscultaPulmonar(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl text-xs dark:text-white" rows={2} placeholder="MV+ s/ RA..." /></div>
-                <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Marcadores</label><select value={marcadoresResp} onChange={e => setMarcadoresResp(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white"><option value="ESTÁVEIS">ESTÁVEIS</option><option value="INSTÁVEIS">INSTÁVEIS</option><option value="PIORA CLÍNICA">PIORA CLÍNICA</option><option value="MELHORA">MELHORA</option></select></div>
+                <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Marcadores</label><select value={marcadoresResp} onChange={e => setMarcadoresResp(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none"><option value="ESTÁVEIS">ESTÁVEIS</option><option value="INSTÁVEIS">INSTÁVEIS</option><option value="PIORA CLÍNICA">PIORA CLÍNICA</option><option value="MELHORA">MELHORA</option></select></div>
               </div>
             </div>
-
-            <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
-              <h4 className="text-[11px] font-black text-amber-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-running"></i> Funcionalidade e Imagem</h4>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div><label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">Força Muscular</label><select value={forcaMuscular} onChange={e => setForcaMuscular(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white"><option value="PRESERVADA">PRESERVADA</option><option value="DIMINUÍDA GLOBAL">DIMINUÍDA GLOBAL</option><option value="PARALISIA">PARALISIA</option><option value="FAUTI">FAUTI</option></select></div>
-                <div><label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">Exames de Imagem</label><textarea value={examesImagem} onChange={e => setExamesImagem(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl text-xs dark:text-white" rows={3} /></div>
-                <div><label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">Raio X de Tórax</label><textarea value={raioX} onChange={e => setRaioX(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl text-xs dark:text-white" rows={3} /></div>
-              </div>
-            </div>
-            <button type="button" onClick={() => setActiveSection('ocorrencias')} className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all">Próxima Etapa</button>
+            
+            <button type="button" onClick={() => setActiveSection('imagens')} className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all">Próxima Etapa</button>
           </div>
         )}
+        
+        {/* Nova Seção: Imagens */}
+        {activeSection === 'imagens' && (
+           <div className="space-y-8 animate-slideUp">
+             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
+                <h4 className="text-[11px] font-black text-slate-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-x-ray"></i> Exames de Imagem</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div><label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">Raio X de Tórax</label><textarea value={raioX} onChange={e => setRaioX(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl text-xs dark:text-white outline-none focus:ring-2 focus:ring-indigo-500" rows={5} placeholder="Descreva os achados..." /></div>
+                    <div><label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">Outros Exames (TC/USG)</label><textarea value={examesImagem} onChange={e => setExamesImagem(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl text-xs dark:text-white outline-none focus:ring-2 focus:ring-indigo-500" rows={5} placeholder="Descreva outros exames relevantes..." /></div>
+                </div>
+                <button type="button" onClick={() => setActiveSection('funcionalidade')} className="mt-8 w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all">Próxima Etapa</button>
+             </div>
+           </div>
+        )}
 
+        {/* Funcionalidade Atualizada */}
+        {activeSection === 'funcionalidade' && (
+           <div className="space-y-8 animate-slideUp">
+             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
+                <h4 className="text-[11px] font-black text-amber-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-running"></i> Funcionalidade</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">IMS Atual (0-10)</label>
+                        <select value={currentIms} onChange={e => setCurrentIms(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none focus:ring-2 focus:ring-amber-500">
+                           <option value="">Selecione...</option>
+                           {Array.from({length: 11}, (_, i) => i).map(v => <option key={v} value={v}>{v}</option>)}
+                        </select>
+                        <p className="text-[9px] text-slate-400 mt-2 italic">ICU Mobility Scale (Comparar com admissão)</p>
+                    </div>
+                    <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">Força Muscular (MRC 0-60)</label>
+                        <select value={mrcScore} onChange={e => setMrcScore(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="">Selecione a pontuação total...</option>
+                            {Array.from({ length: 13 }, (_, i) => i * 5).map(val => (
+                               <option key={val} value={val}>{val} pontos</option>
+                            ))}
+                            <option value="60">60 pontos (Força Normal)</option>
+                        </select>
+                        <p className="text-[9px] text-slate-400 mt-2 italic">Total Score (0-60)</p>
+                    </div>
+                </div>
+                <button type="button" onClick={() => setActiveSection('ocorrencias')} className="mt-8 w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all">Próxima Etapa</button>
+             </div>
+           </div>
+        )}
+
+        {/* Ocorrências Restauradas Detalhadas */}
         {activeSection === 'ocorrencias' && (
            <div className="space-y-8 animate-slideUp">
              <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
-                <h3 className="text-xl font-display font-bold text-rose-600 mb-10">Ocorrências</h3>
-                <div className="p-8 bg-slate-100 dark:bg-slate-950/50 rounded-[2.5rem] space-y-6">
-                  <p className="font-bold text-sm uppercase tracking-widest text-slate-700 dark:text-slate-200">Desfecho Geral do Plantão</p>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    {(['Nenhum', 'Alta', 'Evasão', 'Óbito'] as const).map(d => (
-                      <button key={d} type="button" onClick={() => {setDesfechoPlantao(d); setDataDesfecho(new Date().toLocaleString('pt-BR'));}} className={`py-4 rounded-2xl font-black text-[10px] uppercase border-2 transition-all ${desfechoPlantao === d ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg' : 'bg-white dark:bg-slate-900 text-slate-400'}`}>{d === 'Nenhum' ? 'CONTINUANTE' : d}</button>
-                    ))}
-                  </div>
+                <h3 className="text-xl font-display font-bold text-rose-600 mb-10">Ocorrências e Desfechos</h3>
+                
+                <div className="space-y-6">
+                    {/* TRE */}
+                    <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
+                        <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">TRE Realizado?</p>
+                        <div className="flex gap-4 mb-4">
+                            <button type="button" onClick={() => setTreElegivel(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${treElegivel === true ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>SIM</button>
+                            <button type="button" onClick={() => setTreElegivel(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${treElegivel === false ? 'bg-rose-100 border-rose-500 text-rose-700' : 'bg-white text-slate-400'}`}>NÃO</button>
+                        </div>
+                        {treElegivel === false && (
+                            <input value={motivoNaoTre} onChange={e => setMotivoNaoTre(e.target.value)} placeholder="Motivo da não realização..." className="w-full p-3 rounded-xl border border-slate-200 text-xs" />
+                        )}
+                        {treElegivel === true && (
+                            <input type="date" value={dataTre} onChange={e => setDataTre(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 text-xs" />
+                        )}
+                    </div>
+
+                    {/* Falha Extubação */}
+                    <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
+                        <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Falha de Extubação?</p>
+                        <div className="flex gap-4 mb-4">
+                            <button type="button" onClick={() => setFalhaExtubacao(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${falhaExtubacao === true ? 'bg-rose-100 border-rose-500 text-rose-700' : 'bg-white text-slate-400'}`}>SIM</button>
+                            <button type="button" onClick={() => setFalhaExtubacao(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${falhaExtubacao === false ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>NÃO</button>
+                        </div>
+                        {falhaExtubacao === true && (
+                            <input value={motivoFalhaExt} onChange={e => setMotivoFalhaExt(e.target.value)} placeholder="Motivo da falha..." className="w-full p-3 rounded-xl border border-slate-200 text-xs" />
+                        )}
+                    </div>
+                    
+                    {/* Fim VM */}
+                    <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
+                        <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Houve Extubação/Fim de VM?</p>
+                        <div className="flex gap-4 mb-4">
+                            <button type="button" onClick={() => setFimVM(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${fimVM === true ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>SIM</button>
+                            <button type="button" onClick={() => setFimVM(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${fimVM === false ? 'bg-slate-100 border-slate-300 text-slate-500' : 'bg-white text-slate-400'}`}>NÃO</button>
+                        </div>
+                        {fimVM === true && (
+                            <select value={motivoFimVM} onChange={e => setMotivoFimVM(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 text-xs font-bold outline-none">
+                                <option value="">Selecione o motivo...</option>
+                                <option value="Sucesso no Desmame">Sucesso no Desmame</option>
+                                <option value="Extubação Paliativa">Extubação Paliativa</option>
+                                <option value="Óbito">Óbito</option>
+                                <option value="Traqueostomia">Traqueostomia</option>
+                            </select>
+                        )}
+                    </div>
+                    
+                    {/* Extubação Acidental */}
+                    <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
+                        <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Extubação Acidental?</p>
+                        <div className="flex gap-4">
+                            <button type="button" onClick={() => setHouveAspiracao(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${houveAspiracao === true ? 'bg-rose-100 border-rose-500 text-rose-700' : 'bg-white text-slate-400'}`}>SIM</button>
+                            <button type="button" onClick={() => setHouveAspiracao(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${houveAspiracao === false ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>NÃO</button>
+                        </div>
+                    </div>
+
+                    <div className="p-6 bg-slate-100 dark:bg-slate-950 rounded-3xl mt-6">
+                        <p className="font-bold text-sm uppercase tracking-widest text-slate-700 dark:text-slate-200 mb-4">Desfecho Geral do Plantão</p>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            {(['Nenhum', 'Alta', 'Evasão', 'Óbito'] as const).map(d => (
+                            <button key={d} type="button" onClick={() => {setDesfechoPlantao(d); setDataDesfecho(new Date().toLocaleString('pt-BR'));}} className={`py-4 rounded-2xl font-black text-[10px] uppercase border-2 transition-all ${desfechoPlantao === d ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg' : 'bg-white dark:bg-slate-900 text-slate-400'}`}>{d === 'Nenhum' ? 'CONTINUANTE' : d}</button>
+                            ))}
+                        </div>
+                    </div>
                 </div>
                 <button type="button" onClick={() => setActiveSection('periodo')} className="mt-12 w-full py-4 bg-rose-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-rose-700 transition-all">Próxima Etapa</button>
              </div>

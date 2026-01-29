@@ -39,12 +39,18 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
   const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
   const [isSavingRoster, setIsSavingRoster] = useState(false);
   const [staffSearch, setStaffSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'admin' | 'user'>('all');
+  const [hoveredDate, setHoveredDate] = useState<string | null>(null);
+  
+  // Estado para Modal de Seleção de Turno (Quick Pick)
+  const [activeSlot, setActiveSlot] = useState<{date: string, period: 'Manhã'|'Tarde'|'Noite'} | null>(null);
+  const [modalSearch, setModalSearch] = useState('');
 
   // Estados dos Indicadores
   const [dashMonth, setDashMonth] = useState(new Date().getMonth());
   const [dashYear, setDashYear] = useState(new Date().getFullYear());
 
-  // Estados para Ajustes (Catálogo manual opcional)
+  // Estados para Ajustes
   const [newName, setNewName] = useState('');
   const [newType, setNewType] = useState<'medico' | 'enfermeiro'>('medico');
   const [isAddingStaff, setIsAddingStaff] = useState(false);
@@ -83,7 +89,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
 
   useEffect(() => { loadData(); }, [monthYearRoster, dashMonth, dashYear, currentTab]);
 
-  // --- Handlers de Usuários ---
   const handleApprove = async (userId: string) => {
     try {
       await approveUser(userId);
@@ -99,7 +104,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
     } catch (err: any) { alert(`Erro: ${err.message}`); }
   };
 
-  // --- Handlers de Escala (Drag and Drop) ---
+  // --- Funções de Escala ---
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
   const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay();
   const monthName = (m: number) => new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date(2024, m));
@@ -109,24 +114,53 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
     (window as any).draggedName = name;
   };
 
-  const handleDrop = (e: React.DragEvent, date: string, period: 'Manhã' | 'Tarde' | 'Noite') => {
-    e.preventDefault();
-    const name = e.dataTransfer.getData('userName') || (window as any).draggedName;
-    if (!name) return;
-    
+  // Lógica centralizada para adicionar staff
+  const addStaffToRosterLogic = (date: string, period: string, name: string) => {
     setRoster(prev => {
       const existing = prev.find(s => s.date === date && s.period === period);
       if (existing) {
         if (existing.staff.includes(name)) return prev;
         return prev.map(s => s === existing ? { ...s, staff: [...s.staff, name] } : s);
       }
-      return [...prev, { id: Math.random().toString(), date, period, staff: [name] }];
+      return [...prev, { id: Math.random().toString(), date, period: period as any, staff: [name] }];
     });
+  };
+
+  const handleDrop = (e: React.DragEvent, date: string, period: 'Manhã' | 'Tarde' | 'Noite') => {
+    e.preventDefault();
+    const name = e.dataTransfer.getData('userName') || (window as any).draggedName;
+    if (!name) return;
+    addStaffToRosterLogic(date, period, name);
     (window as any).draggedName = null;
   };
 
   const removeStaffFromRoster = (date: string, period: string, name: string) => {
     setRoster(prev => prev.map(s => (s.date === date && s.period === period) ? { ...s, staff: s.staff.filter(n => n !== name) } : s).filter(s => s.staff.length > 0));
+  };
+
+  // Função Toggle usada pelo Modal
+  const toggleStaffInActiveSlot = (name: string) => {
+    if (!activeSlot) return;
+    const { date, period } = activeSlot;
+    
+    const existingShift = roster.find(s => s.date === date && s.period === period);
+    const isPresent = existingShift?.staff.includes(name);
+
+    if (isPresent) {
+      removeStaffFromRoster(date, period, name);
+    } else {
+      addStaffToRosterLogic(date, period, name);
+    }
+  };
+
+  const clearDay = (date: string) => {
+    if(!confirm(`Limpar todos os turnos do dia ${date}?`)) return;
+    setRoster(prev => prev.filter(s => s.date !== date));
+  };
+
+  const clearMonth = () => {
+    if(!confirm(`ATENÇÃO: Isso apagará toda a escala de ${monthName(currentMonth)}. Continuar?`)) return;
+    setRoster([]);
   };
 
   const saveRoster = async () => {
@@ -140,7 +174,46 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
     finally { setIsSavingRoster(false); }
   };
 
-  // --- Handlers de Mural ---
+  // Cálculo de estatísticas da equipe para a escala
+  const staffStats = useMemo(() => {
+    const stats: Record<string, number> = {};
+    roster.forEach(shift => {
+      shift.staff.forEach(name => {
+        stats[name] = (stats[name] || 0) + 1;
+      });
+    });
+    return stats;
+  }, [roster]);
+  
+  const rosterBalance = useMemo(() => {
+    let manha = 0, tarde = 0, noite = 0;
+    roster.forEach(s => {
+        if(s.period === 'Manhã') manha += s.staff.length;
+        if(s.period === 'Tarde') tarde += s.staff.length;
+        if(s.period === 'Noite') noite += s.staff.length;
+    });
+    return { manha, tarde, noite };
+  }, [roster]);
+
+  const filteredPortalUsers = useMemo(() => {
+    return profiles.filter(p => {
+      const matchesSearch = p.full_name.toLowerCase().includes(staffSearch.toLowerCase());
+      const matchesRole = roleFilter === 'all' || p.role === roleFilter;
+      return p.is_approved && matchesSearch && matchesRole;
+    });
+  }, [profiles, staffSearch, roleFilter]);
+  
+  // Para o Modal: Lista filtrada pela busca do modal
+  const modalUsers = useMemo(() => {
+     return profiles.filter(p => p.is_approved && p.full_name.toLowerCase().includes(modalSearch.toLowerCase()));
+  }, [profiles, modalSearch]);
+
+  const isUserScheduledOnHoveredDate = (userName: string) => {
+      if (!hoveredDate) return false;
+      return roster.some(s => s.date === hoveredDate && s.staff.includes(userName));
+  };
+
+  // Mural e Ajustes handlers (Mantidos)
   const handleAddAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newMessage.trim()) return;
@@ -161,7 +234,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
     } catch (err) { alert("Erro ao excluir."); }
   };
 
-  // --- Handlers de Ajustes (Catálogo manual opcional) ---
   const handleAddStaffToCatalog = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
@@ -183,15 +255,10 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
     } catch (err: any) { alert("Erro ao remover."); }
   };
 
-  // Membros aprovados para a escala (APENAS USUÁRIOS DO PORTAL)
-  const approvedPortalUsers = useMemo(() => {
-    return profiles.filter(p => p.is_approved && p.full_name.toLowerCase().includes(staffSearch.toLowerCase()));
-  }, [profiles, staffSearch]);
-
   if (loading) return <div className="h-screen flex items-center justify-center dark:bg-slate-950 text-indigo-500"><i className="fas fa-circle-notch fa-spin text-4xl"></i></div>;
 
   return (
-    <div className="flex h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:white overflow-hidden font-sans">
+    <div className="flex h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-white overflow-hidden font-sans">
       
       {/* Sidebar Admin */}
       <aside className="w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col p-6 shrink-0 shadow-sm no-print sidebar-admin">
@@ -201,7 +268,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
          </div>
          <nav className="flex-1 space-y-2">
             <button onClick={() => setCurrentTab('dashboard')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${currentTab === 'dashboard' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><i className="fas fa-chart-bar w-5"></i> Indicadores</button>
-            <button onClick={() => setCurrentTab('roster')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${currentTab === 'roster' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><i className="fas fa-calendar-alt w-5"></i> Escala Equipe</button>
+            <button onClick={() => setCurrentTab('roster')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${currentTab === 'roster' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><i className="fas fa-calendar-alt w-5"></i> Gestão de Escala</button>
             <button onClick={() => setCurrentTab('usuarios')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${currentTab === 'usuarios' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><i className="fas fa-users-cog w-5"></i> Gestão Equipe</button>
             <button onClick={() => setCurrentTab('mural')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${currentTab === 'mural' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><i className="fas fa-bullhorn w-5"></i> Mural</button>
             <button onClick={() => setCurrentTab('ajustes')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${currentTab === 'ajustes' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><i className="fas fa-cog w-5"></i> Ajustes</button>
@@ -213,23 +280,25 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
       </aside>
 
       {/* Área Principal Admin */}
-      <main className="flex-1 p-10 overflow-y-auto bg-slate-50 dark:bg-slate-950 print:p-0 print:bg-white">
+      <main className="flex-1 p-10 overflow-y-auto bg-slate-50 dark:bg-slate-950 print:p-0 print:bg-white relative">
         
-        <header className="mb-10 flex justify-between items-center no-print">
+        <header className="mb-8 flex justify-between items-center no-print">
           <div>
             <h2 className="text-3xl font-display font-bold">
-              {currentTab === 'roster' ? 'Gestão de Escala' : currentTab === 'mural' ? 'Mural de Avisos' : currentTab === 'usuarios' ? 'Gestão de Usuários' : currentTab === 'ajustes' ? 'Configurações' : 'Indicadores Clínicos'}
+              {currentTab === 'roster' ? 'Planejamento de Escala' : currentTab === 'mural' ? 'Mural de Avisos' : currentTab === 'usuarios' ? 'Gestão de Usuários' : currentTab === 'ajustes' ? 'Configurações' : 'Indicadores Clínicos'}
             </h2>
             <p className="text-slate-500 dark:text-slate-400 font-medium">Controle da operação UTI</p>
           </div>
 
           <div className="flex items-center gap-4">
-            {currentTab === 'dashboard' && (
-              <button onClick={() => window.print()} className="px-6 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-bold uppercase tracking-widest text-slate-600 dark:text-slate-300 hover:bg-slate-100 transition-all flex items-center gap-2">
-                <i className="fas fa-file-pdf text-rose-500"></i> Exportar PDF
-              </button>
+            {currentTab === 'roster' && (
+               <div className="flex gap-2 mr-4">
+                  <button onClick={clearMonth} className="px-5 py-2.5 bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-rose-100 transition-all flex items-center gap-2">
+                    <i className="fas fa-trash-alt"></i> Limpar Mês
+                  </button>
+               </div>
             )}
-
+            
             {(currentTab === 'dashboard' || currentTab === 'roster') && (
               <div className="flex items-center gap-4 bg-white dark:bg-slate-900 p-2 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
                   <button onClick={() => {
@@ -257,103 +326,193 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
         {currentTab === 'usuarios' && <UserManagementView users={profiles} onUpdateRole={handleUpdateRole} onApprove={handleApprove} />}
 
         {currentTab === 'roster' && (
-          <div className="flex gap-10 animate-fadeIn h-[calc(100vh-180px)]">
-            {/* Sidebar de Profissionais (MELHORADA: APENAS USUÁRIOS REAIS DO PORTAL) */}
-            <div className="w-80 flex flex-col gap-6 no-print">
-              <div className="bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-sm flex-1 flex flex-col overflow-hidden">
-                <div className="mb-6">
-                  <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Equipe do Portal</h3>
-                  <div className="relative">
-                    <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]"></i>
-                    <input 
-                      type="text" 
-                      placeholder="Filtrar por nome..." 
-                      value={staffSearch}
-                      onChange={e => setStaffSearch(e.target.value)}
-                      className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl text-xs outline-none focus:ring-2 focus:ring-indigo-500/50"
-                    />
+          <div className="flex gap-8 animate-fadeIn h-[calc(100vh-180px)]">
+            {/* Sidebar de Equipe Estilo "Card Deck" */}
+            <div className="w-80 flex flex-col gap-4 no-print">
+              <div className="bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-sm flex-1 flex flex-col overflow-hidden relative">
+                <div className="mb-6 space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Equipe</h3>
+                    <span className="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 text-[9px] font-bold px-2 py-1 rounded-full">{filteredPortalUsers.length}</span>
+                  </div>
+                  
+                  {/* Busca e Filtros */}
+                  <div className="space-y-3">
+                    <div className="relative group">
+                      <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] group-focus-within:text-indigo-500 transition-colors"></i>
+                      <input 
+                        type="text" 
+                        placeholder="Buscar..." 
+                        value={staffSearch}
+                        onChange={e => setStaffSearch(e.target.value)}
+                        className="w-full pl-9 pr-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl text-xs outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all font-medium"
+                      />
+                    </div>
+                    <div className="flex gap-1 p-1 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700">
+                        {(['all', 'admin', 'user'] as const).map(f => (
+                          <button key={f} onClick={() => setRoleFilter(f)} className={`flex-1 py-1.5 rounded-lg text-[9px] font-bold uppercase transition-all ${roleFilter === f ? 'bg-white dark:bg-slate-600 shadow-sm text-indigo-600 dark:text-white' : 'text-slate-400'}`}>
+                            {f === 'all' ? 'Todos' : f === 'admin' ? 'Adm' : 'Fisio'}
+                          </button>
+                        ))}
+                    </div>
                   </div>
                 </div>
                 
-                <div className="flex-1 overflow-y-auto pr-2 space-y-2">
-                  {approvedPortalUsers.length > 0 ? approvedPortalUsers.map(u => (
+                <div className="flex-1 overflow-y-auto pr-2 space-y-3">
+                  {filteredPortalUsers.length > 0 ? filteredPortalUsers.map(u => {
+                    const scheduledOnHover = isUserScheduledOnHoveredDate(u.full_name);
+                    const count = staffStats[u.full_name] || 0;
+                    
+                    return (
                     <div 
                       key={u.id} 
                       draggable 
                       onDragStart={(e) => handleDragStart(e, u.full_name)} 
-                      className="group p-3 bg-slate-50 dark:bg-slate-800 rounded-xl text-xs font-bold cursor-move border border-slate-100 dark:border-slate-700 hover:bg-indigo-50 hover:border-indigo-200 dark:hover:bg-indigo-900/40 transition-all flex items-center justify-between"
+                      className={`group relative p-3 rounded-2xl border cursor-move transition-all duration-200 select-none
+                        ${scheduledOnHover 
+                            ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800' 
+                            : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 hover:shadow-md'
+                        }
+                      `}
                     >
-                      <div className="flex items-center gap-2 truncate">
-                        <div className="w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center text-[10px] text-indigo-600 dark:text-indigo-400 shrink-0 uppercase">
-                          {u.full_name[0]}
-                        </div>
-                        <span className="truncate">{u.full_name}</span>
+                      <div className="flex items-center justify-between">
+                         <div className="flex items-center gap-3">
+                            <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-[10px] font-bold shrink-0 uppercase shadow-sm ${u.role === 'admin' ? 'bg-gradient-to-br from-indigo-500 to-indigo-700 text-white' : 'bg-gradient-to-br from-slate-100 to-slate-200 text-slate-500 dark:from-slate-700 dark:to-slate-600 dark:text-slate-300'}`}>
+                              {u.full_name.substring(0, 2)}
+                            </div>
+                            <div className="flex flex-col">
+                                <span className="text-xs font-bold text-slate-700 dark:text-slate-200 leading-tight">{u.full_name.split(' ')[0]} {u.full_name.split(' ')[1]?.[0]}.</span>
+                                <span className="text-[9px] opacity-50 font-bold uppercase">{u.role === 'admin' ? 'Coordenador' : 'Fisioterapeuta'}</span>
+                            </div>
+                         </div>
+                         <div className={`flex flex-col items-center justify-center w-8 h-8 rounded-lg ${count > 0 ? 'bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400' : 'bg-slate-50 dark:bg-slate-800 text-slate-300'}`}>
+                            <span className="text-xs font-black">{count}</span>
+                         </div>
                       </div>
-                      <span className={`text-[8px] px-1.5 py-0.5 rounded shrink-0 ${u.role === 'admin' ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'}`}>
-                        {u.role === 'admin' ? 'ADM' : 'FIS'}
-                      </span>
+                      {scheduledOnHover && (
+                          <div className="absolute inset-0 border-2 border-emerald-500 rounded-2xl pointer-events-none animate-pulse"></div>
+                      )}
                     </div>
-                  )) : (
-                    <div className="flex flex-col items-center justify-center py-10 text-center opacity-40">
-                      <i className="fas fa-user-slash text-2xl mb-2"></i>
-                      <p className="text-[10px] font-bold">Nenhum profissional<br/>encontrado.</p>
+                  )}) : (
+                    <div className="flex flex-col items-center justify-center py-10 text-center opacity-30">
+                      <i className="fas fa-ghost text-2xl mb-2"></i>
+                      <p className="text-[10px] font-bold">Ninguém encontrado.</p>
                     </div>
                   )}
                 </div>
                 
-                <div className="mt-6 pt-4 border-t border-slate-50 dark:border-slate-800">
-                  <p className="text-[9px] text-slate-400 italic mb-4">Arraste os nomes para os turnos do calendário.</p>
+                <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
                   <button onClick={saveRoster} disabled={isSavingRoster} className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold uppercase text-xs shadow-lg hover:bg-indigo-700 transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50">
-                    {isSavingRoster ? <i className="fas fa-circle-notch fa-spin"></i> : <><i className="fas fa-save"></i> Salvar Escala</>}
+                    {isSavingRoster ? <i className="fas fa-circle-notch fa-spin"></i> : <><i className="fas fa-cloud-upload-alt"></i> Salvar Alterações</>}
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* Calendário da Escala (Melhorado visualmente) */}
-            <div className="flex-1 overflow-y-auto bg-white dark:bg-slate-900 rounded-[3rem] p-8 border border-slate-100 dark:border-slate-800 shadow-sm">
-               <div className="grid grid-cols-7 gap-4">
+            {/* Calendário da Escala Estilo "Shift Grid" */}
+            <div className="flex-1 overflow-y-auto bg-white dark:bg-slate-900 rounded-[3rem] p-8 border border-slate-100 dark:border-slate-800 shadow-sm relative">
+               
+               {/* Barra de Cobertura */}
+               <div className="flex items-center justify-between mb-6 px-4 py-3 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-slate-100 dark:border-slate-800">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Cobertura Mensal</span>
+                  <div className="flex gap-6">
+                      <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 rounded-full bg-amber-400"></div>
+                          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">Manhã: {rosterBalance.manha}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 rounded-full bg-blue-400"></div>
+                          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">Tarde: {rosterBalance.tarde}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 rounded-full bg-indigo-400"></div>
+                          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">Noite: {rosterBalance.noite}</span>
+                      </div>
+                  </div>
+               </div>
+
+               <div className="grid grid-cols-7 gap-3">
                   {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(d => (
-                    <div key={d} className="text-center text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{d}</div>
+                    <div key={d} className="text-center text-[10px] font-black text-slate-300 uppercase tracking-widest mb-2">{d}</div>
                   ))}
-                  {Array.from({ length: firstDayOfMonth }).map((_, i) => <div key={`empty-${i}`}></div>)}
+                  {Array.from({ length: firstDayOfMonth }).map((_, i) => <div key={`empty-${i}`} className="bg-slate-50/50 dark:bg-slate-800/20 rounded-3xl h-[180px] border border-dashed border-slate-100 dark:border-slate-800"></div>)}
                   {Array.from({ length: daysInMonth }).map((_, i) => {
                     const day = i + 1;
                     const dateStr = `${day.toString().padStart(2, '0')}/${(currentMonth + 1).toString().padStart(2, '0')}`;
                     const isToday = day === new Date().getDate() && currentMonth === new Date().getMonth();
                     
                     return (
-                      <div key={day} className={`min-h-[140px] border rounded-[2rem] p-3 flex flex-col gap-2 transition-all ${isToday ? 'border-indigo-200 bg-indigo-50/10 dark:bg-indigo-900/5' : 'border-slate-50 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/20'}`}>
-                        <div className="flex justify-between items-center mb-1">
-                          <span className={`text-[11px] font-black ${isToday ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-300'}`}>{day}</span>
-                          {isToday && <div className="w-1 h-1 bg-indigo-500 rounded-full"></div>}
+                      <div 
+                        key={day} 
+                        onMouseEnter={() => setHoveredDate(dateStr)}
+                        onMouseLeave={() => setHoveredDate(null)}
+                        className={`group/day min-h-[180px] border rounded-[2rem] p-2 flex flex-col gap-1.5 transition-all relative 
+                            ${isToday 
+                                ? 'border-indigo-200 bg-indigo-50/20 dark:bg-indigo-900/10 shadow-sm ring-1 ring-indigo-100' 
+                                : 'border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900/50 hover:border-slate-300 dark:hover:border-slate-600'
+                            }`}
+                      >
+                        <div className="flex justify-between items-center px-2 py-1">
+                          <span className={`text-xs font-black ${isToday ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'}`}>{day}</span>
+                          <button onClick={() => clearDay(dateStr)} className="opacity-0 group-hover/day:opacity-100 w-5 h-5 rounded bg-rose-50 dark:bg-rose-900/30 text-rose-500 text-[10px] transition-all flex items-center justify-center hover:bg-rose-100">
+                            <i className="fas fa-eraser"></i>
+                          </button>
                         </div>
-                        {(['Manhã', 'Tarde', 'Noite'] as const).map(period => {
-                          const shift = roster.find(s => s.date === dateStr && s.period === period);
-                          return (
-                            <div 
-                              key={period}
-                              onDragOver={(e) => e.preventDefault()}
-                              onDrop={(e) => handleDrop(e, dateStr, period)}
-                              className={`p-1.5 rounded-xl text-[9px] min-h-[32px] border border-dashed transition-colors flex flex-wrap gap-1 content-start ${
-                                period === 'Manhã' ? 'border-indigo-100 dark:border-indigo-900/40 bg-indigo-50/30 dark:bg-indigo-900/10' : 
-                                period === 'Tarde' ? 'border-amber-100 dark:border-amber-900/40 bg-amber-50/30 dark:bg-amber-900/10' : 
-                                'border-purple-100 dark:border-purple-900/40 bg-purple-50/30 dark:bg-purple-900/10'
-                              } hover:border-slate-300 dark:hover:border-slate-600`}
-                            >
-                              <span className="font-black opacity-30 select-none">{period[0]}</span>
-                              {shift?.staff.map(name => (
-                                <span 
-                                  key={name} 
-                                  onClick={() => removeStaffFromRoster(dateStr, period, name)} 
-                                  className="bg-white dark:bg-slate-800 px-1.5 py-0.5 rounded-lg shadow-sm border border-slate-100 dark:border-slate-700 cursor-pointer hover:bg-rose-50 hover:text-rose-500 hover:border-rose-200 transition-all truncate max-w-full"
+                        
+                        <div className="flex-1 flex flex-col gap-1">
+                            {(['Manhã', 'Tarde', 'Noite'] as const).map(period => {
+                            const shift = roster.find(s => s.date === dateStr && s.period === period);
+                            const hasStaff = shift && shift.staff.length > 0;
+                            
+                            // Cores de fundo e borda baseadas no turno
+                            const themeClasses = period === 'Manhã' 
+                                ? 'bg-amber-50/50 border-amber-100/50 hover:border-amber-300 dark:bg-amber-900/10 dark:border-amber-900/30' 
+                                : period === 'Tarde' 
+                                    ? 'bg-sky-50/50 border-sky-100/50 hover:border-sky-300 dark:bg-sky-900/10 dark:border-sky-900/30'
+                                    : 'bg-indigo-50/50 border-indigo-100/50 hover:border-indigo-300 dark:bg-indigo-900/10 dark:border-indigo-900/30';
+                            
+                            const iconClass = period === 'Manhã' ? 'fa-sun text-amber-400' : period === 'Tarde' ? 'fa-cloud-sun text-sky-400' : 'fa-moon text-indigo-400';
+
+                            return (
+                                <div 
+                                    key={period}
+                                    onClick={() => {
+                                      setActiveSlot({date: dateStr, period});
+                                      setModalSearch('');
+                                    }}
+                                    onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add('scale-[1.02]', 'shadow-md'); }}
+                                    onDragLeave={(e) => { e.currentTarget.classList.remove('scale-[1.02]', 'shadow-md'); }}
+                                    onDrop={(e) => { e.currentTarget.classList.remove('scale-[1.02]', 'shadow-md'); handleDrop(e, dateStr, period); }}
+                                    className={`
+                                        flex-1 rounded-xl border border-dashed p-1 transition-all flex flex-col justify-start relative group/slot cursor-pointer
+                                        ${themeClasses}
+                                        ${hasStaff ? 'border-solid' : 'opacity-70 hover:opacity-100'}
+                                    `}
                                 >
-                                  {name.split(' ')[0]}
-                                </span>
-                              ))}
-                            </div>
-                          );
-                        })}
+                                    {/* Ícone de fundo sutil */}
+                                    {!hasStaff && <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/slot:opacity-20 pointer-events-none"><i className={`fas ${iconClass} text-xs`}></i></div>}
+
+                                    {/* Lista de Profissionais (Pílulas) */}
+                                    <div className="flex flex-wrap gap-1 content-start pointer-events-none">
+                                        {shift?.staff.map(name => (
+                                            <div key={name} className="flex items-center gap-1 bg-white dark:bg-slate-800 pr-1.5 pl-1 py-0.5 rounded-md shadow-sm border border-slate-100 dark:border-slate-700 w-full group/pill pointer-events-auto">
+                                                <div className={`w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold text-white shrink-0 ${period === 'Manhã' ? 'bg-amber-400' : period === 'Tarde' ? 'bg-sky-400' : 'bg-indigo-400'}`}>
+                                                    {name[0]}
+                                                </div>
+                                                <span className="text-[8px] font-bold truncate flex-1 text-slate-700 dark:text-slate-300">{name.split(' ')[0]}</span>
+                                                <button 
+                                                  onClick={(e) => { e.stopPropagation(); removeStaffFromRoster(dateStr, period, name); }} 
+                                                  className="text-slate-300 hover:text-rose-500 transition-colors opacity-0 group-hover/pill:opacity-100"
+                                                >
+                                                    <i className="fas fa-times text-[8px]"></i>
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                            })}
+                        </div>
                       </div>
                     );
                   })}
@@ -362,6 +521,64 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
           </div>
         )}
 
+        {/* Modal de Seleção Rápida (Quick Pick) */}
+        {activeSlot && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setActiveSlot(null)}></div>
+                <div className="relative bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl w-full max-w-lg overflow-hidden flex flex-col animate-fadeIn border border-white/20 h-[80vh]">
+                    <div className="px-8 py-6 border-b border-slate-100 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 backdrop-blur-xl">
+                        <div className="flex justify-between items-center mb-1">
+                           <h3 className="text-xl font-bold dark:text-white flex items-center gap-2">
+                             <span className={`w-3 h-3 rounded-full ${activeSlot.period === 'Manhã' ? 'bg-amber-400' : activeSlot.period === 'Tarde' ? 'bg-sky-400' : 'bg-indigo-400'}`}></span>
+                             {activeSlot.period}
+                           </h3>
+                           <button onClick={() => setActiveSlot(null)} className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-rose-100 hover:text-rose-500 transition-colors flex items-center justify-center"><i className="fas fa-times"></i></button>
+                        </div>
+                        <p className="text-sm text-slate-500 font-bold uppercase tracking-wider">{activeSlot.date} • {currentYear}</p>
+                    </div>
+
+                    <div className="p-4 border-b border-slate-100 dark:border-slate-800">
+                        <div className="relative">
+                            <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input 
+                                autoFocus
+                                type="text" 
+                                placeholder="Filtrar profissionais..." 
+                                value={modalSearch} 
+                                onChange={e => setModalSearch(e.target.value)}
+                                className="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-800 border-none rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto p-4 space-y-2">
+                        {modalUsers.map(user => {
+                            const isSelected = roster.find(s => s.date === activeSlot.date && s.period === activeSlot.period)?.staff.includes(user.full_name);
+                            return (
+                                <button 
+                                    key={user.id}
+                                    onClick={() => toggleStaffInActiveSlot(user.full_name)}
+                                    className={`w-full p-3 rounded-2xl flex items-center justify-between border-2 transition-all ${isSelected ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-500' : 'bg-white dark:bg-slate-800 border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/80'}`}
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold uppercase ${isSelected ? 'bg-emerald-500 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'}`}>
+                                            {user.full_name.substring(0, 2)}
+                                        </div>
+                                        <div className="text-left">
+                                            <p className={`text-sm font-bold ${isSelected ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200'}`}>{user.full_name}</p>
+                                            <p className="text-[9px] uppercase font-bold opacity-60 dark:text-slate-400">{user.role}</p>
+                                        </div>
+                                    </div>
+                                    {isSelected && <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs"><i className="fas fa-check"></i></div>}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            </div>
+        )}
+
+        {/* Mural e Ajustes Tabs (Mantidas) */}
         {currentTab === 'mural' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 animate-fadeIn">
             <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm h-fit">

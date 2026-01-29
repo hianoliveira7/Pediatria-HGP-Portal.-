@@ -1,5 +1,4 @@
 
-
 export type CardTheme = 'blue' | 'pink' | 'yellow' | 'green' | 'purple';
 
 export interface ResourceItem {
@@ -98,4 +97,16 @@ export interface DashboardData {
   inventory: Ventilator[];
   roster: DutyShift[];
   protocols: ProtocolDocument[];
+  // Novos Campos
+  mobilizationLighthouse: {
+    green: number; // Mobilizados
+    yellow: number; // Contraindicados/Sedados
+    red: number; // Não mobilizados (Oportunidade perdida)
+  };
+  avgTimeEarlyMobility: string; // Dias até a primeira mobilização
+  extubationRiskMatrix: {
+    mrc: number;
+    daysVM: number;
+    status: 'sucesso' | 'falha';
+  }[];
 }
