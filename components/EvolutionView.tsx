@@ -36,7 +36,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   // Identificação e Equipe
   const [medico, setMedico] = useState('');
   const [enfermeiro, setEnfermeiro] = useState('');
-  // HDA removido conforme solicitado
 
   // Metas
   const [metasMotoras, setMetasMotoras] = useState<string[]>([]);
@@ -64,19 +63,19 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   const [esforcoResp, setEsforcoResp] = useState('AUSENTE');
   const [auscultaPulmonar, setAuscultaPulmonar] = useState('');
 
-  // Imagens (Novo)
+  // Imagens
   const [examesImagem, setExamesImagem] = useState('');
   const [raioX, setRaioX] = useState('');
 
   // Funcional
   const [nivelIndependencia, setNivelIndependencia] = useState('DEPENDENTE');
   const [currentIms, setCurrentIms] = useState('');
-  const [mrcScore, setMrcScore] = useState(''); // Alterado para numérico (dropdown)
+  const [mrcScore, setMrcScore] = useState(''); 
 
   // Observações por Turno
   const [obs, setObs] = useState({ 'Manhã': '', 'Tarde': '', 'Noite': '' });
 
-  // Ocorrências (Restauradas)
+  // Ocorrências
   const [treElegivel, setTreElegivel] = useState<boolean | null>(null);
   const [dataTre, setDataTre] = useState('');
   const [motivoNaoTre, setMotivoNaoTre] = useState('');
@@ -85,7 +84,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   const [falhaExtubacao, setFalhaExtubacao] = useState<boolean | null>(null);
   const [dataFalhaExt, setDataFalhaExt] = useState('');
   const [motivoFalhaExt, setMotivoFalhaExt] = useState('');
-  const [houveAspiracao, setHouveAspiracao] = useState<boolean | null>(null); // Extubação acidental
+  const [houveAspiracao, setHouveAspiracao] = useState<boolean | null>(null); 
   const [dataAspiracao, setDataAspiracao] = useState('');
 
   // Desfecho Final
@@ -187,20 +186,13 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
       turno, 
       medico: medico || null, 
       enfermeiro: enfermeiro || null, 
-      hda: null, // Campo removido da UI
-      
-      // Avaliação Clínica
       is_sedated: isSedated,
       rass: isSedated ? rass : null,
       glasgow: !isSedated ? glasgow : null,
       nivel_independencia: nivelIndependencia,
-      
-      // Cardio
       ritmo_cardiaco: ritmoCardiaco,
       hemodinamica, 
       dvas: dvas || 'SEM USO', 
-      
-      // Respiratória
       is_vm: isVM, 
       modo_vm: modoVM || null, 
       parametros_vm: parametrosVM || null,
@@ -210,23 +202,15 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
       spo2: spo2 || null, 
       esforco_resp: esforcoResp, 
       ausculta_pulmonar: auscultaPulmonar || null,
-      
-      // Imagens
       exames_imagem: examesImagem || null, 
       raio_x: raioX || null,
-      
-      // Funcional
-      ims_score: currentIms ? parseInt(currentIms) : null,
-      forca_muscular: mrcScore || null, // Salva o score numérico
-      
+      ims_score: currentIms,
+      forca_muscular: mrcScore,
       metas_motoras: metasMotoras, 
       metas_resp: metasResp,
-      
       obs_manha: turno === 'Manhã' ? obs['Manhã'] : null, 
       obs_tarde: turno === 'Tarde' ? obs['Tarde'] : null, 
       obs_noite: turno === 'Noite' ? obs['Noite'] : null,
-      
-      // Ocorrências
       tre_elegivel: treElegivel, 
       data_tre: dataTre || null, 
       motivo_nao_tre: motivoNaoTre || null,
@@ -237,8 +221,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
       motivo_falha_ext: motivoFalhaExt || null, 
       houve_aspiracao: houveAspiracao, 
       data_aspiracao: dataAspiracao || null,
-      
-      desfecho_plantao: desfechoPlantao, 
+      desfecho_plantao: desfechoPlantao === 'Nenhum' ? 'CONTINUANTE' : desfechoPlantao, 
       data_desfecho: dataDesfecho || null,
       condutas_motoras: recomendaMotoras, 
       condutas_resp: recomendaResp, 
@@ -251,7 +234,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
       setShowReport(true);
     } catch (err: any) {
       console.error("Erro Supabase:", err);
-      setErrorMsg(`Erro: ${err.message}`);
+      setErrorMsg(`Erro no Banco de Dados: ${err.message || 'Verifique sua conexão e os dados preenchidos.'}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -324,9 +307,31 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                       )}
                     </div>
                   ) : (
-                    <div className="p-4 bg-indigo-50 dark:bg-indigo-900/30 rounded-2xl border border-indigo-100 dark:border-indigo-800 flex items-center justify-between">
-                      <div><span className="font-bold text-slate-800 dark:text-white">{selectedPatient.patient_name}</span><p className="text-[10px] font-bold text-indigo-500 uppercase">Leito {selectedPatient.leito} • Posto {selectedPatient.posto}</p></div>
-                      <button type="button" onClick={() => setSelectedPatient(null)} className="text-rose-500 hover:bg-rose-50 p-2 rounded-lg transition-all"><i className="fas fa-times-circle text-xl"></i></button>
+                    <div className="p-5 bg-indigo-50 dark:bg-indigo-900/30 rounded-3xl border border-indigo-100 dark:border-indigo-800 flex flex-col gap-3 relative overflow-hidden group">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="font-bold text-slate-800 dark:text-white text-lg leading-tight block">{selectedPatient.patient_name}</span>
+                          <p className="text-[10px] font-black text-indigo-600 uppercase tracking-widest mt-0.5">Leito {selectedPatient.leito} • Posto {selectedPatient.posto}</p>
+                        </div>
+                        <button type="button" onClick={() => setSelectedPatient(null)} className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-rose-500 hover:bg-rose-50 transition-all">
+                          <i className="fas fa-times"></i>
+                        </button>
+                      </div>
+                      
+                      {/* Diagnóstico em Destaque */}
+                      <div className="pt-3 mt-1 border-t border-indigo-100/50 dark:border-indigo-800/50">
+                        <div className="flex gap-2">
+                           <i className="fas fa-file-medical-alt text-indigo-400 mt-1 shrink-0"></i>
+                           <div>
+                              <p className="text-[9px] font-black text-indigo-400 uppercase tracking-tighter mb-0.5">Diagnóstico de Admissão</p>
+                              <p className="text-xs font-bold text-slate-600 dark:text-slate-300 leading-relaxed italic line-clamp-3">
+                                {selectedPatient.diagnostico || 'Não informado.'}
+                              </p>
+                           </div>
+                        </div>
+                      </div>
+                      
+                      <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-200/10 rounded-full -mr-8 -mt-8 blur-2xl"></div>
                     </div>
                   )}
                 </div>
@@ -352,15 +357,11 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                     </div>
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Enfermeiro Responsável</label>
-                      <select value={enfermeiro} onChange={e => setEnfermeiro(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-950 border border-slate-100 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white">
+                      <select value={enfermeiro} onChange={e => setEnfermeiro(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-955 border border-slate-100 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white">
                         <option value="">{isStaffLoading ? "Carregando..." : nursesList.length === 0 ? "Nenhum enfermeiro cadastrado (Vá em ADM)" : "Selecione um enfermeiro..."}</option>
                         {nursesList.map(nur => <option key={nur.id} value={nur.name}>{nur.name}</option>)}
                       </select>
                     </div>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="p-5 bg-indigo-50/30 dark:bg-indigo-900/10 rounded-3xl border border-indigo-100 dark:border-indigo-800"><p className="text-[9px] font-bold text-indigo-500 uppercase mb-2 tracking-widest">Diagnóstico</p><p className="text-sm font-medium text-slate-700 dark:text-slate-300 leading-relaxed">{selectedPatient.diagnostico || 'Não informado'}</p></div>
-                    <div className="p-5 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800"><p className="text-[9px] font-bold text-slate-400 uppercase mb-2 tracking-widest">Comorbidades</p><p className="text-sm italic text-slate-500 dark:text-slate-400 leading-relaxed">{selectedPatient.comorbidades || 'Sem antecedentes'}</p></div>
                   </div>
                 </div>
               )}
@@ -371,8 +372,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
 
         {activeSection === 'avaliacao' && (
           <div className="space-y-8 animate-slideUp">
-            
-            {/* Avaliação Neurológica com Toggle */}
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
               <h4 className="text-[11px] font-black text-indigo-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-brain"></i> Avaliação Neurológica</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -414,7 +413,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
               </div>
             </div>
             
-            {/* Nível de Independência Movido para cá */}
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
                 <h4 className="text-[11px] font-black text-slate-400 uppercase mb-4">Independência Funcional</h4>
                 <select value={nivelIndependencia} onChange={e => setNivelIndependencia(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold dark:text-white outline-none focus:ring-2 focus:ring-indigo-500">
@@ -424,7 +422,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                 </select>
             </div>
 
-            {/* Avaliação Cardiovascular */}
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
               <h4 className="text-[11px] font-black text-rose-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-heartbeat"></i> Avaliação Cardiovascular</h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -460,7 +457,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
               </div>
             </div>
 
-            {/* Avaliação Respiratória Atualizada */}
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
               <h4 className="text-[11px] font-black text-cyan-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-lungs"></i> Avaliação Respiratória</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
@@ -529,7 +525,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
           </div>
         )}
         
-        {/* Nova Seção: Imagens */}
         {activeSection === 'imagens' && (
            <div className="space-y-8 animate-slideUp">
              <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
@@ -543,7 +538,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
            </div>
         )}
 
-        {/* Funcionalidade Atualizada */}
         {activeSection === 'funcionalidade' && (
            <div className="space-y-8 animate-slideUp">
              <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
@@ -555,7 +549,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                            <option value="">Selecione...</option>
                            {Array.from({length: 11}, (_, i) => i).map(v => <option key={v} value={v}>{v}</option>)}
                         </select>
-                        <p className="text-[9px] text-slate-400 mt-2 italic">ICU Mobility Scale (Comparar com admissão)</p>
                     </div>
                     <div>
                         <label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">Força Muscular (MRC 0-60)</label>
@@ -566,7 +559,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                             ))}
                             <option value="60">60 pontos (Força Normal)</option>
                         </select>
-                        <p className="text-[9px] text-slate-400 mt-2 italic">Total Score (0-60)</p>
                     </div>
                 </div>
                 <button type="button" onClick={() => setActiveSection('ocorrencias')} className="mt-8 w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all">Próxima Etapa</button>
@@ -574,14 +566,12 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
            </div>
         )}
 
-        {/* Ocorrências Restauradas Detalhadas */}
         {activeSection === 'ocorrencias' && (
            <div className="space-y-8 animate-slideUp">
              <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
                 <h3 className="text-xl font-display font-bold text-rose-600 mb-10">Ocorrências e Desfechos</h3>
                 
                 <div className="space-y-6">
-                    {/* TRE */}
                     <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
                         <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">TRE Realizado?</p>
                         <div className="flex gap-4 mb-4">
@@ -596,7 +586,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                         )}
                     </div>
 
-                    {/* Falha Extubação */}
                     <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
                         <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Falha de Extubação?</p>
                         <div className="flex gap-4 mb-4">
@@ -608,7 +597,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                         )}
                     </div>
                     
-                    {/* Fim VM */}
                     <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
                         <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Houve Extubação/Fim de VM?</p>
                         <div className="flex gap-4 mb-4">
@@ -626,7 +614,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                         )}
                     </div>
                     
-                    {/* Extubação Acidental */}
                     <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
                         <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Extubação Acidental?</p>
                         <div className="flex gap-4">
