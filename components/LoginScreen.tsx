@@ -112,6 +112,7 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
                   greeting={isRegistering ? "Quase lá!" : "Olá!"} 
                   bubblePosition="top" 
                   shortMode={true} 
+                  showBubble={false}
                 />
             </div>
             <div className="flex flex-col items-center md:items-start">

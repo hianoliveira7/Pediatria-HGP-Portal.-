@@ -63,12 +63,8 @@ const App: React.FC = () => {
       setCurrentUser(profile as UserProfile);
       setUserRole(role === 'admin' ? 'admin' : 'user');
       setIsLoggedIn(true);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Erro ao carregar perfil:", err);
-      // Se houver erro de autenticação ou token inválido ao buscar perfil, força logout
-      if (err.message && (err.message.includes('JWT') || err.message.includes('token'))) {
-         await supabase.auth.signOut();
-      }
       setIsLoggedIn(false);
     }
   };
@@ -80,22 +76,11 @@ const App: React.FC = () => {
   };
 
   useEffect(() => {
-    const initSession = async () => {
-      const { data, error } = await supabase.auth.getSession();
-      
-      if (error) {
-        console.warn("Session error (Invalid Refresh Token), signing out:", error.message);
-        await supabase.auth.signOut();
-        setIsLoggedIn(false);
-        return;
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        validateAndFetchProfile(session.user.id);
       }
-
-      if (data.session) {
-        validateAndFetchProfile(data.session.user.id);
-      }
-    };
-
-    initSession();
+    });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session) {
@@ -105,8 +90,6 @@ const App: React.FC = () => {
         setCurrentUser(null);
         setUserRole('guest');
         setActiveView('home');
-      } else if (event === 'TOKEN_REFRESH_UPDATED') {
-        // Token atualizado com sucesso
       }
     });
 

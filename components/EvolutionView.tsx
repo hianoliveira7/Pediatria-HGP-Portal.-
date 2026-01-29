@@ -1,8 +1,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { fetchAdmissions, saveEvolution, fetchStaffCatalog } from '../services/api';
-import { METAS_MOTORAS, METAS_RESPIRATORIAS, CONDUTAS_MOTORAS, CONDUTAS_RESPIRATORIAS } from '../constants';
+import { fetchAdmissions, saveEvolution, fetchStaffCatalog, fetchConducts } from '../services/api';
+import { CONDUTAS_MOTORAS, CONDUTAS_RESPIRATORIAS } from '../constants';
 
 interface Props {
   posto: 'A' | 'B';
@@ -16,42 +16,35 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [obsTab, setObsTab] = useState<'Manhã' | 'Tarde' | 'Noite'>('Manhã');
   
-  // Estado para o Relatório SBAR
   const [showReport, setShowReport] = useState(false);
   const [reportText, setReportText] = useState('');
   const [copied, setCopied] = useState(false);
 
-  // --- Estados do Formulário ---
   const [searchQuery, setSearchQuery] = useState('');
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState<any | null>(null);
   const [turno, setTurno] = useState('');
 
-  // Catálogo de Profissionais
   const [doctorsList, setDoctorsList] = useState<any[]>([]);
   const [nursesList, setNursesList] = useState<any[]>([]);
+  const [dynamicConducts, setDynamicConducts] = useState<any[]>([]);
   const [isStaffLoading, setIsStaffLoading] = useState(false);
 
-  // Identificação e Equipe
   const [medico, setMedico] = useState('');
   const [enfermeiro, setEnfermeiro] = useState('');
 
-  // Metas
   const [metasMotoras, setMetasMotoras] = useState<string[]>([]);
   const [metasResp, setMetasResp] = useState<string[]>([]);
 
-  // Avaliação Neurológica
   const [isSedated, setIsSedated] = useState<boolean>(false);
   const [rass, setRass] = useState('');
   const [glasgow, setGlasgow] = useState('');
 
-  // Avaliação Cardiovascular
   const [ritmoCardiaco, setRitmoCardiaco] = useState('SINUSAL');
   const [hemodinamica, setHemodinamica] = useState('ESTÁVEL');
   const [dvas, setDvas] = useState('SEM USO DE DVA');
 
-  // Avaliação Respiratória
   const [isVM, setIsVM] = useState<boolean | null>(null);
   const [modoVM, setModoVM] = useState('PCV');
   const [parametrosVM, setParametrosVM] = useState('');
@@ -63,19 +56,15 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   const [esforcoResp, setEsforcoResp] = useState('AUSENTE');
   const [auscultaPulmonar, setAuscultaPulmonar] = useState('');
 
-  // Imagens
   const [examesImagem, setExamesImagem] = useState('');
   const [raioX, setRaioX] = useState('');
 
-  // Funcional
   const [nivelIndependencia, setNivelIndependencia] = useState('DEPENDENTE');
   const [currentIms, setCurrentIms] = useState('');
   const [mrcScore, setMrcScore] = useState(''); 
 
-  // Observações por Turno
   const [obs, setObs] = useState({ 'Manhã': '', 'Tarde': '', 'Noite': '' });
 
-  // Ocorrências
   const [treElegivel, setTreElegivel] = useState<boolean | null>(null);
   const [dataTre, setDataTre] = useState('');
   const [motivoNaoTre, setMotivoNaoTre] = useState('');
@@ -87,28 +76,30 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   const [houveAspiracao, setHouveAspiracao] = useState<boolean | null>(null); 
   const [dataAspiracao, setDataAspiracao] = useState('');
 
-  // Desfecho Final
   const [desfechoPlantao, setDesfechoPlantao] = useState<'Nenhum' | 'Alta' | 'Evasão' | 'Óbito'>('Nenhum');
   const [dataDesfecho, setDataDesfecho] = useState('');
 
-  // Condutas
   const [recomendaMotoras, setRecomendaMotoras] = useState<string[]>([]);
   const [recomendaResp, setRecomendaResp] = useState<string[]>([]);
 
   useEffect(() => {
-    const loadStaff = async () => {
+    const loadInitialData = async () => {
       setIsStaffLoading(true);
       try {
-        const staff = await fetchStaffCatalog();
+        const [staff, conducts] = await Promise.all([
+          fetchStaffCatalog(),
+          fetchConducts()
+        ]);
         setDoctorsList(staff.filter((s: any) => s.type === 'medico'));
         setNursesList(staff.filter((s: any) => s.type === 'enfermeiro'));
+        setDynamicConducts(conducts);
       } catch (err) {
-        console.error("Erro ao carregar catálogo:", err);
+        console.error("Erro ao carregar dados iniciais:", err);
       } finally {
         setIsStaffLoading(false);
       }
     };
-    loadStaff();
+    loadInitialData();
   }, []);
 
   useEffect(() => {
@@ -127,6 +118,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
 
   const generateSBAR = () => {
     const divider = "========================================\n";
+    const formattedDataTre = dataTre ? new Date(dataTre + 'T00:00:00').toLocaleDateString('pt-BR') : '';
     let sbar = `EVOLUÇÃO DE FISIOTERAPIA - SBAR\n\n`;
     sbar += `${divider}SITUAÇÃO\n${divider}`;
     sbar += `LEITO: ${selectedPatient?.leito || 'N/I'} | TURNO: ${turno.toUpperCase()}\n`;
@@ -159,7 +151,9 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     sbar += `FORÇA MUSCULAR (MRC): ${mrcScore}/60\n`;
 
     sbar += `\n${divider}OCORRÊNCIAS\n${divider}`;
-    if (treElegivel !== null) sbar += `TRE: ${treElegivel ? 'Realizado' : 'Não elegível'} ${motivoNaoTre ? `(${motivoNaoTre})` : ''}\n`;
+    if (treElegivel !== null) {
+      sbar += `TRE: ${treElegivel ? 'Realizado em ' + formattedDataTre : 'Não realizado'} ${motivoNaoTre ? `(${motivoNaoTre})` : ''}\n`;
+    }
     if (fimVM) sbar += `EXTUBAÇÃO/FIM VM: Sim - ${motivoFimVM}\n`;
     if (falhaExtubacao) sbar += `FALHA DE EXTUBAÇÃO: Sim - ${motivoFalhaExt}\n`;
     if (houveAspiracao) sbar += `EXTUBAÇÃO ACIDENTAL: Sim\n`;
@@ -186,14 +180,14 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
       turno, 
       medico: medico || null, 
       enfermeiro: enfermeiro || null, 
-      is_sedated: isSedated,
+      is_sedated: isSedated === true,
       rass: isSedated ? rass : null,
-      glasgow: !isSedated ? glasgow : null,
+      glasgow: !isSedated ? (parseInt(glasgow) || null) : null,
       nivel_independencia: nivelIndependencia,
       ritmo_cardiaco: ritmoCardiaco,
       hemodinamica, 
-      dvas: dvas || 'SEM USO', 
-      is_vm: isVM, 
+      dvas: dvas || 'SEM USO DE DVA', 
+      is_vm: isVM === true, 
       modo_vm: modoVM || null, 
       parametros_vm: parametrosVM || null,
       outro_disp: hasOutroDisp ? qualDisp : (isVM ? null : 'Ar Ambiente'), 
@@ -204,22 +198,22 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
       ausculta_pulmonar: auscultaPulmonar || null,
       exames_imagem: examesImagem || null, 
       raio_x: raioX || null,
-      ims_score: currentIms,
-      forca_muscular: mrcScore,
+      ims_score: parseInt(currentIms) || 0,
+      forca_muscular: parseInt(mrcScore) || 0,
       metas_motoras: metasMotoras, 
       metas_resp: metasResp,
       obs_manha: turno === 'Manhã' ? obs['Manhã'] : null, 
       obs_tarde: turno === 'Tarde' ? obs['Tarde'] : null, 
       obs_noite: turno === 'Noite' ? obs['Noite'] : null,
-      tre_elegivel: treElegivel, 
+      tre_elegivel: treElegivel === true, 
       data_tre: dataTre || null, 
       motivo_nao_tre: motivoNaoTre || null,
-      fim_vm: fimVM, 
+      fim_vm: fimVM === true, 
       motivo_fim_vm: motivoFimVM || null, 
-      falha_extubacao: falhaExtubacao, 
+      falha_extubacao: falhaExtubacao === true, 
       data_falha_ext: dataFalhaExt || null,
       motivo_falha_ext: motivoFalhaExt || null, 
-      houve_aspiracao: houveAspiracao, 
+      houve_aspiracao: houveAspiracao === true, 
       data_aspiracao: dataAspiracao || null,
       desfecho_plantao: desfechoPlantao === 'Nenhum' ? 'CONTINUANTE' : desfechoPlantao, 
       data_desfecho: dataDesfecho || null,
@@ -234,7 +228,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
       setShowReport(true);
     } catch (err: any) {
       console.error("Erro Supabase:", err);
-      setErrorMsg(`Erro no Banco de Dados: ${err.message || 'Verifique sua conexão e os dados preenchidos.'}`);
+      setErrorMsg(`Erro no Banco de Dados: ${err.message || 'Verifique sua conexão.'}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -267,6 +261,15 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     );
   }
 
+  // Lista final de condutas: Prioriza o que vem do banco, se vazio usa o fallback das constantes
+  const finalMotorConducts = dynamicConducts.filter(c => c.type === 'motora').length > 0 
+    ? dynamicConducts.filter(c => c.type === 'motora').map(c => c.name)
+    : CONDUTAS_MOTORAS;
+
+  const finalRespConducts = dynamicConducts.filter(c => c.type === 'respiratoria').length > 0 
+    ? dynamicConducts.filter(c => c.type === 'respiratoria').map(c => c.name)
+    : CONDUTAS_RESPIRATORIAS;
+
   const navItems = [
     { id: 'identificacao', label: 'Identificação', icon: 'fas fa-id-card' },
     { id: 'avaliacao', label: 'Avaliação Clínica', icon: 'fas fa-stethoscope' },
@@ -274,7 +277,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     { id: 'funcionalidade', label: 'Funcionalidade', icon: 'fas fa-running' },
     { id: 'ocorrencias', label: 'Ocorrências', icon: 'fas fa-exclamation-circle' },
     { id: 'periodo', label: 'Turno', icon: 'fas fa-clock' },
-    { id: 'recomendacoes', label: 'Condutas', icon: 'fas fa-clipboard-check' },
+    { id: 'recomendacoes', label: 'Condutas', icon: 'fas fa-clipboard-check' }
   ];
 
   return (
@@ -317,21 +320,15 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                           <i className="fas fa-times"></i>
                         </button>
                       </div>
-                      
-                      {/* Diagnóstico em Destaque */}
                       <div className="pt-3 mt-1 border-t border-indigo-100/50 dark:border-indigo-800/50">
                         <div className="flex gap-2">
                            <i className="fas fa-file-medical-alt text-indigo-400 mt-1 shrink-0"></i>
                            <div>
                               <p className="text-[9px] font-black text-indigo-400 uppercase tracking-tighter mb-0.5">Diagnóstico de Admissão</p>
-                              <p className="text-xs font-bold text-slate-600 dark:text-slate-300 leading-relaxed italic line-clamp-3">
-                                {selectedPatient.diagnostico || 'Não informado.'}
-                              </p>
+                              <p className="text-xs font-bold text-slate-600 dark:text-slate-300 leading-relaxed italic line-clamp-3">{selectedPatient.diagnostico || 'Não informado.'}</p>
                            </div>
                         </div>
                       </div>
-                      
-                      <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-200/10 rounded-full -mr-8 -mt-8 blur-2xl"></div>
                     </div>
                   )}
                 </div>
@@ -344,20 +341,19 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                   </div>
                 </div>
               </div>
-
               {selectedPatient && (
                 <div className="space-y-8 animate-fadeIn">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-slate-100 dark:border-slate-700">
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Médico Responsável</label>
-                      <select value={medico} onChange={e => setMedico(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-950 border border-slate-100 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white">
+                      <select value={medico} onChange={e => setMedico(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-950 border border-slate-100 rounded-2xl text-sm font-bold outline-none dark:text-white">
                         <option value="">{isStaffLoading ? "Carregando..." : doctorsList.length === 0 ? "Nenhum médico cadastrado (Vá em ADM)" : "Selecione um médico..."}</option>
                         {doctorsList.map(doc => <option key={doc.id} value={doc.name}>{doc.name}</option>)}
                       </select>
                     </div>
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Enfermeiro Responsável</label>
-                      <select value={enfermeiro} onChange={e => setEnfermeiro(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-955 border border-slate-100 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white">
+                      <select value={enfermeiro} onChange={e => setEnfermeiro(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-955 border border-slate-100 rounded-2xl text-sm font-bold outline-none dark:text-white">
                         <option value="">{isStaffLoading ? "Carregando..." : nursesList.length === 0 ? "Nenhum enfermeiro cadastrado (Vá em ADM)" : "Selecione um enfermeiro..."}</option>
                         {nursesList.map(nur => <option key={nur.id} value={nur.name}>{nur.name}</option>)}
                       </select>
@@ -370,6 +366,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
           </div>
         )}
 
+        {/* ... (Seções de Avaliação, Imagens, Funcionalidade e Ocorrências permanecem inalteradas) ... */}
         {activeSection === 'avaliacao' && (
           <div className="space-y-8 animate-slideUp">
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
@@ -517,7 +514,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
               </div>
               <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Ausculta</label><textarea value={auscultaPulmonar} onChange={e => setAuscultaPulmonar(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl text-xs dark:text-white" rows={2} placeholder="MV+ s/ RA..." /></div>
-                <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Marcadores</label><select value={marcadoresResp} onChange={e => setMarcadoresResp(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none"><option value="ESTÁVEIS">ESTÁVEIS</option><option value="INSTÁVEIS">INSTÁVEIS</option><option value="PIORA CLÍNICA">PIORA CLÍNICA</option><option value="MELHORA">MELHORA</option></select></div>
+                <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Marcadores</label><select value={marcadoresResp} onChange={e => setMarcadoresResp(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none"><option value="ESTÁVEIS">ESTÁVEIS</option><option value="INSTÁVEL">INSTÁVEL</option><option value="PIORA CLÍNICA">PIORA CLÍNICA</option><option value="MELHORA">MELHORA</option></select></div>
               </div>
             </div>
             
@@ -547,7 +544,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                         <label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">IMS Atual (0-10)</label>
                         <select value={currentIms} onChange={e => setCurrentIms(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none focus:ring-2 focus:ring-amber-500">
                            <option value="">Selecione...</option>
-                           {Array.from({length: 11}, (_, i) => i).map(v => <option key={v} value={v}>{v}</option>)}
+                           {Array.from({length: 11}, (_, i) => i).map(v => <option key={v} value={v.toString()}>{v}</option>)}
                         </select>
                     </div>
                     <div>
@@ -555,7 +552,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                         <select value={mrcScore} onChange={e => setMrcScore(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none focus:ring-2 focus:ring-amber-500">
                             <option value="">Selecione a pontuação total...</option>
                             {Array.from({ length: 13 }, (_, i) => i * 5).map(val => (
-                               <option key={val} value={val}>{val} pontos</option>
+                               <option key={val} value={val.toString()}>{val} pontos</option>
                             ))}
                             <option value="60">60 pontos (Força Normal)</option>
                         </select>
@@ -572,16 +569,26 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                 <h3 className="text-xl font-display font-bold text-rose-600 mb-10">Ocorrências e Desfechos</h3>
                 
                 <div className="space-y-6">
+                    {/* Grupo VM (Visível apenas se isVM é verdadeiro) */}
                     {isVM && (
                       <>
                         <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800 animate-fadeIn">
                             <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">TRE Realizado?</p>
                             <div className="flex gap-4 mb-4">
-                                <button type="button" onClick={() => setTreElegivel(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${treElegivel === true ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>SIM</button>
-                                <button type="button" onClick={() => setTreElegivel(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${treElegivel === false ? 'bg-rose-100 border-rose-500 text-rose-700' : 'bg-white text-slate-400'}`}>NÃO</button>
+                                <button type="button" onClick={() => { setTreElegivel(true); setDataTre(new Date().toISOString().split('T')[0]); setMotivoNaoTre(''); }} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${treElegivel === true ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>SIM</button>
+                                <button type="button" onClick={() => { setTreElegivel(false); setDataTre(''); }} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${treElegivel === false ? 'bg-rose-100 border-rose-500 text-rose-700' : 'bg-white text-slate-400'}`}>NÃO</button>
                             </div>
                             {treElegivel === false && (
-                                <input value={motivoNaoTre} onChange={e => setMotivoNaoTre(e.target.value)} placeholder="Motivo da não realização..." className="w-full p-3 rounded-xl border border-slate-200 text-xs" />
+                                <select value={motivoNaoTre} onChange={e => setMotivoNaoTre(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 text-xs font-bold outline-none">
+                                    <option value="">Selecione o motivo da não realização...</option>
+                                    <option value="Instabilidade Hemodinâmica">Instabilidade Hemodinâmica</option>
+                                    <option value="Sedação Profunda (RASS &lt; -3)">Sedação Profunda (RASS &lt; -3)</option>
+                                    <option value="Ausência de Drive Respiratório">Ausência de Drive Respiratório</option>
+                                    <option value="Parâmetros Ventilatórios Elevados">Parâmetros Ventilatórios Elevados</option>
+                                    <option value="Uso de Bloqueador Neuromuscular">Uso de Bloqueador Neuromuscular</option>
+                                    <option value="Piora Clínica nas últimas 24h">Piora Clínica nas últimas 24h</option>
+                                    <option value="Piora Radiológica Recente">Piora Radiológica Recente</option>
+                                </select>
                             )}
                             {treElegivel === true && (
                                 <input type="date" value={dataTre} onChange={e => setDataTre(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 text-xs" />
@@ -615,6 +622,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                       </>
                     )}
 
+                    {/* Grupo Não-VM / Ar Ambiente (Visível apenas se isVM é falso/null) */}
                     {!isVM && (
                       <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800 animate-fadeIn">
                           <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Falha de Extubação?</p>
@@ -669,7 +677,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                 <div className="space-y-4">
                   <h4 className="text-[10px] font-black text-indigo-500 uppercase px-4 py-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg w-fit">Fisioterapia Motora</h4>
                   <div className="space-y-2">
-                    {CONDUTAS_MOTORAS.map(c => (
+                    {finalMotorConducts.map(c => (
                       <label key={c} className={`flex items-center gap-3 p-4 rounded-xl border transition-all cursor-pointer ${recomendaMotoras.includes(c) ? 'bg-indigo-50/50 border-indigo-400' : 'bg-slate-50 dark:bg-slate-900 border-transparent'}`}>
                         <input type="checkbox" checked={recomendaMotoras.includes(c)} onChange={() => toggleItem(recomendaMotoras, setRecomendaMotoras, c)} className="w-5 h-5 rounded border-slate-300 text-indigo-600" />
                         <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{c}</span>
@@ -680,7 +688,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                 <div className="space-y-4">
                   <h4 className="text-[10px] font-black text-cyan-500 uppercase px-4 py-2 bg-cyan-50 dark:bg-cyan-900/30 rounded-lg w-fit">Fisioterapia Respiratória</h4>
                   <div className="space-y-2">
-                    {CONDUTAS_RESPIRATORIAS.map(c => (
+                    {finalRespConducts.map(c => (
                       <label key={c} className={`flex items-center gap-3 p-4 rounded-xl border transition-all cursor-pointer ${recomendaResp.includes(c) ? 'bg-cyan-50/50 border-cyan-400' : 'bg-slate-50 dark:bg-slate-900 border-transparent'}`}>
                         <input type="checkbox" checked={recomendaResp.includes(c)} onChange={() => toggleItem(recomendaResp, setRecomendaResp, c)} className="w-5 h-5 rounded border-slate-300 text-cyan-600" />
                         <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{c}</span>

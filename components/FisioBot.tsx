@@ -6,6 +6,7 @@ interface Props {
   inHero?: boolean;
   bubblePosition?: 'left' | 'top';
   shortMode?: boolean; // Propriedade para usar frases reduzidas
+  showBubble?: boolean; // Propriedade para mostrar/ocultar o balão
 }
 
 type EyeExpression = 'normal' | 'happy' | 'wink' | 'surprised';
@@ -40,7 +41,13 @@ const SHORT_PHRASES = [
   "Oi, colega!"
 ];
 
-const FisioBot: React.FC<Props> = ({ greeting, inHero = false, bubblePosition = 'left', shortMode = false }) => {
+const FisioBot: React.FC<Props> = ({ 
+  greeting, 
+  inHero = false, 
+  bubblePosition = 'left', 
+  shortMode = false,
+  showBubble = true 
+}) => {
   const phraseList = shortMode ? SHORT_PHRASES : FUN_PHRASES;
 
   const [targetMessage, setTargetMessage] = useState<string>(() => {
@@ -122,21 +129,23 @@ const FisioBot: React.FC<Props> = ({ greeting, inHero = false, bubblePosition = 
       onMouseEnter={() => handleAction('hover')}
       onMouseLeave={() => setEyeState('normal')}
     >
-      {/* Speech Bubble */}
-      <div className={`
-        absolute z-50 transition-all duration-500 bg-white dark:bg-slate-800 px-6 py-4 rounded-[1.5rem] shadow-2xl border-2 border-indigo-50 dark:border-slate-700 min-w-[120px] max-w-[200px]
-        ${bubblePosition === 'top' 
-          ? 'bottom-full mb-6 left-1/2 -translate-x-1/2' 
-          : 'right-full mr-8 top-1/2 -translate-y-1/2'}
-      `}>
-        <p className="font-bold text-indigo-600 dark:text-indigo-400 font-sans text-center leading-relaxed text-[14px]">
-          {displayedText || "..."}
-          <span className="inline-block w-1.5 h-3 bg-indigo-400 ml-1 animate-pulse"></span>
-        </p>
-        <div className={`absolute w-4 h-4 bg-white dark:bg-slate-800 rotate-45 border-indigo-50 dark:border-slate-700 
-          ${bubblePosition === 'top' ? '-bottom-2 left-1/2 -translate-x-1/2 border-b-2 border-r-2' : '-right-2 top-1/2 -translate-y-1/2 border-t-2 border-r-2'}`}>
+      {/* Speech Bubble - Renderizado condicionalmente */}
+      {showBubble && (
+        <div className={`
+          absolute z-50 transition-all duration-500 bg-white dark:bg-slate-800 px-6 py-4 rounded-[1.5rem] shadow-2xl border-2 border-indigo-50 dark:border-slate-700 min-w-[120px] max-w-[200px]
+          ${bubblePosition === 'top' 
+            ? 'bottom-full mb-6 left-1/2 -translate-x-1/2' 
+            : 'right-full mr-8 top-1/2 -translate-y-1/2'}
+        `}>
+          <p className="font-bold text-indigo-600 dark:text-indigo-400 font-sans text-center leading-relaxed text-[14px]">
+            {displayedText || "..."}
+            <span className="inline-block w-1.5 h-3 bg-indigo-400 ml-1 animate-pulse"></span>
+          </p>
+          <div className={`absolute w-4 h-4 bg-white dark:bg-slate-800 rotate-45 border-indigo-50 dark:border-slate-700 
+            ${bubblePosition === 'top' ? '-bottom-2 left-1/2 -translate-x-1/2 border-b-2 border-r-2' : '-right-2 top-1/2 -translate-y-1/2 border-t-2 border-r-2'}`}>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Robot Body */}
       <div className={`relative ${inHero ? 'w-32 h-32' : 'w-28 h-28'} animate-float transition-transform duration-500 group-hover:scale-105 z-20`}>
