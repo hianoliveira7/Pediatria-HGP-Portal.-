@@ -572,64 +572,72 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                 <h3 className="text-xl font-display font-bold text-rose-600 mb-10">Ocorrências e Desfechos</h3>
                 
                 <div className="space-y-6">
-                    <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
-                        <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">TRE Realizado?</p>
-                        <div className="flex gap-4 mb-4">
-                            <button type="button" onClick={() => setTreElegivel(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${treElegivel === true ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>SIM</button>
-                            <button type="button" onClick={() => setTreElegivel(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${treElegivel === false ? 'bg-rose-100 border-rose-500 text-rose-700' : 'bg-white text-slate-400'}`}>NÃO</button>
+                    {isVM && (
+                      <>
+                        <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800 animate-fadeIn">
+                            <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">TRE Realizado?</p>
+                            <div className="flex gap-4 mb-4">
+                                <button type="button" onClick={() => setTreElegivel(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${treElegivel === true ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>SIM</button>
+                                <button type="button" onClick={() => setTreElegivel(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${treElegivel === false ? 'bg-rose-100 border-rose-500 text-rose-700' : 'bg-white text-slate-400'}`}>NÃO</button>
+                            </div>
+                            {treElegivel === false && (
+                                <input value={motivoNaoTre} onChange={e => setMotivoNaoTre(e.target.value)} placeholder="Motivo da não realização..." className="w-full p-3 rounded-xl border border-slate-200 text-xs" />
+                            )}
+                            {treElegivel === true && (
+                                <input type="date" value={dataTre} onChange={e => setDataTre(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 text-xs" />
+                            )}
                         </div>
-                        {treElegivel === false && (
-                            <input value={motivoNaoTre} onChange={e => setMotivoNaoTre(e.target.value)} placeholder="Motivo da não realização..." className="w-full p-3 rounded-xl border border-slate-200 text-xs" />
-                        )}
-                        {treElegivel === true && (
-                            <input type="date" value={dataTre} onChange={e => setDataTre(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 text-xs" />
-                        )}
-                    </div>
 
-                    <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
-                        <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Falha de Extubação?</p>
-                        <div className="flex gap-4 mb-4">
-                            <button type="button" onClick={() => setFalhaExtubacao(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${falhaExtubacao === true ? 'bg-rose-100 border-rose-500 text-rose-700' : 'bg-white text-slate-400'}`}>SIM</button>
-                            <button type="button" onClick={() => setFalhaExtubacao(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${falhaExtubacao === false ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>NÃO</button>
+                        <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800 animate-fadeIn">
+                            <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Houve Extubação/Fim de VM?</p>
+                            <div className="flex gap-4 mb-4">
+                                <button type="button" onClick={() => setFimVM(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${fimVM === true ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>SIM</button>
+                                <button type="button" onClick={() => setFimVM(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${fimVM === false ? 'bg-slate-100 border-slate-300 text-slate-500' : 'bg-white text-slate-400'}`}>NÃO</button>
+                            </div>
+                            {fimVM === true && (
+                                <select value={motivoFimVM} onChange={e => setMotivoFimVM(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 text-xs font-bold outline-none">
+                                    <option value="">Selecione o motivo...</option>
+                                    <option value="Sucesso no Desmame">Sucesso no Desmame</option>
+                                    <option value="Extubação Paliativa">Extubação Paliativa</option>
+                                    <option value="Óbito">Óbito</option>
+                                    <option value="Traqueostomia">Traqueostomia</option>
+                                </select>
+                            )}
                         </div>
-                        {falhaExtubacao === true && (
-                            <input value={motivoFalhaExt} onChange={e => setMotivoFalhaExt(e.target.value)} placeholder="Motivo da falha..." className="w-full p-3 rounded-xl border border-slate-200 text-xs" />
-                        )}
-                    </div>
-                    
-                    <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
-                        <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Houve Extubação/Fim de VM?</p>
-                        <div className="flex gap-4 mb-4">
-                            <button type="button" onClick={() => setFimVM(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${fimVM === true ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>SIM</button>
-                            <button type="button" onClick={() => setFimVM(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${fimVM === false ? 'bg-slate-100 border-slate-300 text-slate-500' : 'bg-white text-slate-400'}`}>NÃO</button>
-                        </div>
-                        {fimVM === true && (
-                            <select value={motivoFimVM} onChange={e => setMotivoFimVM(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 text-xs font-bold outline-none">
-                                <option value="">Selecione o motivo...</option>
-                                <option value="Sucesso no Desmame">Sucesso no Desmame</option>
-                                <option value="Extubação Paliativa">Extubação Paliativa</option>
-                                <option value="Óbito">Óbito</option>
-                                <option value="Traqueostomia">Traqueostomia</option>
-                            </select>
-                        )}
-                    </div>
-                    
-                    <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
-                        <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Extubação Acidental?</p>
-                        <div className="flex gap-4">
-                            <button type="button" onClick={() => setHouveAspiracao(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${houveAspiracao === true ? 'bg-rose-100 border-rose-500 text-rose-700' : 'bg-white text-slate-400'}`}>SIM</button>
-                            <button type="button" onClick={() => setHouveAspiracao(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${houveAspiracao === false ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>NÃO</button>
-                        </div>
-                    </div>
 
-                    <div className="p-6 bg-slate-100 dark:bg-slate-950 rounded-3xl mt-6">
-                        <p className="font-bold text-sm uppercase tracking-widest text-slate-700 dark:text-slate-200 mb-4">Desfecho Geral do Plantão</p>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                            {(['Nenhum', 'Alta', 'Evasão', 'Óbito'] as const).map(d => (
-                            <button key={d} type="button" onClick={() => {setDesfechoPlantao(d); setDataDesfecho(new Date().toLocaleString('pt-BR'));}} className={`py-4 rounded-2xl font-black text-[10px] uppercase border-2 transition-all ${desfechoPlantao === d ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg' : 'bg-white dark:bg-slate-900 text-slate-400'}`}>{d === 'Nenhum' ? 'CONTINUANTE' : d}</button>
-                            ))}
+                        <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800 animate-fadeIn">
+                            <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Extubação Acidental?</p>
+                            <div className="flex gap-4">
+                                <button type="button" onClick={() => setHouveAspiracao(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${houveAspiracao === true ? 'bg-rose-100 border-rose-500 text-rose-700' : 'bg-white text-slate-400'}`}>SIM</button>
+                                <button type="button" onClick={() => setHouveAspiracao(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${houveAspiracao === false ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>NÃO</button>
+                            </div>
                         </div>
-                    </div>
+                      </>
+                    )}
+
+                    {!isVM && (
+                      <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800 animate-fadeIn">
+                          <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Falha de Extubação?</p>
+                          <div className="flex gap-4 mb-4">
+                              <button type="button" onClick={() => setFalhaExtubacao(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${falhaExtubacao === true ? 'bg-rose-100 border-rose-500 text-rose-700' : 'bg-white text-slate-400'}`}>SIM</button>
+                              <button type="button" onClick={() => setFalhaExtubacao(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${falhaExtubacao === false ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>NÃO</button>
+                          </div>
+                          {falhaExtubacao === true && (
+                              <input value={motivoFalhaExt} onChange={e => setMotivoFalhaExt(e.target.value)} placeholder="Motivo da falha..." className="w-full p-3 rounded-xl border border-slate-200 text-xs" />
+                          )}
+                      </div>
+                    )}
+
+                    {motivoFimVM !== 'Óbito' && (
+                      <div className="p-6 bg-slate-100 dark:bg-slate-950 rounded-3xl mt-6 animate-fadeIn">
+                          <p className="font-bold text-sm uppercase tracking-widest text-slate-700 dark:text-slate-200 mb-4">Desfecho Geral do Plantão</p>
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                              {(['Nenhum', 'Alta', 'Evasão', 'Óbito'] as const).map(d => (
+                              <button key={d} type="button" onClick={() => {setDesfechoPlantao(d); setDataDesfecho(new Date().toLocaleString('pt-BR'));}} className={`py-4 rounded-2xl font-black text-[10px] uppercase border-2 transition-all ${desfechoPlantao === d ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg' : 'bg-white dark:bg-slate-900 text-slate-400'}`}>{d === 'Nenhum' ? 'CONTINUANTE' : d}</button>
+                              ))}
+                          </div>
+                      </div>
+                    )}
                 </div>
                 <button type="button" onClick={() => setActiveSection('periodo')} className="mt-12 w-full py-4 bg-rose-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-rose-700 transition-all">Próxima Etapa</button>
              </div>
