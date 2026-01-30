@@ -8,341 +8,278 @@ interface Props {
 const MonitoringSheet: React.FC<Props> = ({ patient }) => {
   if (!patient) return null;
 
-  // Cálculos de Data e Idade
-  const today = new Date();
+  // Dados da Admissão
   const admissionDate = new Date(patient.created_at);
+  const today = new Date();
   const diffTime = Math.abs(today.getTime() - admissionDate.getTime());
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
+  
   const formatDate = (dateString: string | null) => {
     if (!dateString) return '';
     return new Date(dateString).toLocaleDateString('pt-BR');
   };
 
-  // Número de colunas de horário (baseado nos "slashes" / / / do documento original)
-  // O documento mostra aprox 14-15 espaços. Vamos usar 14 para cobrir um turno padrão.
-  const timeCols = Array.from({ length: 14 });
+  // Dados da Evolução (lastEvolution vem do fetchActivePatientByBed atualizado)
+  const evo = patient.lastEvolution || {};
+
+  // Mapeamento de Placeholders
+  const nomePaciente = patient.patient_name || '';
+  const idade = patient.age || '';
+  const altura = patient.height_cm ? `${patient.height_cm} cm` : '';
+  const leito = `Posto ${patient.posto} - ${patient.leito}`;
+  // DN não está explícito no banco, deixamos em branco ou calculamos se houver
+  const dn = ''; 
+  const hd = patient.diagnostico || '';
+  const dataTot = formatDate(patient.data_intubacao);
+  const numeroTot = ''; // Dado não presente no banco atual
+
+  // Sedoanalgesia
+  const glasgowRass = evo.is_sedated 
+    ? `RASS: ${evo.rass || ''}` 
+    : `GLASGOW: ${evo.glasgow || ''}`;
+
+  // Hemodinâmica
+  const drogas = [
+      evo.hemodinamica === 'INSTÁVEL' ? 'INSTÁVEL' : null,
+      evo.dvas !== 'SEM USO DE DVA' ? evo.dvas : null
+  ].filter(Boolean).join(' / ');
+  const hemodinamicaText = drogas || 'SEM DVA / ESTÁVEL';
+
+  const antibiotico = ''; // Não rastreado atualmente
+
+  // Sinais Vitais (Evolution tem SpO2, outros não estruturados no saveEvolution payload padrão, usar placeholder ou dados se existirem)
+  const fc = ''; // Não estruturado
+  const spo2 = evo.spo2 || '';
+  const pa = ''; // Não estruturado
+  const temperatura = ''; // Não estruturado
+
+  // Suporte Ventilatório
+  const modoVentilatorio = evo.is_vm ? evo.modo_vm : (evo.outro_disp || 'Ar Ambiente');
+  const parametrosPressao = evo.parametros_vm || '';
+  const fr = ''; // Não estruturado
+  const tiFluxo = ''; // Não estruturado
+
+  // Rodapé
+  const aspiracao = evo.houve_aspiracao ? 'SIM' : 'NÃO'; // Usando campo de aspiração/evento adverso como proxy ou deixar branco
+  const di = `${diffDays} dias`;
+  const fisioterapeuta = ''; // Será preenchido manualmente ou pelo usuário logado se passado via props
 
   return (
     <div className="monitoring-sheet">
       <style>{`
-        @media print {
-            @page { size: A4 landscape; margin: 5mm; }
-            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            .no-print { display: none; }
+        @page {
+            size: A4 landscape;
+            margin: 0; /* Margem controlada pelo body */
         }
-        
-        .monitoring-sheet {
-            font-family: Arial, sans-serif;
-            font-size: 10px;
-            color: black;
-            background: white;
-            width: 100%;
-            max-width: 297mm; /* A4 Landscape width */
-            margin: 0 auto;
+        @media print {
+            body { 
+                margin: 0; 
+                -webkit-print-color-adjust: exact; 
+                print-color-adjust: exact; 
+                background: white;
+            }
+            .monitoring-sheet {
+                padding: 1.5cm; /* Margem solicitada no CSS original */
+                width: 100vw;
+                height: 100vh;
+                box-sizing: border-box;
+            }
         }
 
-        .sheet-table {
+        .monitoring-sheet {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 10px;
+            color: #000;
+            background: white;
+            width: 297mm; /* A4 Landscape Viewport */
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .monitoring-sheet table {
             width: 100%;
             border-collapse: collapse;
-            border: 2px solid black;
+            table-layout: fixed;
         }
 
-        .sheet-table th, .sheet-table td {
-            border: 1px solid black;
-            padding: 2px 4px;
+        .monitoring-sheet td, .monitoring-sheet th {
+            border: 1px solid #000;
+            padding: 3px;
             vertical-align: middle;
-            line-height: 1.1;
+            word-wrap: break-word;
         }
 
-        /* Header Styles */
-        .header-row td {
-            background-color: #fff;
-        }
-        
-        .bg-gray {
-            background-color: #e0e0e0;
-            font-weight: bold;
-        }
-        
-        .section-header {
-            background-color: #d1d5db; /* Grey 300 equivalent */
+        .monitoring-sheet .bold { font-weight: bold; }
+        .monitoring-sheet .center { text-align: center; }
+
+        .monitoring-sheet .section {
+            background: #d9d9d9;
             font-weight: bold;
             text-align: center;
-            text-transform: uppercase;
+            font-size: 11px;
         }
 
-        .vertical-header {
-            writing-mode: vertical-rl;
-            transform: rotate(180deg);
-            text-align: center;
-            vertical-align: middle;
-            font-weight: bold;
-            background-color: #e0e0e0;
-            width: 20px;
-            white-space: nowrap;
-            padding: 5px 2px;
-            font-size: 9px;
-        }
+        .monitoring-sheet .h20 { height: 20px; }
+        .monitoring-sheet .h28 { height: 28px; }
+        .monitoring-sheet .h40 { height: 40px; }
 
-        .label-cell {
-            font-weight: bold;
-            font-size: 9px;
-            width: 180px;
+        .monitoring-sheet .borda-forte {
+            border: 2px solid #000;
         }
-
-        .input-cell {
-            text-align: center;
-        }
-
-        .text-red {
-            color: red;
-            font-weight: bold;
-        }
-        
-        .text-center { text-align: center; }
-        .text-left { text-align: left; }
-        .font-bold { font-weight: bold; }
-        .uppercase { text-transform: uppercase; }
-        
-        /* Specific borders */
-        .border-thick-bottom { border-bottom: 2px solid black; }
-        .border-thick-top { border-top: 2px solid black; }
       `}</style>
 
-      <table className="sheet-table">
         {/* ================= CABEÇALHO ================= */}
+        <table className="borda-forte">
         <tbody>
-            {/* Linha 1 */}
-            <tr>
-                <td colSpan={2} style={{width: '60px'}} className="text-center font-bold text-green-600 text-lg">
-                    {/* Placeholder para Logo se houver, ou apenas texto */}
-                    <span style={{color: '#8dc63f'}}>∞</span> 
-                </td>
-                <td colSpan={10} className="font-bold text-lg border-thick-bottom">
-                    PACIENTE: <span className="uppercase ml-2">{patient.patient_name}</span>
-                </td>
-                <td colSpan={2} className="font-bold border-thick-bottom text-right px-4">
-                    DI: {diffDays}
-                </td>
-                <td colSpan={3} className="font-bold border-thick-bottom bg-gray text-center">
-                    LADO {patient.posto} <br/> LEITO: {patient.leito}
-                </td>
+            <tr className="h28">
+                <td className="bold" style={{width: '12%'}}>PACIENTE</td>
+                <td style={{width: '28%'}}>{nomePaciente}</td>
+
+                <td className="bold" style={{width: '8%'}}>IDADE</td>
+                <td style={{width: '7%'}}>{idade}</td>
+
+                <td className="bold" style={{width: '8%'}}>ALTURA</td>
+                <td style={{width: '7%'}}>{altura}</td>
+
+                <td className="bold" style={{width: '10%'}}>LEITO</td>
+                <td style={{width: '10%'}}>{leito}</td>
             </tr>
 
-            {/* Linha 2 */}
-            <tr>
-                <td colSpan={3}><strong>DN:</strong> </td>
-                <td colSpan={2}><strong>IDADE:</strong> {patient.age}</td>
-                <td colSpan={2}><strong>Altura:</strong> {patient.height_cm}</td>
-                <td colSpan={3}><strong>Peso Predito F:</strong> <span className="text-red">{patient.peso_ideal_estimado}</span></td>
-                <td colSpan={5}>
-                    <strong>VC Ideal(ml/kg):</strong> 
-                    <span className="mx-2"><strong>{patient.vc_ideal_6ml}</strong></span>
-                    <span className="mx-2"><strong>{patient.vc_ideal_7ml}</strong></span>
-                    <span className="mx-2"><strong>{patient.vc_ideal_8ml}</strong></span>
-                </td>
-                <td colSpan={2}><strong>Asp. Traqueal:</strong> </td>
-            </tr>
+            <tr className="h28">
+                <td className="bold">DN</td>
+                <td>{dn}</td>
 
-            {/* Linha 3 */}
-            <tr>
-                <td colSpan={17}><strong>HD:</strong> {patient.diagnostico}</td>
-            </tr>
+                <td className="bold">HD</td>
+                <td>{hd}</td>
 
-            {/* Linha 4 */}
-            <tr>
-                <td colSpan={2} className="small">Data TOT: <br/>{formatDate(patient.data_intubacao)}</td>
-                <td colSpan={2} className="small">Nº TOT: <br/>&nbsp;</td>
-                <td colSpan={2} className="small">Nº RL: <br/>{patient.rima_labial}</td>
-                <td colSpan={2} className="small">Data Extubação: <br/>{formatDate(patient.data_extubacao)}</td>
-                <td colSpan={3} className="small">Data Reintubação: <br/>{formatDate(patient.data_reintubacao)}</td>
-                <td colSpan={3} className="small">Data TQT: <br/>{formatDate(patient.data_tqt)}</td>
-                <td colSpan={3} className="small">Nº TQT: <br/>&nbsp;</td>
-            </tr>
+                <td className="bold">DATA TOT</td>
+                <td>{dataTot}</td>
 
-            {/* ================= GRADE DE DADOS ================= */}
-            
-            {/* Linha DATA */}
-            <tr>
-                <td colSpan={2} className="label-cell border-thick-top bg-gray text-center">DATA</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell border-thick-top">/</td>)}
-            </tr>
-
-            {/* Glasgow/Rass */}
-            <tr>
-                <td colSpan={2} className="label-cell">Glasgow/Rass</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-
-            {/* Sedoanalgesia */}
-            <tr>
-                <td colSpan={2} className="label-cell">
-                    SEDOANALGESIA<br/>
-                    <span style={{fontSize: '8px', fontWeight: 'normal'}}>(DORM/MIDA; FNT/PRECE; MORFL, Neurobloqueador)</span>
-                </td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-
-            {/* Hemodinamica */}
-            <tr>
-                <td colSpan={2} className="label-cell">
-                    HEMODINAMICA<br/>
-                    <span style={{fontSize: '8px', fontWeight: 'normal'}}>(NORA/VASO, TRIDIL/NIPRID, DOBUTA, AMIOD)</span>
-                </td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-
-            {/* Antibioticoterapia */}
-            <tr>
-                <td colSpan={2} className="label-cell">Antibioticoterapia</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-
-            {/* ================= SINAIS VITAIS (VERTICAL) ================= */}
-            <tr>
-                <td rowSpan={3} className="vertical-header">SINAIS VITAIS</td>
-                <td className="label-cell">FC bpm</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">SpO2%</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">PA mm Hg</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-
-            {/* ================= SUPORTE VENTILATÓRIO (VERTICAL) ================= */}
-            <tr>
-                <td rowSpan={11} className="vertical-header">NÍVEL DE SUPORTE VENTILATÓRIO</td>
-                <td className="label-cell">
-                    Vent.Esp/VMI/<br/>Modo/Modal.
-                </td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">ΔPins/ΔPSup/Vol.</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">FR ap / FR pcte</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">T. insp/fluxo</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">Relação I:E</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">PEEP</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">Sensibilidade</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">FiO2 %</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">VC insp/ exp. ml</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">VE (Vol.min)</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">Ppico - Pmédia</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-
-            {/* ================= DESMAME (VERTICAL) ================= */}
-            <tr>
-                <td rowSpan={3} className="vertical-header">DESMAME</td>
-                <td className="label-cell">VNI</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">PCV → PSV</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">PSV → TQT O2/AA</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-
-            {/* Jarra (Fora do bloco vertical) */}
-            <tr>
-                <td colSpan={2} className="label-cell">Jarra abast./Calefator lig</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-
-            {/* ================= HEMOGRAMA (VERTICAL) ================= */}
-            <tr>
-                <td rowSpan={5} className="vertical-header">HEMOGRAMA</td>
-                <td className="label-cell">HB/HT</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">LEUCOCITOS</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">PLAQUETAS</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">LACTATO/PCR</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">CREA/URÉIA</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-
-            {/* ================= GASOMETRIA (VERTICAL) ================= */}
-            <tr>
-                <td rowSpan={8} className="vertical-header">GASOMETRIA ARTERIAL</td>
-                <td className="label-cell">pH</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">PaCO2</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">PaO2</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">HCO3</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">BE</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">SpO2</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">PaO2/FiO2 (IO)</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
-            </tr>
-            <tr>
-                <td className="label-cell">DISTÚRBIO</td>
-                {timeCols.map((_, i) => <td key={i} className="input-cell"></td>)}
+                <td className="bold">Nº TOT</td>
+                <td>{numeroTot}</td>
             </tr>
         </tbody>
-      </table>
+        </table>
+
+        <br />
+
+        {/* ================= SEDOANALGESIA ================= */}
+        <table>
+        <tbody>
+            <tr>
+                <td colSpan={8} className="section borda-forte">
+                SEDOANALGESIA (DORM / MIDA / FNT / PRECEDEX / KETAMINA)
+                </td>
+            </tr>
+            <tr className="h28">
+                <td className="bold" style={{width: '20%'}}>GLASGOW / RASS</td>
+                <td colSpan={7}>{glasgowRass}</td>
+            </tr>
+        </tbody>
+        </table>
+
+        <br />
+
+        {/* ================= HEMODINÂMICA ================= */}
+        <table>
+        <tbody>
+            <tr>
+                <td colSpan={8} className="section borda-forte">
+                HEMODINÂMICA (NORA / VASO / TRIDIL / NIPRID)
+                </td>
+            </tr>
+            <tr className="h28">
+                <td className="bold">DROGA</td>
+                <td colSpan={7}>{hemodinamicaText}</td>
+            </tr>
+        </tbody>
+        </table>
+
+        <br />
+
+        {/* ================= ANTIBIOTICOTERAPIA ================= */}
+        <table>
+        <tbody>
+            <tr>
+                <td colSpan={8} className="section borda-forte">ANTIBIOTICOTERAPIA</td>
+            </tr>
+            <tr className="h40">
+                <td colSpan={8}>{antibiotico}</td>
+            </tr>
+        </tbody>
+        </table>
+
+        <br />
+
+        {/* ================= SINAIS VITAIS ================= */}
+        <table>
+        <tbody>
+            <tr>
+                <td colSpan={8} className="section borda-forte">SINAIS VITAIS</td>
+            </tr>
+
+            <tr className="h28">
+                <td className="bold">FC</td>
+                <td>{fc}</td>
+
+                <td className="bold">SpO₂</td>
+                <td>{spo2}</td>
+
+                <td className="bold">PA</td>
+                <td>{pa}</td>
+
+                <td className="bold">TEMP</td>
+                <td>{temperatura}</td>
+            </tr>
+        </tbody>
+        </table>
+
+        <br />
+
+        {/* ================= SUPORTE VENTILATÓRIO ================= */}
+        <table>
+        <tbody>
+            <tr>
+                <td colSpan={8} className="section borda-forte">
+                NÍVEL DE SUPORTE VENTILATÓRIO
+                </td>
+            </tr>
+
+            <tr className="h28">
+                <td className="bold">VENT / MODO</td>
+                <td colSpan={3}>{modoVentilatorio}</td>
+
+                <td className="bold">ΔP / PS / VC</td>
+                <td colSpan={3}>{parametrosPressao}</td>
+            </tr>
+
+            <tr className="h28">
+                <td className="bold">FR</td>
+                <td colSpan={3}>{fr}</td>
+
+                <td className="bold">Ti / Fluxo</td>
+                <td colSpan={3}>{tiFluxo}</td>
+            </tr>
+        </tbody>
+        </table>
+
+        <br />
+
+        {/* ================= RODAPÉ ================= */}
+        <table className="borda-forte">
+        <tbody>
+            <tr className="h28">
+                <td className="bold">ASPIRAÇÃO</td>
+                <td>{aspiracao}</td>
+
+                <td className="bold">DI</td>
+                <td>{di}</td>
+
+                <td className="bold">FISIOTERAPEUTA</td>
+                <td>{fisioterapeuta}</td>
+            </tr>
+        </tbody>
+        </table>
     </div>
   );
 };

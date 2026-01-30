@@ -392,18 +392,18 @@ export const fetchAdmissions = async (searchTerm?: string) => {
 };
 
 // --- NOVA FUNÇÃO PARA BUSCAR PACIENTE PELO LEITO (PARA IMPRESSÃO) ---
+// ATUALIZADA: Busca também a última evolução para preencher o PDF
 export const fetchActivePatientByBed = async (posto: string, leito: string) => {
-  // Normalizar leito: Aceitar '01' e '1' para evitar problemas de formatação
+  // Normalizar leito
   const leitoNumber = parseInt(leito, 10).toString(); // "1"
   const leitoPadded = leitoNumber.padStart(2, '0'); // "01"
-  const possibleLeitos = [leitoNumber, leitoPadded]; // ["1", "01"]
+  const possibleLeitos = [leitoNumber, leitoPadded]; 
 
-  // Busca a admissão mais recente neste leito que (idealmente) ainda não teve alta
   const { data: admissions, error: admError } = await supabase
     .from('admissions')
     .select('*')
     .eq('posto', posto)
-    .in('leito', possibleLeitos) // Usa .in para ser flexível
+    .in('leito', possibleLeitos)
     .order('created_at', { ascending: false })
     .limit(1);
 
@@ -412,24 +412,25 @@ export const fetchActivePatientByBed = async (posto: string, leito: string) => {
 
   const admission = admissions[0];
 
-  // Busca evoluções para pegar datas históricas (Extubação, TQT, Reintubação)
-  const { data: evolutions, error: evoError } = await supabase
+  // Busca TUDO da última evolução para o PDF
+  const { data: lastEvo, error: evoError } = await supabase
     .from('evolutions')
     .select('*')
     .eq('admission_id', admission.id)
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .single();
 
-  if (evoError) throw evoError;
-
-  const extubationEvent = evolutions?.find(e => e.fim_vm === true && !e.falha_extubacao);
-  const reintubationEvent = evolutions?.find(e => e.falha_extubacao === true);
-  const tqtEvent = evolutions?.find(e => e.motivo_fim_vm === 'Traqueostomia' || (e.outro_disp && e.outro_disp.includes('TQT')));
+  // Se não tiver evolução (paciente recém admitido), retorna null no lastEvolution mas retorna admission
+  // O componente lidará com os campos vazios
+  const evolutionData = lastEvo || {};
 
   return {
     ...admission,
-    data_extubacao: extubationEvent ? extubationEvent.created_at : null,
-    data_reintubacao: reintubationEvent ? reintubationEvent.created_at : null,
-    data_tqt: tqtEvent ? tqtEvent.created_at : null,
+    // Dados de datas históricas da admissão original (extubação, tqt, etc podem estar em evoluções antigas,
+    // mas o PDF novo pede apenas dados da evolução atual ou da admissão)
+    // Vamos injetar a lastEvolution inteira para o componente usar
+    lastEvolution: evolutionData
   };
 };
 
@@ -454,7 +455,6 @@ export const fetchLastEvolution = async (admissionId: string) => {
     .limit(1)
     .single();
     
-  // PGRST116 means no rows returned (JSON object null)
   if (error && error.code !== 'PGRST116') throw error;
   return data;
 };
