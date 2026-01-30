@@ -1,6 +1,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { UserProfile } from '../types';
+import UserDetailsModal from './UserDetailsModal';
 
 interface Props {
   users: UserProfile[];
@@ -10,6 +11,7 @@ interface Props {
 
 const UserManagementView: React.FC<Props> = ({ users, onUpdateRole, onApprove }) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [viewUser, setViewUser] = useState<UserProfile | null>(null);
 
   const filteredUsers = useMemo(() => {
     return users.filter(u => 
@@ -20,6 +22,13 @@ const UserManagementView: React.FC<Props> = ({ users, onUpdateRole, onApprove })
 
   return (
     <div className="space-y-8 animate-fadeIn">
+      {/* Modal de Detalhes */}
+      <UserDetailsModal 
+        isOpen={!!viewUser} 
+        onClose={() => setViewUser(null)} 
+        user={viewUser} 
+      />
+
       <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
           <div>
@@ -48,6 +57,7 @@ const UserManagementView: React.FC<Props> = ({ users, onUpdateRole, onApprove })
                 <th className="px-6 py-4">Membro</th>
                 <th className="px-6 py-4">Acesso</th>
                 <th className="px-6 py-4">Cargo Atual</th>
+                <th className="px-6 py-4 text-center">Ficha</th>
                 <th className="px-6 py-4 text-right">Ações de Gestão</th>
               </tr>
             </thead>
@@ -91,6 +101,15 @@ const UserManagementView: React.FC<Props> = ({ users, onUpdateRole, onApprove })
                       {user.role}
                     </span>
                   </td>
+                  <td className="px-6 py-5 text-center">
+                    <button 
+                        onClick={() => setViewUser(user)}
+                        className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-all flex items-center justify-center mx-auto shadow-sm"
+                        title="Ver Dados Pessoais"
+                    >
+                        <i className="fas fa-id-badge"></i>
+                    </button>
+                  </td>
                   <td className="px-6 py-5 text-right">
                     <div className="flex justify-end gap-2">
                         {!user.is_approved && (
@@ -116,7 +135,7 @@ const UserManagementView: React.FC<Props> = ({ users, onUpdateRole, onApprove })
                 </tr>
               )) : (
                 <tr>
-                  <td colSpan={4} className="px-6 py-20 text-center text-slate-400 font-medium italic">
+                  <td colSpan={5} className="px-6 py-20 text-center text-slate-400 font-medium italic">
                     Nenhum membro encontrado.
                   </td>
                 </tr>
