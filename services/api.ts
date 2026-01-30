@@ -1,4 +1,3 @@
-
 import { Announcement, DashboardData, DutyShift, ClinicalMetrics } from '../types';
 import { supabase } from '../lib/supabase';
 
@@ -497,4 +496,10 @@ export const bulkAddConducts = async (items: {name: string, type: string}[]) => 
 export const deleteConduct = async (id: number) => {
   const { error } = await supabase.from('conducts').delete().eq('id', id);
   if (error) throw error;
+};
+
+export const fetchSheetConfig = async () => {
+  const { data, error } = await supabase.from('sheet_config').select('*').order('id', { ascending: true });
+  if (error) return null;
+  return data;
 };
