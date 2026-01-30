@@ -173,8 +173,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
             setMetasMotoras(lastEvo.metas_motoras || []);
             setMetasResp(lastEvo.metas_resp || []);
             
-            // Condutas (Opcional: carregar as anteriores ou limpar para nova prescrição. 
-            // Geralmente mantém-se para ajuste fino, mas aqui vamos limpar para forçar reavaliação ou manter se preferir)
+            // Condutas
             setRecomendaMotoras(lastEvo.condutas_motoras || []);
             setRecomendaResp(lastEvo.condutas_resp || []);
 
@@ -312,6 +311,64 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     }
   };
 
+  const handleNewEvolution = () => {
+    // Reset Navigation & UI
+    setActiveSection('identificacao');
+    setIsSubmitting(false);
+    setErrorMsg(null);
+    setObsTab('Manhã');
+    setShowReport(false);
+    setReportText('');
+    setCopied(false);
+    setSearchQuery('');
+    setSuggestions([]);
+    setShowSuggestions(false);
+    setSelectedPatient(null);
+    setTurno('');
+
+    // Reset Form Fields
+    setMedico('');
+    setEnfermeiro('');
+    setMetasMotoras([]);
+    setMetasResp([]);
+    setIsSedated(false);
+    setRass('');
+    setGlasgow('');
+    setRitmoCardiaco('SINUSAL');
+    setHemodinamica('ESTÁVEL');
+    setDvas('SEM USO DE DVA');
+    setIsVM(null);
+    setModoVM('PCV');
+    setParametrosVM('');
+    setHasOutroDisp(null);
+    setQualDisp('Cateter Nasal');
+    setMarcadoresResp('ESTÁVEIS');
+    setPadraoResp('EUPNEIA');
+    setSpo2('> 95%');
+    setEsforcoResp('AUSENTE');
+    setAuscultaPulmonar('');
+    setExamesImagem('');
+    setRaioX('');
+    setNivelIndependencia('DEPENDENTE');
+    setCurrentIms('');
+    setMrcScore('');
+    setObs({ 'Manhã': '', 'Tarde': '', 'Noite': '' });
+    setTreElegivel(null);
+    setDataTre('');
+    setMotivoNaoTre('');
+    setFimVM(null);
+    setMotivoFimVM('');
+    setFalhaExtubacao(null);
+    setDataFalhaExt('');
+    setMotivoFalhaExt('');
+    setHouveAspiracao(null);
+    setDataAspiracao('');
+    setDesfechoPlantao('Nenhum');
+    setDataDesfecho('');
+    setRecomendaMotoras([]);
+    setRecomendaResp([]);
+  };
+
   const toggleItem = (list: string[], setList: React.Dispatch<React.SetStateAction<string[]>>, item: string) => {
     setList(list.includes(item) ? list.filter(i => i !== item) : [...list, item]);
   };
@@ -329,9 +386,17 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
               <pre className="w-full p-8 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-3xl text-[13px] font-mono leading-relaxed text-slate-700 dark:text-slate-300 overflow-x-auto whitespace-pre-wrap max-h-[600px]">{reportText}</pre>
               <button onClick={() => { navigator.clipboard.writeText(reportText); setCopied(true); setTimeout(() => setCopied(false), 2000); }} className={`absolute top-4 right-4 px-6 py-3 rounded-xl font-bold text-xs uppercase transition-all shadow-lg ${copied ? 'bg-emerald-500 text-white' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}>{copied ? <><i className="fas fa-check mr-2"></i> Copiado!</> : <><i className="fas fa-copy mr-2"></i> Copiar SBAR</>}</button>
             </div>
-            <div className="flex gap-4 mt-8">
-              <button onClick={onBack} className="flex-1 py-4 bg-slate-900 text-white rounded-2xl font-bold text-xs uppercase hover:bg-slate-800 transition-all">Voltar ao Início</button>
-              <button onClick={() => setShowReport(false)} className="flex-1 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-bold text-xs uppercase hover:bg-slate-50 transition-all">Editar Evolução</button>
+            
+            <div className="flex flex-col sm:flex-row gap-4 mt-8">
+              <button onClick={handleNewEvolution} className="flex-1 py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase hover:bg-indigo-700 transition-all shadow-lg order-1 sm:order-3">
+                 <i className="fas fa-plus-circle mr-2"></i> Nova Evolução
+              </button>
+              <button onClick={() => setShowReport(false)} className="flex-1 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-bold text-xs uppercase hover:bg-slate-50 transition-all order-2 sm:order-2">
+                 <i className="fas fa-pen mr-2"></i> Editar
+              </button>
+              <button onClick={onBack} className="flex-1 py-4 bg-slate-900 text-white rounded-2xl font-bold text-xs uppercase hover:bg-slate-800 transition-all order-3 sm:order-1">
+                 <i className="fas fa-home mr-2"></i> Menu Principal
+              </button>
             </div>
           </div>
         </div>

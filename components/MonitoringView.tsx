@@ -1,5 +1,7 @@
 
 import React, { useState } from 'react';
+import { fetchActivePatientByBed } from '../services/api';
+import MonitoringSheet from './MonitoringSheet';
 
 interface Props {
   onBack: () => void;
@@ -8,6 +10,8 @@ interface Props {
 
 const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
   const [selectedPosto, setSelectedPosto] = useState<'A' | 'B' | null>(null);
+  const [printingPatient, setPrintingPatient] = useState<any | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   if (userRole === 'guest') {
     return (
@@ -32,17 +36,55 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
     );
   }
 
-  const getBedLink = (bed: number) => {
-    return `https://drive.google.com/drive/folders/17ZDROMSUQMC6PqP61D_o5qrlmCgnLu9t?q=Leito%20${bed}`;
+  const handleBedClick = async (bed: number) => {
+    if (!selectedPosto) return;
+    setIsLoading(true);
+    
+    // Leito formatado como string "01", "02", etc
+    const leitoStr = bed.toString().padStart(2, '0');
+    
+    try {
+      const patientData = await fetchActivePatientByBed(selectedPosto, leitoStr);
+      
+      if (patientData) {
+        setPrintingPatient(patientData);
+        // Pequeno delay para garantir que o componente de impressão renderizou
+        setTimeout(() => {
+          window.print();
+          // Limpa após impressão (opcional, pode manter se quiser que o usuário veja o que imprimiu em debug)
+          // setPrintingPatient(null); 
+          setIsLoading(false);
+        }, 500);
+      } else {
+        alert("Nenhum paciente ativo encontrado neste leito.");
+        setIsLoading(false);
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Erro ao buscar dados do paciente.");
+      setIsLoading(false);
+    }
   };
 
   const bedsA = Array.from({ length: 10 }, (_, i) => i + 1);
   const bedsB = Array.from({ length: 10 }, (_, i) => i + 11);
 
   return (
-    <div className="flex flex-col h-full animate-fadeIn">
+    <div className="flex flex-col h-full animate-fadeIn relative">
+      {/* Área Oculta para Impressão */}
+      <div className="hidden print:block fixed inset-0 bg-white z-[9999] overflow-hidden">
+         {printingPatient && <MonitoringSheet patient={printingPatient} />}
+      </div>
+
+      {isLoading && (
+        <div className="fixed inset-0 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm flex flex-col items-center justify-center">
+           <i className="fas fa-circle-notch fa-spin text-4xl text-indigo-600"></i>
+           <p className="mt-4 font-bold text-slate-600 dark:text-white animate-pulse">Gerando Ficha...</p>
+        </div>
+      )}
+
       {/* Header */}
-      <div className="flex items-center justify-between mb-8 px-2">
+      <div className="flex items-center justify-between mb-8 px-2 no-print">
         <div className="flex items-center gap-4">
           <button 
             onClick={selectedPosto ? () => setSelectedPosto(null) : onBack}
@@ -55,7 +97,7 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
               {selectedPosto ? `Leitos - Posto ${selectedPosto}` : 'Monitorizações'}
             </h2>
             <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-2">
-              {selectedPosto ? 'Selecione o leito para abrir o PDF' : 'Selecione o posto de internação'}
+              {selectedPosto ? 'Selecione o leito para gerar a ficha' : 'Selecione o posto de internação'}
             </p>
           </div>
         </div>
@@ -63,7 +105,7 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
 
       {!selectedPosto ? (
         /* Seleção de Posto */
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-10 no-print">
           <button 
             onClick={() => setSelectedPosto('A')}
             className="group relative h-64 bg-white dark:bg-slate-800 rounded-[3rem] border-4 border-slate-100 dark:border-slate-700 hover:border-indigo-500 transition-all flex flex-col items-center justify-center gap-4 shadow-sm hover:shadow-2xl"
@@ -98,14 +140,12 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
         </div>
       ) : (
         /* Grade de Leitos */
-        <div className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm rounded-[3rem] p-8 border border-slate-200 dark:border-slate-700 shadow-inner">
+        <div className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm rounded-[3rem] p-8 border border-slate-200 dark:border-slate-700 shadow-inner no-print">
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6">
             {(selectedPosto === 'A' ? bedsA : bedsB).map((bed) => (
-              <a 
+              <button 
                 key={bed}
-                href={getBedLink(bed)}
-                target="_blank"
-                rel="noopener noreferrer"
+                onClick={() => handleBedClick(bed)}
                 className={`
                   aspect-square rounded-[2rem] flex flex-col items-center justify-center gap-2 transition-all shadow-sm border-2
                   ${selectedPosto === 'A' 
@@ -114,10 +154,10 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
                   }
                 `}
               >
-                <i className="fas fa-bed text-2xl"></i>
+                <i className="fas fa-print text-2xl"></i>
                 <span className="text-xl font-display font-bold">Leito {bed}</span>
-                <span className="text-[10px] uppercase font-bold opacity-60">Abrir PDF</span>
-              </a>
+                <span className="text-[10px] uppercase font-bold opacity-60">Imprimir Ficha</span>
+              </button>
             ))}
           </div>
 
@@ -126,7 +166,7 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
                <i className="fas fa-info-circle"></i>
             </div>
             <p className="text-sm font-medium">
-              Os arquivos PDF de monitorização são atualizados diariamente. Caso não encontre o arquivo do dia, entre em contato com a coordenação.
+              A ficha gerada é preenchida automaticamente com os dados da última admissão neste leito. Verifique se as informações estão atualizadas.
             </p>
           </div>
         </div>

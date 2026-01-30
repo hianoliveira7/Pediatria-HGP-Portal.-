@@ -391,6 +391,43 @@ export const fetchAdmissions = async (searchTerm?: string) => {
   return data;
 };
 
+// --- NOVA FUNÇÃO PARA BUSCAR PACIENTE PELO LEITO (PARA IMPRESSÃO) ---
+export const fetchActivePatientByBed = async (posto: string, leito: string) => {
+  // Busca a admissão mais recente neste leito que (idealmente) ainda não teve alta
+  const { data: admissions, error: admError } = await supabase
+    .from('admissions')
+    .select('*')
+    .eq('posto', posto)
+    .eq('leito', leito)
+    .order('created_at', { ascending: false })
+    .limit(1);
+
+  if (admError) throw admError;
+  if (!admissions || admissions.length === 0) return null;
+
+  const admission = admissions[0];
+
+  // Busca evoluções para pegar datas históricas (Extubação, TQT, Reintubação)
+  const { data: evolutions, error: evoError } = await supabase
+    .from('evolutions')
+    .select('*')
+    .eq('admission_id', admission.id)
+    .order('created_at', { ascending: true });
+
+  if (evoError) throw evoError;
+
+  const extubationEvent = evolutions?.find(e => e.fim_vm === true && !e.falha_extubacao);
+  const reintubationEvent = evolutions?.find(e => e.falha_extubacao === true);
+  const tqtEvent = evolutions?.find(e => e.motivo_fim_vm === 'Traqueostomia' || (e.outro_disp && e.outro_disp.includes('TQT')));
+
+  return {
+    ...admission,
+    data_extubacao: extubationEvent ? extubationEvent.created_at : null,
+    data_reintubacao: reintubationEvent ? reintubationEvent.created_at : null,
+    data_tqt: tqtEvent ? tqtEvent.created_at : null,
+  };
+};
+
 export const saveEvolution = async (evolutionData: any) => {
   const processedData = {
       ...evolutionData,
