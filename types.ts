@@ -68,9 +68,10 @@ export interface ProtocolDocument {
   version: string;
 }
 
+// Fixed ClinicalMetrics to match the detailed mock data used in services/api.ts
 export interface ClinicalMetrics {
   admissionsVM: { month: string; value: number }[];
-  avgTimeFirstTRE: number;
+  avgTimeFirstTRE: number; // horas
   totalExtubations: number;
   weaningSuccess: number;
   deaths: number;
@@ -78,7 +79,7 @@ export interface ClinicalMetrics {
   reintubations: number;
   genderDist: { male: number; female: number };
   avgAge: number;
-  avgVMTime: { month: string; value: number }[];
+  avgVMTime: { month: string; value: number }[]; // dias
   traqueostomies: { month: string; value: number }[];
   successRate: number;
   reintubationRate: number;
@@ -111,12 +112,13 @@ export interface DashboardData {
   inventory: Ventilator[];
   roster: DutyShift[];
   protocols: ProtocolDocument[];
+  // Novos Campos
   mobilizationLighthouse: {
-    green: number;
-    yellow: number;
-    red: number;
+    green: number; // Mobilizados
+    yellow: number; // Contraindicados/Sedados
+    red: number; // Não mobilizados (Oportunidade perdida)
   };
-  avgTimeEarlyMobility: string;
+  avgTimeEarlyMobility: string; // Dias até a primeira mobilização
   extubationRiskMatrix: {
     mrc: number;
     daysVM: number;
@@ -127,18 +129,17 @@ export interface DashboardData {
 export interface DetailedPatientMetric {
   id: string;
   name: string;
-  type: 'admissao' | 'remanescente';
+  type: 'admissao' | 'remanescente'; // Novo no mês ou veio do anterior
   age: string;
   gender: string;
   diagnosis: string;
   daysInHospital: number;
   daysInVM: number;
-  daysToMob: number;
+  daysToMob: number; // Dias até mobilizar
   admissionMRC: number;
   lastMRC: number;
-  // FSS (Pediatric Functional Status Scale) replaced IMS
-  admissionFSS: number;
-  lastFSS: number;
+  admissionIMS: number;
+  lastIMS: number;
   independence: string;
   hemodynamics: string;
   failedExtubation: boolean;

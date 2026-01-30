@@ -614,11 +614,11 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                                             </div>
                                         </div>
                                         <div className="flex justify-between items-center text-xs bg-slate-50 dark:bg-slate-900 px-2 py-1 rounded-lg">
-                                            <span className="font-bold text-slate-400">FSS</span>
+                                            <span className="font-bold text-slate-400">IMS</span>
                                             <div className="flex items-center gap-1 font-bold text-slate-700 dark:text-slate-300">
-                                                <span>{p.admissionFSS}</span>
+                                                <span>{p.admissionIMS}</span>
                                                 <i className="fas fa-arrow-right text-[9px] text-slate-300"></i>
-                                                <span className={p.lastFSS > p.admissionFSS ? 'text-emerald-500' : ''}>{p.lastFSS}</span>
+                                                <span className={p.lastIMS > p.admissionIMS ? 'text-emerald-500' : ''}>{p.lastIMS}</span>
                                             </div>
                                         </div>
                                     </div>
