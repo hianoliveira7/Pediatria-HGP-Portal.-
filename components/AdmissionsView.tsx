@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { saveAdmission, fetchAdmissions } from '../services/api';
+import { saveAdmission, fetchAdmissions, updateAdmission } from '../services/api';
 
 interface Props {
   onBack: () => void;
@@ -40,6 +40,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   
   // Pesquisa
   const [searchQuery, setSearchQuery] = useState('');
@@ -79,8 +80,11 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
   }, [height]);
 
   useEffect(() => {
-    // Resetar leito quando mudar o posto
-    setLeito('');
+    // Resetar leito quando mudar o posto, exceto se estiver editando e o posto for o mesmo do original (handled by setting state manually)
+    // Para simplificar: Se o usuário mudar o posto manualmente, reseta o leito.
+    if (!editingId) {
+        setLeito('');
+    }
   }, [posto]);
 
   useEffect(() => {
@@ -105,6 +109,66 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
     } finally {
       setIsLoadingList(false);
     }
+  };
+
+  const resetForm = () => {
+    setEditingId(null);
+    setPatientName('');
+    setPosto('');
+    setLeito('');
+    setAge('');
+    setHeight('');
+    setWeight('');
+    setGender('');
+    setImsScore('');
+    setMrcScore('');
+    setIsVM(null);
+    setModoVentilatorio('');
+    setDataIntubacao('');
+    setRimaLabial('');
+    setHasOtherDevice(null);
+    setOutroDispositivo('');
+    setDiagnostico('');
+    setComorbidades('');
+    setErrorMsg(null);
+  };
+
+  const handleEditPatient = (patient: any) => {
+      setEditingId(patient.id);
+      setPatientName(patient.patient_name);
+      setPosto(patient.posto);
+      setLeito(patient.leito);
+      setAge(patient.age);
+      setHeight(String(patient.height_cm));
+      setWeight(String(patient.weight_kg));
+      setGender(patient.gender);
+      setImsScore(String(patient.ims_score || ''));
+      setMrcScore(String(patient.mrc_score || ''));
+      setIsVM(patient.is_vm);
+      
+      if (patient.is_vm) {
+          setModoVentilatorio(patient.modo_ventilatorio || '');
+          setDataIntubacao(patient.data_intubacao || '');
+          setRimaLabial(String(patient.rima_labial || ''));
+          setHasOtherDevice(null);
+      } else {
+          setModoVentilatorio('');
+          setDataIntubacao('');
+          setRimaLabial('');
+          if (patient.other_device && patient.other_device !== 'Ar Ambiente') {
+              setHasOtherDevice(true);
+              setOutroDispositivo(patient.other_device);
+          } else {
+              setHasOtherDevice(false);
+              setOutroDispositivo('');
+          }
+      }
+
+      setDiagnostico(patient.diagnostico || '');
+      setComorbidades(patient.comorbidades || '');
+      
+      setSelectedPatient(null);
+      setActiveTab('form');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -134,14 +198,21 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
       vc_ideal_6ml: calculationResults?.ml6 || null,
       vc_ideal_7ml: calculationResults?.ml7 || null,
       vc_ideal_8ml: calculationResults?.ml8 || null,
-      created_at: new Date().toISOString()
+      // Se editando, não atualiza created_at
+      ...(editingId ? {} : { created_at: new Date().toISOString() })
     };
 
     try {
-      await saveAdmission(admissionPayload);
+      if (editingId) {
+          await updateAdmission(editingId, admissionPayload);
+      } else {
+          await saveAdmission(admissionPayload);
+      }
+      
       setSuccess(true);
       setTimeout(() => {
         setSuccess(false);
+        resetForm();
         onBack();
       }, 2000);
     } catch (err: any) {
@@ -156,8 +227,8 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
         <div className="w-24 h-24 bg-emerald-100 dark:bg-emerald-900/30 rounded-full flex items-center justify-center text-emerald-500 text-4xl mb-6 shadow-lg shadow-emerald-200 dark:shadow-none">
           <i className="fas fa-check"></i>
         </div>
-        <h2 className="text-3xl font-display font-bold text-slate-800 dark:text-white mb-2">Admissão Concluída!</h2>
-        <p className="text-slate-500 dark:text-slate-400 font-medium">Paciente registrado com sucesso no banco de dados.</p>
+        <h2 className="text-3xl font-display font-bold text-slate-800 dark:text-white mb-2">{editingId ? 'Dados Atualizados!' : 'Admissão Concluída!'}</h2>
+        <p className="text-slate-500 dark:text-slate-400 font-medium">Registro salvo com sucesso no banco de dados.</p>
       </div>
     );
   }
@@ -296,9 +367,14 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
             {/* Footer Modal - Fixo */}
             <div className="shrink-0 p-6 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center">
               <span className="text-[10px] font-bold text-slate-400 uppercase">Registrado em: {new Date(selectedPatient.created_at).toLocaleString('pt-BR')}</span>
-              <button onClick={() => setSelectedPatient(null)} className="px-8 py-3 bg-indigo-600 text-white rounded-2xl font-bold text-sm shadow-lg hover:bg-indigo-700 transition-all">
-                Fechar Detalhes
-              </button>
+              <div className="flex gap-3">
+                  <button onClick={() => handleEditPatient(selectedPatient)} className="px-6 py-3 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-2xl font-bold text-sm shadow-sm transition-all flex items-center gap-2">
+                    <i className="fas fa-edit"></i> Editar Dados
+                  </button>
+                  <button onClick={() => setSelectedPatient(null)} className="px-6 py-3 bg-indigo-600 text-white rounded-2xl font-bold text-sm shadow-lg hover:bg-indigo-700 transition-all">
+                    Fechar
+                  </button>
+              </div>
             </div>
           </div>
         </div>,
@@ -317,10 +393,10 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
           </button>
           <div>
             <h2 className="text-3xl font-display font-bold text-slate-800 dark:text-white leading-none">
-              Admissão de Paciente
+              {editingId ? 'Editar Admissão' : 'Admissão de Paciente'}
             </h2>
             <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-2">
-              Gestão de Avaliações Iniciais
+              {editingId ? 'Atualize os dados abaixo' : 'Gestão de Avaliações Iniciais'}
             </p>
           </div>
         </div>
@@ -328,7 +404,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
         {/* Tabs de Alternância */}
         <div className="flex bg-slate-200 dark:bg-slate-800 p-1.5 rounded-2xl w-full md:w-auto self-start md:self-center">
           <button 
-            onClick={() => setActiveTab('form')}
+            onClick={() => { setActiveTab('form'); resetForm(); }}
             className={`flex-1 md:w-40 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${activeTab === 'form' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm' : 'text-slate-500'}`}
           >
             <i className="fas fa-plus-circle"></i> Novo Registro
@@ -647,9 +723,9 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
                 className="px-12 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold shadow-xl shadow-indigo-200 dark:shadow-none flex items-center gap-3 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? (
-                  <><i className="fas fa-circle-notch fa-spin"></i> Registrando...</>
+                  <><i className="fas fa-circle-notch fa-spin"></i> Salvando...</>
                 ) : (
-                  <><i className="fas fa-save"></i> Finalizar Admissão</>
+                  <><i className="fas fa-save"></i> {editingId ? 'Atualizar Dados' : 'Finalizar Admissão'}</>
                 )}
               </button>
             </div>

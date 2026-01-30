@@ -1,8 +1,6 @@
 import { Announcement, DashboardData, DutyShift, ClinicalMetrics } from '../types';
 import { supabase } from '../lib/supabase';
 
-// ... (outras funções existentes mantidas)
-
 export const fetchProfiles = async () => {
   const { data, error } = await supabase.from('profiles').select('*').order('full_name');
   if (error) throw error;
@@ -102,9 +100,7 @@ export const deleteAnnouncement = async (id: number) => {
   if (error) throw error;
 };
 
-// --- FUNÇÃO DE ANALYTICS AVANÇADA ---
 export const fetchRealAnalytics = async (month: number, year: number) => {
-  // ... (código existente de analytics mantido)
   const startDate = new Date(year, month, 1).toISOString();
   const lastDayOfMonth = new Date(year, month + 1, 0); 
   const endDate = lastDayOfMonth.toISOString();
@@ -382,6 +378,12 @@ export const saveAdmission = async (admissionData: any) => {
   return data;
 };
 
+export const updateAdmission = async (id: string, updates: any) => {
+  const { data, error } = await supabase.from('admissions').update(updates).eq('id', id);
+  if (error) throw error;
+  return data;
+};
+
 export const fetchAdmissions = async (searchTerm?: string) => {
   let query = supabase.from('admissions').select('*').order('created_at', { ascending: false });
   if (searchTerm) query = query.ilike('patient_name', `%${searchTerm}%`);
@@ -390,57 +392,92 @@ export const fetchAdmissions = async (searchTerm?: string) => {
   return data;
 };
 
-// --- NOVA FUNÇÃO PARA BUSCAR PACIENTE PELO LEITO (PARA IMPRESSÃO) ---
-// ATUALIZADA: Busca também a última evolução para preencher o PDF
-export const fetchActivePatientByBed = async (posto: string, leito: string) => {
-  // Normalizar leito
-  const leitoNumber = parseInt(leito, 10).toString(); // "1"
-  const leitoPadded = leitoNumber.padStart(2, '0'); // "01"
-  const possibleLeitos = [leitoNumber, leitoPadded]; 
+// === NOVAS FUNÇÕES ADICIONADAS ===
 
-  const { data: admissions, error: admError } = await supabase
+export const fetchActivePatientByBed = async (posto: string, leito: string) => {
+  const { data: admissions, error } = await supabase
     .from('admissions')
     .select('*')
     .eq('posto', posto)
-    .in('leito', possibleLeitos)
+    .eq('leito', leito)
     .order('created_at', { ascending: false })
     .limit(1);
 
-  if (admError) throw admError;
+  if (error) {
+    console.error('Error fetching patient by bed:', error);
+    return null;
+  }
+  
   if (!admissions || admissions.length === 0) return null;
-
+  
   const admission = admissions[0];
-
-  // Busca TUDO da última evolução para o PDF
-  const { data: lastEvo, error: evoError } = await supabase
+  
+  // Check if patient is discharged
+  const { data: evos } = await supabase
     .from('evolutions')
-    .select('*')
+    .select('desfecho_plantao')
     .eq('admission_id', admission.id)
     .order('created_at', { ascending: false })
-    .limit(1)
-    .single();
+    .limit(1);
+    
+  if (evos && evos.length > 0) {
+    const status = evos[0].desfecho_plantao;
+    if (status && status !== 'Nenhum' && status !== 'CONTINUANTE') {
+      return null; // Patient discharged
+    }
+  }
 
-  // Se não tiver evolução (paciente recém admitido), retorna null no lastEvolution mas retorna admission
-  // O componente lidará com os campos vazios
-  const evolutionData = lastEvo || {};
+  return admission;
+};
 
-  return {
-    ...admission,
-    // Dados de datas históricas da admissão original (extubação, tqt, etc podem estar em evoluções antigas,
-    // mas o PDF novo pede apenas dados da evolução atual ou da admissão)
-    // Vamos injetar a lastEvolution inteira para o componente usar
-    lastEvolution: evolutionData
-  };
+export const fetchStaffCatalog = async () => {
+  const { data, error } = await supabase.from('staff_catalog').select('*').order('name');
+  if (error) {
+      console.warn("staff_catalog fetch error (might not exist yet):", error.message);
+      return [];
+  }
+  return data;
+};
+
+export const addStaffToCatalog = async (name: string, type: 'medico' | 'enfermeiro') => {
+  const { data, error } = await supabase.from('staff_catalog').insert([{ name, type }]).select();
+  if (error) throw error;
+  return data;
+};
+
+export const removeStaffFromCatalog = async (id: number) => {
+  const { error } = await supabase.from('staff_catalog').delete().eq('id', id);
+  if (error) throw error;
+};
+
+export const fetchConducts = async () => {
+  const { data, error } = await supabase.from('conducts').select('*').order('name');
+  if (error) {
+      console.warn("conducts fetch error (might not exist yet):", error.message);
+      return [];
+  }
+  return data;
+};
+
+export const addConduct = async (name: string, type: 'motora' | 'respiratoria') => {
+  const { data, error } = await supabase.from('conducts').insert([{ name, type }]).select();
+  if (error) throw error;
+  return data;
+};
+
+export const deleteConduct = async (id: number) => {
+  const { error } = await supabase.from('conducts').delete().eq('id', id);
+  if (error) throw error;
+};
+
+export const bulkAddConducts = async (conducts: {name: string, type: string}[]) => {
+  const { data, error } = await supabase.from('conducts').insert(conducts).select();
+  if (error) throw error;
+  return data;
 };
 
 export const saveEvolution = async (evolutionData: any) => {
-  const processedData = {
-      ...evolutionData,
-      ims_score: typeof evolutionData.ims_score === 'string' ? parseInt(evolutionData.ims_score) : evolutionData.ims_score,
-      forca_muscular: typeof evolutionData.forca_muscular === 'string' ? parseInt(evolutionData.forca_muscular) : evolutionData.forca_muscular
-  };
-  
-  const { data, error } = await supabase.from('evolutions').insert([processedData]);
+  const { data, error } = await supabase.from('evolutions').insert([evolutionData]).select();
   if (error) throw error;
   return data;
 };
@@ -453,53 +490,17 @@ export const fetchLastEvolution = async (admissionId: string) => {
     .order('created_at', { ascending: false })
     .limit(1)
     .single();
-    
-  if (error && error.code !== 'PGRST116') throw error;
+
+  if (error) {
+     if (error.code === 'PGRST116') return null; // Not found
+     console.error("Error fetching last evolution:", error);
+     return null;
+  }
   return data;
-};
-
-export const fetchStaffCatalog = async () => {
-  const { data, error } = await supabase.from('staff_catalog').select('*').order('name', { ascending: true });
-  if (error) return [];
-  return data || [];
-};
-
-export const addStaffToCatalog = async (name: string, type: 'medico' | 'enfermeiro') => {
-  const { data, error } = await supabase.from('staff_catalog').insert([{ name: name.trim(), type }]).select();
-  if (error) throw error;
-  return data;
-};
-
-export const removeStaffFromCatalog = async (id: number) => {
-  const { error } = await supabase.from('staff_catalog').delete().eq('id', id);
-  if (error) throw error;
-};
-
-export const fetchConducts = async () => {
-  const { data, error } = await supabase.from('conducts').select('*').order('name');
-  if (error) return [];
-  return data || [];
-};
-
-export const addConduct = async (name: string, type: 'motora' | 'respiratoria') => {
-  const { data, error } = await supabase.from('conducts').insert([{ name: name.trim(), type }]).select();
-  if (error) throw error;
-  return data;
-};
-
-export const bulkAddConducts = async (items: {name: string, type: string}[]) => {
-  const { data, error } = await supabase.from('conducts').insert(items).select();
-  if (error) throw error;
-  return data;
-};
-
-export const deleteConduct = async (id: number) => {
-  const { error } = await supabase.from('conducts').delete().eq('id', id);
-  if (error) throw error;
 };
 
 export const fetchSheetConfig = async () => {
-  const { data, error } = await supabase.from('sheet_config').select('*').order('id', { ascending: true });
-  if (error) return null;
-  return data;
+    const { data, error } = await supabase.from('sheet_config').select('*').order('id');
+    if (error) return [];
+    return data;
 };

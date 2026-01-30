@@ -270,7 +270,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                 <td colSpan={3} className="bold">
                     Peso Predito <span className="text-red" style={{border: '1px solid blue', padding: '0 2px', marginLeft: '2px', color: 'red'}}>{patient.peso_ideal_estimado}</span>
                 </td>
-                <td colSpan={7} className="bold right" style={{paddingRight: '4px'}}>
+                <td colSpan={7} className="bold">
                     VC Ideal(ml/kg): 
                     <span style={{fontWeight: 'normal', margin: '0 6px'}}>{patient.vc_ideal_6ml}</span>
                     <span style={{fontWeight: 'normal', margin: '0 6px'}}>{patient.vc_ideal_7ml}</span>
