@@ -42,7 +42,6 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
     setPrintingPatient(null);
     
     // Leito formatado como string "01", "02", etc (ou "1", "2")
-    // A função de API agora lida com ambos os formatos
     const leitoStr = bed.toString();
     
     try {
@@ -50,20 +49,24 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
       
       if (patientData) {
         setPrintingPatient(patientData);
-        // Delay ligeiramente maior para garantir renderização do DOM e imagens antes do print
-        setTimeout(() => {
-          window.print();
-          setIsLoading(false);
-        }, 800);
+        // Removido o window.print() automático. O usuário agora vê o preview.
       } else {
         alert("Nenhum paciente ativo encontrado neste leito.");
-        setIsLoading(false);
       }
     } catch (err) {
       console.error(err);
       alert("Erro ao buscar dados do paciente.");
+    } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleClosePreview = () => {
+    setPrintingPatient(null);
+  };
+
+  const handlePrint = () => {
+    window.print();
   };
 
   const bedsA = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -72,18 +75,50 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
   return (
     <div className="flex flex-col h-full animate-fadeIn relative">
       
-      {/* Container de Impressão Dedicado */}
-      {/* Usamos a classe 'print-container' definida no CSS global para visibilidade exclusiva na impressão */}
+      {/* ================= MODAL DE PRÉ-VISUALIZAÇÃO ================= */}
       {printingPatient && (
-        <div className="print-container hidden">
-           <MonitoringSheet patient={printingPatient} />
+        <div className="fixed inset-0 z-[100] bg-slate-900/95 flex flex-col animate-fadeIn">
+           
+           {/* Barra de Ferramentas (Não sai na impressão) */}
+           <div className="flex justify-between items-center px-6 py-4 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shadow-md no-print">
+              <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 flex items-center justify-center">
+                      <i className="fas fa-print"></i>
+                  </div>
+                  <div>
+                      <h3 className="font-bold text-lg text-slate-800 dark:text-white leading-none">Pré-visualização</h3>
+                      <p className="text-xs text-slate-500 mt-1">Verifique os dados antes de imprimir</p>
+                  </div>
+              </div>
+              <div className="flex gap-4">
+                 <button 
+                    onClick={handleClosePreview}
+                    className="px-6 py-3 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 font-bold text-sm uppercase hover:bg-slate-100 dark:hover:bg-slate-700 transition-all"
+                 >
+                    Cancelar
+                 </button>
+                 <button 
+                    onClick={handlePrint} 
+                    className="px-8 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm uppercase shadow-lg hover:bg-indigo-700 hover:scale-105 transition-all flex items-center gap-2"
+                 >
+                    <i className="fas fa-print"></i> Imprimir Ficha
+                 </button>
+              </div>
+           </div>
+           
+           {/* Área de Visualização (Scrollável) */}
+           <div className="flex-1 overflow-auto p-8 flex justify-center items-start bg-slate-200/50 dark:bg-black/50">
+               <div className="bg-white shadow-2xl scale-[0.8] md:scale-[0.9] lg:scale-100 origin-top transition-transform duration-300">
+                   <MonitoringSheet patient={printingPatient} />
+               </div>
+           </div>
         </div>
       )}
 
       {isLoading && (
         <div className="fixed inset-0 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm flex flex-col items-center justify-center no-print">
            <i className="fas fa-circle-notch fa-spin text-4xl text-indigo-600"></i>
-           <p className="mt-4 font-bold text-slate-600 dark:text-white animate-pulse">Preparando Ficha de Impressão...</p>
+           <p className="mt-4 font-bold text-slate-600 dark:text-white animate-pulse">Carregando dados do paciente...</p>
         </div>
       )}
 
@@ -158,9 +193,9 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
                   }
                 `}
               >
-                <i className="fas fa-print text-2xl"></i>
+                <i className="fas fa-file-invoice text-2xl"></i>
                 <span className="text-xl font-display font-bold">Leito {bed}</span>
-                <span className="text-[10px] uppercase font-bold opacity-60">Imprimir Ficha</span>
+                <span className="text-[10px] uppercase font-bold opacity-60">Gerar Ficha</span>
               </button>
             ))}
           </div>
@@ -170,7 +205,7 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
                <i className="fas fa-info-circle"></i>
             </div>
             <p className="text-sm font-medium">
-              A ficha gerada é preenchida automaticamente com os dados da última admissão neste leito. Verifique se as informações estão atualizadas.
+              Ao clicar no leito, uma pré-visualização da ficha será gerada com os dados mais recentes do paciente.
             </p>
           </div>
         </div>
