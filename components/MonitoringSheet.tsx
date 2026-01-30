@@ -107,47 +107,74 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
   };
 
   return (
-    <div className="monitoring-sheet">
+    <div className="monitoring-sheet-container">
       <style>{`
         @media print {
             @page { 
                 size: A4 landscape; 
-                margin: 4mm; /* Margem segura */
+                margin: 5mm; /* Margem pequena para caber tudo */
             }
-            body { 
-                -webkit-print-color-adjust: exact; 
-                print-color-adjust: exact;
-                font-size: 8px;
-                background: white !important;
+            
+            /* RESET CRÍTICO: Sobrescreve o layout do App.tsx que corta a impressão */
+            html, body, #root, main {
+                height: auto !important;
+                overflow: visible !important;
                 margin: 0 !important;
                 padding: 0 !important;
+                background: white !important;
+                width: 100% !important;
+                display: block !important;
             }
-            .monitoring-sheet {
-                width: 289mm !important; /* Largura A4 Landscape exata */
-                max-width: 289mm !important;
-                margin: 0 !important;
+
+            /* Esconde TUDO na tela... */
+            body * {
+                visibility: hidden;
             }
+
+            /* ...Exceto a nossa ficha */
+            .monitoring-sheet-container, 
+            .monitoring-sheet-container * {
+                visibility: visible;
+            }
+
+            /* Posiciona a ficha no topo absoluto da página */
+            .monitoring-sheet-container {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 287mm !important; /* Largura A4 Landscape segura */
+            }
+
             .sheet-table {
                 width: 100% !important;
+                border-collapse: collapse;
                 page-break-inside: avoid;
             }
+
             .sheet-table th, .sheet-table td {
                 padding: 0px 1px !important;
                 border: 1px solid #000 !important;
+                line-height: 1 !important;
             }
-            /* Aumento da altura das linhas de dados para facilitar escrita manual */
+
+            /* 
+               AUMENTO DA ALTURA: 5.8mm é o limite matemático para ~38 linhas 
+               caberem em 200mm de área útil vertical (210mm total - margens).
+            */
             tr.data-row {
-                height: 5mm !important; /* Aproximadamente 19px - Preenche a folha verticalmente */
+                height: 5.8mm !important; 
             }
+
+            /* Reduz altura do cabeçalho para dar espaço aos dados */
             tr.header-row {
                 height: auto !important;
             }
-            /* Esconder elementos indesejados caso vazem */
+            
             .no-print { display: none !important; }
         }
         
         /* Estilos de Tela */
-        .monitoring-sheet {
+        .monitoring-sheet-container {
             font-family: Arial, Helvetica, sans-serif;
             font-size: 9px;
             color: black;
@@ -172,9 +199,9 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             white-space: nowrap;
         }
 
-        /* Altura padrão para tela, maior que a de impressão compacta antiga */
+        /* Altura visual na tela (preview) */
         tr.data-row {
-            height: 22px; 
+            height: 24px; 
         }
 
         .header-section {
@@ -219,7 +246,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
         <tbody>
             {/* ================= CABEÇALHO ================= */}
             
-            <tr className="header-row" style={{height: '28px'}}>
+            <tr className="header-row" style={{height: '26px'}}>
                 <td colSpan={14} style={{borderRight: 'none', fontSize: '11px', paddingLeft: '4px'}} className="bold">
                     PACIENTE: <span className="uppercase" style={{marginLeft: '5px'}}>{patient.patient_name}</span>
                 </td>
@@ -231,7 +258,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                 </td>
             </tr>
 
-            <tr className="header-row" style={{height: '18px'}}>
+            <tr className="header-row" style={{height: '16px'}}>
                 <td colSpan={2} className="bold">
                     DN: <span style={{fontWeight: 'normal', marginLeft: '2px'}}>__/__/____</span>
                 </td>
@@ -255,13 +282,13 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                 </td>
             </tr>
 
-            <tr className="header-row" style={{height: '18px'}}>
+            <tr className="header-row" style={{height: '16px'}}>
                 <td colSpan={20} className="bold">
                     HD: <span style={{fontWeight: 'normal', marginLeft: '5px'}}>{patient.diagnostico}</span>
                 </td>
             </tr>
 
-            <tr className="bg-gray header-row" style={{height: '22px', fontSize: '8.5px'}}>
+            <tr className="bg-gray header-row" style={{height: '20px', fontSize: '8.5px'}}>
                 <td colSpan={3}>
                     <span className="bold">Data TOT: </span>{formatDate(patient.data_intubacao)}
                 </td>
