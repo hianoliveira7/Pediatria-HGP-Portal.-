@@ -23,7 +23,7 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
   const [showFilters, setShowFilters] = useState(false);
   const [hoveredPoint, setHoveredPoint] = useState<number | null>(null);
   
-  // Estados dos Filtros (Visuais para demonstração da UI, já que o processamento real ocorreria no backend)
+  // Estados dos Filtros (Visuais para demonstração da UI)
   const [filters, setFilters] = useState({
     gender: 'all',
     ageGroup: 'all',
@@ -49,7 +49,7 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
   const getTopDiagnosis = () => {
       const counts: Record<string, number> = {};
       data.patientList.forEach(p => {
-          const simpleDiag = p.diagnosis.split(' ')[0].replace(',', '').substring(0, 10); // Simplificação grosseira para demo
+          const simpleDiag = p.diagnosis.split(' ')[0].replace(',', '').substring(0, 10);
           counts[simpleDiag] = (counts[simpleDiag] || 0) + 1;
       });
       return Object.entries(counts).sort((a,b) => b[1] - a[1]).slice(0, 4);
@@ -134,7 +134,7 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Gênero</label>
                    <div className="flex gap-2">
                       {['all', 'M', 'F'].map(opt => (
-                        <button key={opt} onClick={() => setFilters({...filters, gender: opt})} className={`flex-1 py-2 rounded-lg text-[10px] font-bold uppercase border ${filters.gender === opt ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-400 border-slate-100'}`}>
+                        <button key={opt} onClick={() => setFilters({...filters, gender: opt as any})} className={`flex-1 py-2 rounded-lg text-[10px] font-bold uppercase border ${filters.gender === opt ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-400 border-slate-100'}`}>
                            {opt === 'all' ? 'Todos' : opt}
                         </button>
                       ))}
@@ -322,7 +322,6 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
 
         </div>
       ) : activeTab === 'comparativo' && data.comparison ? (
-        /* ======================== ABA COMPARATIVO ======================== */
         <div className="space-y-8 animate-slideUp">
             
             {/* Evolução de Admissões */}
@@ -338,7 +337,6 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                 </div>
                 
                 <div className="h-64 flex items-end justify-between gap-4 px-4 relative">
-                    {/* Linhas de grade simples */}
                     <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-20">
                         <div className="border-t border-slate-400 w-full"></div>
                         <div className="border-t border-slate-400 w-full"></div>
@@ -347,8 +345,6 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                     </div>
 
                     {data.comparison.admissionsHistory.map((val, i) => {
-                        // Mocking VM roughly as 40-60% of total for visualization if specific VM history is missing, 
-                        // or use actual if available (assuming data.comparison structure is enhanced in future)
                         const vmVal = Math.round(val * 0.5); 
                         const maxVal = Math.max(...data.comparison!.admissionsHistory, 20);
                         
@@ -360,7 +356,6 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                                         className="w-full bg-indigo-500 rounded-t-lg relative group-hover:brightness-110 transition-all"
                                     >
                                         <div className="absolute -top-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[10px] py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity z-20">{val}</div>
-                                        {/* VM Portion Overlay */}
                                         <div 
                                             style={{ height: `${(vmVal / val) * 100}%` }} 
                                             className="w-full bg-cyan-400 rounded-t-lg absolute bottom-0 opacity-80"
@@ -382,9 +377,8 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                 
                 <div className="h-48 relative w-full">
                     <svg className="w-full h-full overflow-visible">
-                        {/* Mock Line Logic */}
                         {(() => {
-                            const points = data.comparison.vmTimeHistory;
+                            const points = data.comparison!.vmTimeHistory;
                             const max = Math.max(...points, 10);
                             const widthStep = 100 / (points.length - 1);
                             
@@ -396,26 +390,20 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
 
                             return (
                                 <>
-                                    {/* Area Fill */}
                                     <path d={`${pathD} L 100% 100% L 0 100% Z`} fill="url(#gradientPink)" opacity="0.2" />
-                                    {/* Stroke Line */}
                                     <path d={pathD} fill="none" stroke="#ec4899" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-                                    
                                     <defs>
                                         <linearGradient id="gradientPink" x1="0" x2="0" y1="0" y2="1">
                                             <stop offset="0%" stopColor="#ec4899" />
                                             <stop offset="100%" stopColor="#ec4899" stopOpacity="0" />
                                         </linearGradient>
                                     </defs>
-
-                                    {/* Dots */}
                                     {points.map((val, i) => {
                                         const x = i * widthStep;
                                         const y = 100 - ((val / max) * 100);
                                         return (
                                             <g key={i} className="group">
-                                                <circle cx={`${x}%`} cy={`${y}%`} r="6" fill="#ec4899" className="transition-all group-hover:r-8" />
-                                                <rect x={`${x}%`} y={`${y}%`} width="40" height="20" transform="translate(-20, -35)" rx="6" fill="#333" opacity="0" className="group-hover:opacity-100 transition-opacity" />
+                                                <circle cx={`${x}%`} cy={`${y}%`} r="6" fill="#ec4899" className="transition-all" />
                                                 <text x={`${x}%`} y={`${y}%`} transform="translate(0, -22)" textAnchor="middle" fill="white" fontSize="10" fontWeight="bold" opacity="0" className="group-hover:opacity-100 transition-opacity pointer-events-none">{val}d</text>
                                             </g>
                                         );
@@ -429,7 +417,6 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                     {data.comparison.vmTimeHistory.map((_, i) => <span key={i}>M-{5-i}</span>)}
                 </div>
             </div>
-
         </div>
       ) : activeTab === 'funcional' ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-slideUp">
@@ -452,43 +439,19 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                 {data.extubationRiskMatrix.length > 0 ? (
                     <div className="relative w-full aspect-[21/9] bg-slate-50/50 dark:bg-slate-800/50 rounded-3xl border border-dashed border-slate-200 dark:border-slate-700">
                         <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="w-full h-full overflow-visible">
-                            {/* Grids */}
                             <line x1={padding} y1={chartHeight - padding} x2={chartWidth - padding} y2={chartHeight - padding} stroke="#cbd5e1" strokeWidth="0.5" />
                             <line x1={padding} y1={padding} x2={padding} y2={chartHeight - padding} stroke="#cbd5e1" strokeWidth="0.5" />
-                            
-                            {/* Zones Backgrounds (Optional - simplified here) */}
                             <rect x={padding} y={padding} width={(chartWidth - 2*padding)*0.8} height={(chartHeight - 2*padding)*0.5} fill="#10b981" fillOpacity="0.03" />
-
-                            {/* Labels Eixos */}
                             <text x={chartWidth/2} y={chartHeight - 2} fontSize="3" textAnchor="middle" fill="#94a3b8" fontWeight="bold" className="uppercase tracking-widest">Força Muscular (MRC)</text>
                             <text x={4} y={chartHeight/2} fontSize="3" textAnchor="middle" fill="#94a3b8" fontWeight="bold" transform={`rotate(-90 4 ${chartHeight/2})`} className="uppercase tracking-widest">Dias em VM</text>
 
-                            {/* Pontos Interativos */}
                             {data.extubationRiskMatrix.map((point, i) => {
                                 const cx = padding + ((point.mrc / 60) * (chartWidth - 2 * padding));
                                 const cy = (chartHeight - padding) - ((Math.min(point.daysVM, maxDays) / maxDays) * (chartHeight - 2 * padding));
-                                
                                 return (
-                                    <g key={i} 
-                                       onMouseEnter={() => setHoveredPoint(i)} 
-                                       onMouseLeave={() => setHoveredPoint(null)}
-                                       className="cursor-pointer"
-                                    >
-                                        {/* Halo Effect on Hover */}
-                                        <circle 
-                                            cx={cx} cy={cy} r={hoveredPoint === i ? 6 : 0} 
-                                            fill={point.status === 'sucesso' ? '#10b981' : '#f43f5e'} 
-                                            opacity="0.2" className="transition-all duration-300"
-                                        />
-                                        {/* Main Dot */}
-                                        <circle 
-                                            cx={cx} cy={cy} r={hoveredPoint === i ? 2.5 : 1.5} 
-                                            fill={point.status === 'sucesso' ? '#10b981' : '#f43f5e'} 
-                                            stroke="white" strokeWidth="0.5"
-                                            className="transition-all duration-300 drop-shadow-md"
-                                        />
-                                        
-                                        {/* Tooltip SVG Inline */}
+                                    <g key={i} onMouseEnter={() => setHoveredPoint(i)} onMouseLeave={() => setHoveredPoint(null)} className="cursor-pointer">
+                                        <circle cx={cx} cy={cy} r={hoveredPoint === i ? 6 : 0} fill={point.status === 'sucesso' ? '#10b981' : '#f43f5e'} opacity="0.2" className="transition-all duration-300" />
+                                        <circle cx={cx} cy={cy} r={hoveredPoint === i ? 2.5 : 1.5} fill={point.status === 'sucesso' ? '#10b981' : '#f43f5e'} stroke="white" strokeWidth="0.5" className="transition-all duration-300 drop-shadow-md" />
                                         {hoveredPoint === i && (
                                             <g pointerEvents="none">
                                                 <rect x={cx - 15} y={cy - 12} width="30" height="8" rx="2" fill="#1e293b" opacity="0.9" />
@@ -510,13 +473,11 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                 )}
             </div>
 
-            {/* Coluna da Esquerda: Força Muscular */}
             <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col justify-between">
                 <div>
                     <h3 className="font-bold text-lg text-slate-800 dark:text-white flex items-center gap-2 mb-6">
                         <i className="fas fa-dumbbell text-purple-500"></i> Evolução de Força
                     </h3>
-                    
                     <div className="flex items-end gap-2 mb-2">
                          <span className={`text-4xl font-bold font-display ${parseFloat(data.block4.gain) >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
                             {parseFloat(data.block4.gain) > 0 && '+'} {data.block4.gain}%
@@ -524,7 +485,6 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                          <span className="text-sm font-bold text-slate-400 mb-1">Ganho Global</span>
                     </div>
                 </div>
-
                 <div className="space-y-6">
                     <div>
                         <div className="flex justify-between text-xs font-bold text-slate-500 mb-1">
@@ -547,10 +507,7 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                 </div>
             </div>
 
-            {/* Coluna da Direita: Mobilidade (Farol e Tempo) */}
             <div className="space-y-6">
-                
-                {/* Farol de Mobilização */}
                 <div className="bg-slate-900 text-white p-8 rounded-[2.5rem] shadow-xl relative overflow-hidden">
                     <div className="relative z-10 flex justify-between items-center">
                         <div>
@@ -572,11 +529,8 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                              </div>
                         </div>
                     </div>
-                    {/* Background glow based on status */}
                     <div className={`absolute top-0 right-0 w-32 h-32 rounded-full blur-[50px] opacity-20 pointer-events-none ${data.mobilizationLighthouse.red > 0 ? 'bg-rose-500' : 'bg-emerald-500'}`}></div>
                 </div>
-
-                {/* Tempo Início */}
                 <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-sm flex items-center gap-6">
                     <div className="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-blue-500 flex items-center justify-center text-2xl">
                         <i className="fas fa-stopwatch"></i>
@@ -586,11 +540,9 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Tempo médio para<br/>início da mobilização</p>
                     </div>
                 </div>
-
             </div>
         </div>
-      ) : (
-        /* ======================== ABA PACIENTES DETALHADA ======================== */
+      ) : activeTab === 'pacientes' ? (
         <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm animate-fadeIn overflow-hidden">
             <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
                 <h3 className="font-bold text-lg text-slate-800 dark:text-white flex items-center gap-2">
