@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { fetchAdmissions, saveEvolution, fetchStaffCatalog, fetchConducts } from '../services/api';
+import { fetchAdmissions, saveEvolution, fetchStaffCatalog, fetchConducts, fetchLastEvolution } from '../services/api';
 import { CONDUTAS_MOTORAS, CONDUTAS_RESPIRATORIAS } from '../constants';
 
 interface Props {
@@ -31,6 +31,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   const [dynamicConducts, setDynamicConducts] = useState<any[]>([]);
   const [isStaffLoading, setIsStaffLoading] = useState(false);
 
+  // Form States - Inicializados vazios, preenchidos por fetchLastEvolution
   const [medico, setMedico] = useState('');
   const [enfermeiro, setEnfermeiro] = useState('');
 
@@ -102,6 +103,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     loadInitialData();
   }, []);
 
+  // Busca Inteligente de Paciente
   useEffect(() => {
     const handler = setTimeout(async () => {
       if (searchQuery.length > 2 && !selectedPatient) {
@@ -115,6 +117,82 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     }, 300);
     return () => clearTimeout(handler);
   }, [searchQuery, selectedPatient]);
+
+  // Carregamento Automático da Última Evolução
+  useEffect(() => {
+    if (selectedPatient) {
+      const fillForm = async () => {
+        try {
+          const lastEvo = await fetchLastEvolution(selectedPatient.id);
+          if (lastEvo) {
+            // Equipe
+            setMedico(lastEvo.medico || '');
+            setEnfermeiro(lastEvo.enfermeiro || '');
+
+            // Neuro
+            setIsSedated(lastEvo.is_sedated);
+            if (lastEvo.is_sedated) setRass(lastEvo.rass || '');
+            else setGlasgow(lastEvo.glasgow ? String(lastEvo.glasgow) : '');
+            setNivelIndependencia(lastEvo.nivel_independencia || 'DEPENDENTE');
+
+            // Cardio
+            setRitmoCardiaco(lastEvo.ritmo_cardiaco || 'SINUSAL');
+            setHemodinamica(lastEvo.hemodinamica || 'ESTÁVEL');
+            setDvas(lastEvo.dvas || 'SEM USO DE DVA');
+
+            // Respiratório
+            setIsVM(lastEvo.is_vm);
+            if (lastEvo.is_vm) {
+               setModoVM(lastEvo.modo_vm || 'PCV');
+               setParametrosVM(lastEvo.parametros_vm || '');
+               setHasOutroDisp(null);
+            } else {
+               const dispositivo = lastEvo.outro_disp;
+               if (!dispositivo || dispositivo === 'Ar Ambiente' || dispositivo === 'null') {
+                  setHasOutroDisp(false);
+                  setQualDisp('Cateter Nasal'); // default reset
+               } else {
+                  setHasOutroDisp(true);
+                  setQualDisp(dispositivo);
+               }
+            }
+            
+            setSpo2(lastEvo.spo2 || '> 95%');
+            setPadraoResp(lastEvo.padrao_resp || 'EUPNEIA');
+            setEsforcoResp(lastEvo.esforco_resp || 'AUSENTE');
+            setAuscultaPulmonar(lastEvo.ausculta_pulmonar || '');
+            setMarcadoresResp(lastEvo.marcadores_resp || 'ESTÁVEIS');
+
+            // Imagem e Funcional (Muitas vezes se repetem até novo exame)
+            setExamesImagem(lastEvo.exames_imagem || '');
+            setRaioX(lastEvo.raio_x || '');
+            setCurrentIms(lastEvo.ims_score !== null ? String(lastEvo.ims_score) : '');
+            setMrcScore(lastEvo.forca_muscular !== null ? String(lastEvo.forca_muscular) : '');
+
+            // Metas (Continuidade do cuidado)
+            setMetasMotoras(lastEvo.metas_motoras || []);
+            setMetasResp(lastEvo.metas_resp || []);
+            
+            // Condutas (Opcional: carregar as anteriores ou limpar para nova prescrição. 
+            // Geralmente mantém-se para ajuste fino, mas aqui vamos limpar para forçar reavaliação ou manter se preferir)
+            setRecomendaMotoras(lastEvo.condutas_motoras || []);
+            setRecomendaResp(lastEvo.condutas_resp || []);
+
+            // Ocorrências e Obs são do plantão ATUAL, então mantemos limpos
+            setObs({ 'Manhã': '', 'Tarde': '', 'Noite': '' });
+            setTreElegivel(null);
+            setFimVM(null);
+            setFalhaExtubacao(null);
+            setHouveAspiracao(null);
+            setDesfechoPlantao('Nenhum');
+          }
+        } catch (err) {
+          console.error("Erro ao carregar evolução anterior:", err);
+        }
+      };
+      fillForm();
+    }
+  }, [selectedPatient]);
 
   const generateSBAR = () => {
     const divider = "========================================\n";

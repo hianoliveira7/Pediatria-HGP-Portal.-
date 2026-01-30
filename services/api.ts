@@ -428,6 +428,20 @@ export const saveEvolution = async (evolutionData: any) => {
   return data;
 };
 
+export const fetchLastEvolution = async (admissionId: string) => {
+  const { data, error } = await supabase
+    .from('evolutions')
+    .select('*')
+    .eq('admission_id', admissionId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .single();
+    
+  // PGRST116 means no rows returned (JSON object null), which is fine for first evolution
+  if (error && error.code !== 'PGRST116') throw error;
+  return data;
+};
+
 export const fetchStaffCatalog = async () => {
   const { data, error } = await supabase.from('staff_catalog').select('*').order('name', { ascending: true });
   if (error) return [];
