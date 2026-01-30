@@ -12,273 +12,345 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
   const admissionDate = new Date(patient.created_at);
   const diffTime = Math.abs(today.getTime() - admissionDate.getTime());
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+  const currentYear = today.getFullYear();
 
   const formatDate = (dateString: string | null) => {
-    if (!dateString) return '';
+    if (!dateString) return '___/___/___';
     return new Date(dateString).toLocaleDateString('pt-BR');
   };
 
-  const timeSlots = Array.from({ length: 14 }).map((_, i) => " "); 
+  // Grid columns for the timeline (standardizing on 14 slots for a shift/day + 1 label column)
+  const cols = Array.from({ length: 14 });
 
   return (
-    <div className="w-full h-full bg-white text-black p-2 font-sans text-[10px] leading-tight">
-      {/* HEADER */}
-      <div className="border-2 border-black mb-1">
-        <div className="flex border-b-2 border-black">
-          <div className="w-24 flex items-center justify-center border-r-2 border-black p-2">
-             {/* Logo Placeholder - Simulating the green logo from PDF */}
-             <div className="text-center">
-                <i className="fas fa-infinity text-3xl text-green-600"></i>
-             </div>
-          </div>
-          <div className="flex-1">
-            <div className="flex justify-between items-stretch h-full">
-               <div className="flex-1 flex flex-col justify-center px-2 py-1">
-                   <div className="flex items-end gap-2">
-                       <span className="font-bold text-base">PACIENTE:</span> 
-                       <span className="uppercase font-bold text-lg flex-1 border-b border-black border-dotted leading-none">{patient.patient_name}</span>
-                   </div>
-               </div>
-               
-               <div className="flex w-1/3">
-                  <div className="flex-1 flex items-center justify-center border-l-2 border-black px-2 bg-gray-50">
-                      <span className="font-bold text-sm">DI: <span className="text-xl ml-2">{diffDays}</span></span>
-                  </div>
-                  <div className="flex-1 border-l-2 border-black flex flex-col">
-                      <div className="flex-1 flex items-center justify-center border-b border-black font-bold bg-gray-100">
-                          LADO {patient.posto}
-                      </div>
-                      <div className="flex-[2] flex items-center justify-center font-bold text-xl">
-                          LEITO: {patient.leito}
-                      </div>
-                  </div>
-               </div>
-            </div>
-          </div>
-        </div>
-        
-        <div className="flex border-b border-black items-center py-1 px-1 gap-4 text-[11px]">
-           <div className="flex items-center gap-1">
-              <span className="font-bold">DN:</span> <span className="w-20 border-b border-dotted border-black"></span>
-           </div>
-           <div className="flex items-center gap-1">
-              <span className="font-bold">IDADE:</span> <span>{patient.age}</span>
-           </div>
-           <div className="flex items-center gap-1">
-              <span className="font-bold">Altura:</span> <span>{patient.height_cm} cm</span>
-           </div>
-           
-           <div className="flex items-center gap-1 border border-red-500 bg-red-50 px-2 py-0.5 ml-4">
-              <span className="font-bold text-red-600">Peso Predito F:</span> 
-              <span className="font-bold text-red-600 text-sm">{patient.peso_ideal_estimado}</span>
-           </div>
+    <div className="monitoring-sheet w-full h-full bg-white text-black font-sans text-xs print:block hidden">
+      <style>{`
+        @page { size: A4 landscape; margin: 5mm; }
+        .monitoring-sheet {
+          font-family: Arial, Helvetica, sans-serif;
+          font-size: 10px; /* Reduced slightly to fit everything */
+          color: #000;
+          width: 100%;
+        }
+        .monitoring-sheet h1 {
+          text-align: center;
+          font-size: 16px;
+          margin-bottom: 5px;
+          text-transform: uppercase;
+          font-weight: bold;
+        }
+        .monitoring-sheet table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 4px;
+          table-layout: fixed; /* Ensures equal column widths */
+        }
+        .monitoring-sheet th, .monitoring-sheet td {
+          border: 1px solid #000;
+          padding: 2px 4px;
+          vertical-align: middle;
+          height: 18px;
+          overflow: hidden;
+          white-space: nowrap;
+        }
+        .monitoring-sheet th {
+          background-color: #f2f2f2;
+          font-weight: bold;
+          text-align: center;
+          font-size: 9px;
+        }
+        .monitoring-sheet .section-title {
+          font-weight: bold;
+          background: #e6e6e6;
+          text-align: center;
+          font-size: 10px;
+          text-transform: uppercase;
+        }
+        .monitoring-sheet .label-col {
+          width: 180px; /* Fixed width for labels */
+          font-weight: bold;
+          text-align: left;
+          background-color: #fafafa;
+        }
+        .monitoring-sheet .small {
+          font-size: 8px;
+          font-weight: normal;
+        }
+        .monitoring-sheet .checkbox {
+          display: inline-block;
+          width: 10px;
+          height: 10px;
+          border: 1px solid #000;
+          margin-left: 3px;
+          margin-right: 8px;
+        }
+        .monitoring-sheet .header-info td {
+            border: 1px solid #000;
+            text-align: left;
+        }
+      `}</style>
 
-           <div className="flex items-center gap-2 ml-auto mr-4">
-              <span className="font-bold">VC Ideal(ml/kg):</span>
-              <div className="flex border border-black divide-x divide-black">
-                  <div className="px-2 font-bold text-center w-10">{patient.vc_ideal_6ml}</div>
-                  <div className="px-2 font-bold text-center w-10">{patient.vc_ideal_7ml}</div>
-                  <div className="px-2 font-bold text-center w-10">{patient.vc_ideal_8ml}</div>
-              </div>
-           </div>
-           
-           <div className="flex items-center gap-1">
-              <span className="font-bold">Asp. Traqueal:</span> <span className="w-24 border-b border-black"></span>
-           </div>
-        </div>
+      <h1>MONITORIZAÇÃO {currentYear} – LADO {patient.posto}</h1>
 
-        <div className="px-2 py-1 border-b border-black flex items-center bg-gray-50">
-           <span className="font-bold mr-2">HD:</span> 
-           <span className="uppercase font-bold">{patient.diagnostico}</span>
-        </div>
+      {/* CABEÇALHO EDITÁVEL */}
+      <table className="header-info">
+        <tbody>
+            <tr>
+                <td colSpan={2}><strong>PACIENTE:</strong> <span className="uppercase">{patient.patient_name}</span></td>
+                <td><strong>DI:</strong> {diffDays}</td>
+                <td><strong>LADO:</strong> {patient.posto}</td>
+                <td><strong>LEITO:</strong> {patient.leito}</td>
+            </tr>
+            <tr>
+                <td><strong>DN:</strong> ___/___/___</td>
+                <td><strong>IDADE:</strong> {patient.age}</td>
+                <td><strong>ALTURA:</strong> {patient.height_cm} cm</td>
+                <td colSpan={2}><strong>PESO PREDITO:</strong> <span className="text-red-600 font-bold">{patient.peso_ideal_estimado} kg</span></td>
+            </tr>
+            <tr>
+                <td colSpan={2}><strong>VC IDEAL (ml/kg):</strong> 6ml: <strong>{patient.vc_ideal_6ml}</strong> | 7ml: <strong>{patient.vc_ideal_7ml}</strong> | 8ml: <strong>{patient.vc_ideal_8ml}</strong></td>
+                <td colSpan={3}><strong>Aspiração Traqueal:</strong> {patient.rima_labial ? 'Sim' : 'Não'}</td>
+            </tr>
+            <tr>
+                <td colSpan={5}><strong>HD:</strong> {patient.diagnostico}</td>
+            </tr>
+            <tr>
+                <td><strong>Data TOT:</strong> {formatDate(patient.data_intubacao)}</td>
+                <td><strong>Nº TOT:</strong> ____</td>
+                <td><strong>Nº RL:</strong> ____</td>
+                <td colSpan={2}></td>
+            </tr>
+            <tr>
+                <td><strong>Extubação:</strong> {formatDate(patient.data_extubacao)}</td>
+                <td><strong>Reintubação:</strong> {formatDate(patient.data_reintubacao)}</td>
+                <td><strong>TQT:</strong> {formatDate(patient.data_tqt)}</td>
+                <td colSpan={2}><strong>Nº TQT:</strong> ____</td>
+            </tr>
+        </tbody>
+      </table>
 
-        <div className="flex text-[9px] divide-x-2 divide-black">
-           <div className="flex-1 px-1 py-1">
-              <div className="flex justify-between mb-1">
-                  <span>Data TOT: <strong>{formatDate(patient.data_intubacao)}</strong></span>
-                  <span>Nº TOT: ____</span>
-              </div>
-              <div className="text-right">Nº RL: ____</div>
-           </div>
-           <div className="flex-1 px-1 py-1 flex flex-col justify-center">
-              <div>Data Extubação: <strong>{formatDate(patient.data_extubacao)}</strong></div>
-           </div>
-           <div className="flex-1 px-1 py-1 flex flex-col justify-center">
-              <div>Data Reintubação: <strong>{formatDate(patient.data_reintubacao)}</strong></div>
-           </div>
-           <div className="flex-1 px-1 py-1">
-              <div className="flex justify-between mb-1">
-                  <span>Data TQT: <strong>{formatDate(patient.data_tqt)}</strong></span>
-              </div>
-              <div className="text-right">Nº TQT: ____</div>
-           </div>
-        </div>
-      </div>
-
-      {/* MAIN TABLE */}
-      <table className="w-full border-collapse border-2 border-black text-center table-fixed">
-        <colgroup>
-            <col className="w-[14%]" /> {/* Label Column */}
-            {timeSlots.map((_, i) => <col key={i} className="w-auto" />)}
-        </colgroup>
+      {/* DATAS (TIMELINE) */}
+      <table>
         <thead>
-            <tr className="h-6">
-                <th className="border border-black bg-gray-100 font-bold text-left px-2">DATA</th>
-                {timeSlots.map((_, i) => (
-                    <th key={i} className="border border-black text-[9px] font-normal italic">/ /</th>
-                ))}
+            <tr>
+                <th className="section-title label-col">DATA</th>
+                {cols.map((_, i) => <th key={i}>/</th>)}
             </tr>
         </thead>
+      </table>
+
+      {/* GLASGOW / RASS */}
+      <table>
         <tbody>
-            {/* Glasgow / Rass */}
-            <tr className="h-6">
-                <td className="border border-black font-bold text-left px-1 bg-gray-50">Glasgow/Rass</td>
-                {timeSlots.map((_, i) => <td key={i} className="border border-black"></td>)}
-            </tr>
-
-            {/* Sedoanalgesia */}
-            <tr className="h-12">
-                <td className="border border-black text-left px-1 align-middle leading-tight">
-                    <div className="font-bold text-[9px]">SEDOANALGESIA</div>
-                    <div className="text-[7px] text-gray-600">(DORM/MIDA; FNT/PRECE; MORFL, Neurobloqueador)</div>
-                </td>
-                {timeSlots.map((_, i) => <td key={i} className="border border-black"></td>)}
-            </tr>
-
-            {/* Hemodinamica */}
-            <tr className="h-12">
-                <td className="border border-black text-left px-1 align-middle leading-tight">
-                    <div className="font-bold text-[9px]">HEMODINAMICA</div>
-                    <div className="text-[7px] text-gray-600">(NORA/VASO, TRIDIL/NIPRID, DOBUTA, AMIOD)</div>
-                </td>
-                {timeSlots.map((_, i) => <td key={i} className="border border-black"></td>)}
-            </tr>
-
-            {/* ATB */}
-            <tr className="h-8">
-                <td className="border border-black font-bold text-left px-1 bg-gray-50">Antibioticoterapia</td>
-                {timeSlots.map((_, i) => <td key={i} className="border border-black"></td>)}
-            </tr>
-
-            {/* SINAIS VITAIS Header Vertical */}
             <tr>
-                <td rowSpan={4} className="p-0 border border-black relative h-24">
-                    <div className="flex h-full">
-                        <div className="w-5 bg-gray-200 border-r border-black flex items-center justify-center">
-                            <span className="-rotate-90 whitespace-nowrap font-bold text-[9px] tracking-wider">SINAIS VITAIS</span>
-                        </div>
-                        <div className="flex-1 flex flex-col h-full">
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold bg-white">FC bpm</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold bg-white">SpO2%</div>
-                            <div className="flex-1 flex items-center pl-1 font-bold bg-white">PA mm Hg</div>
-                        </div>
-                    </div>
-                </td>
-                {timeSlots.map((_, i) => <td key={i} className="border border-black h-8"></td>)}
+                <td className="label-col">Glasgow / RASS</td>
+                {cols.map((_, i) => <td key={i}></td>)}
             </tr>
-            <tr>{timeSlots.map((_, i) => <td key={i} className="border border-black h-8"></td>)}</tr>
-            <tr>{timeSlots.map((_, i) => <td key={i} className="border border-black h-8"></td>)}</tr>
-            <tr className="h-0"></tr> {/* Fix for rowSpan calc quirks */}
+        </tbody>
+      </table>
 
-            {/* SUPORTE VENTILATÓRIO Header Vertical */}
+      {/* SEDOANALGESIA */}
+      <table>
+        <tbody>
             <tr>
-                <td rowSpan={11} className="p-0 border border-black relative">
-                    <div className="flex h-full">
-                        <div className="w-5 bg-gray-200 border-r border-black flex items-center justify-center">
-                            <span className="-rotate-90 whitespace-nowrap font-bold text-[9px] tracking-wider">NÍVEL DE SUPORTE VENTILATÓRIO</span>
-                        </div>
-                        <div className="flex-1 flex flex-col h-full">
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px] leading-none">Vent.Esp/VMI/Modo</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px] font-bold">ΔPins/ΔPSup/Vol.</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px]">FR ap / FR pcte</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px]">T. insp/fluxo</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px]">Relação I:E</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">PEEP</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px]">Sensibilidade</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">FiO2 %</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px]">VC insp/ exp. ml</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px]">VE (Vol.min)</div>
-                            <div className="flex-1 flex items-center pl-1 text-[8px] font-bold">Ppico - Pmédia</div>
-                        </div>
-                    </div>
+                <td className="label-col">
+                    SEDOANALGESIA
+                    <div className="small">(DORM/MIDA; FNT/PRECE; MORFL)</div>
                 </td>
-                {timeSlots.map((_, i) => <td key={i} className="border border-black h-6"></td>)}
+                {cols.map((_, i) => <td key={i}></td>)}
             </tr>
-            {Array.from({length: 10}).map((_, r) => (
-                <tr key={r}>{timeSlots.map((_, i) => <td key={i} className="border border-black h-6"></td>)}</tr>
-            ))}
+        </tbody>
+      </table>
 
-            {/* DESMAME */}
+      {/* HEMODINAMICA */}
+      <table>
+        <tbody>
             <tr>
-                <td rowSpan={3} className="p-0 border border-black relative">
-                    <div className="flex h-full">
-                        <div className="w-5 bg-gray-200 border-r border-black flex items-center justify-center">
-                            <span className="-rotate-90 whitespace-nowrap font-bold text-[9px] tracking-wider">DESMAME</span>
-                        </div>
-                        <div className="flex-1 flex flex-col h-full">
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">VNI</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px]">PCV → PSV</div>
-                            <div className="flex-1 flex items-center pl-1 text-[8px]">PSV → TQT O2/AA</div>
-                        </div>
-                    </div>
+                <td className="label-col">
+                    HEMODINÂMICA
+                    <div className="small">(NORA/VASO, TRIDIL, DOBUTA)</div>
                 </td>
-                {timeSlots.map((_, i) => <td key={i} className="border border-black h-6"></td>)}
+                {cols.map((_, i) => <td key={i}></td>)}
             </tr>
-            <tr>{timeSlots.map((_, i) => <td key={i} className="border border-black h-6"></td>)}</tr>
-            <tr>{timeSlots.map((_, i) => <td key={i} className="border border-black h-6"></td>)}</tr>
+        </tbody>
+      </table>
 
-            {/* Jarra */}
-            <tr className="h-6">
-                <td className="border border-black text-left px-1 text-[8px] bg-gray-50">Jarra abast./Calefator lig</td>
-                {timeSlots.map((_, i) => <td key={i} className="border border-black"></td>)}
-            </tr>
-
-            {/* HEMOGRAMA */}
+      {/* ANTIBIOTICO */}
+      <table>
+        <tbody>
             <tr>
-                <td rowSpan={5} className="p-0 border border-black relative">
-                    <div className="flex h-full">
-                        <div className="w-5 bg-gray-200 border-r border-black flex items-center justify-center">
-                            <span className="-rotate-90 whitespace-nowrap font-bold text-[9px] tracking-wider">HEMOGRAMA</span>
-                        </div>
-                        <div className="flex-1 flex flex-col h-full">
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold text-[8px]">HB/HT</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold text-[8px]">LEUCOCITOS</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold text-[8px]">PLAQUETAS</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold text-[8px]">LACTATO/PCR</div>
-                            <div className="flex-1 flex items-center pl-1 font-bold text-[8px]">CREA/URÉIA</div>
-                        </div>
-                    </div>
-                </td>
-                {timeSlots.map((_, i) => <td key={i} className="border border-black h-6"></td>)}
+                <td className="label-col">ANTIBIOTICOTERAPIA</td>
+                {cols.map((_, i) => <td key={i}></td>)}
             </tr>
-            {Array.from({length: 4}).map((_, r) => (
-                <tr key={r}>{timeSlots.map((_, i) => <td key={i} className="border border-black h-6"></td>)}</tr>
-            ))}
+        </tbody>
+      </table>
 
-            {/* GASOMETRIA */}
+      {/* SINAIS VITAIS */}
+      <table>
+        <thead>
+            <tr><th className="section-title" colSpan={cols.length + 1}>SINAIS VITAIS</th></tr>
+        </thead>
+        <tbody>
             <tr>
-                <td rowSpan={8} className="p-0 border border-black relative">
-                    <div className="flex h-full">
-                        <div className="w-5 bg-gray-200 border-r border-black flex items-center justify-center">
-                            <span className="-rotate-90 whitespace-nowrap font-bold text-[9px] tracking-wider">GASOMETRIA ARTERIAL</span>
-                        </div>
-                        <div className="flex-1 flex flex-col h-full">
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">pH</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">PaCO2</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">PaO2</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">HCO3</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">BE</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">SpO2</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px] font-bold">PaO2/FiO2 (IO)</div>
-                            <div className="flex-1 flex items-center pl-1 font-bold">DISTÚRBIO</div>
-                        </div>
-                    </div>
-                </td>
-                {timeSlots.map((_, i) => <td key={i} className="border border-black h-6"></td>)}
+                <td className="label-col">FC (bpm)</td>
+                {cols.map((_, i) => <td key={i}></td>)}
             </tr>
-            {Array.from({length: 7}).map((_, r) => (
-                <tr key={r}>{timeSlots.map((_, i) => <td key={i} className="border border-black h-6"></td>)}</tr>
-            ))}
+            <tr>
+                <td className="label-col">SpO₂ (%)</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">PA (mmHg)</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+        </tbody>
+      </table>
+
+      {/* SUPORTE VENTILATORIO */}
+      <table>
+        <thead>
+            <tr><th className="section-title" colSpan={cols.length + 1}>SUPORTE VENTILATÓRIO</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td className="label-col">Vent. Esp / VMI / Modo</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">ΔPins / ΔPSup / Vol.</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">FR ap / FR pcte</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">T. insp / Fluxo</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">Relação I:E</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">PEEP</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">Sensibilidade</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">FiO₂ (%)</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">VC insp / exp (ml)</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">VE (Vol.min)</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">Ppico - Pmédia</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+        </tbody>
+      </table>
+
+      {/* DESMAME */}
+      <table>
+        <thead>
+            <tr><th className="section-title" colSpan={cols.length + 1}>DESMAME VENTILATÓRIO</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td className="label-col">VNI</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">PCV → PSV</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">PSV → TQT (O2/AA)</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col small">Jarra abast. / Calefator lig</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+        </tbody>
+      </table>
+
+      {/* HEMOGRAMA */}
+      <table>
+        <thead>
+            <tr><th className="section-title" colSpan={cols.length + 1}>HEMOGRAMA</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td className="label-col">Hb / Ht</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">Leucócitos</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">Plaquetas</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">Lactato / PCR</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">Creatinina / Ureia</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+        </tbody>
+      </table>
+
+      {/* GASOMETRIA */}
+      <table>
+        <thead>
+            <tr><th className="section-title" colSpan={cols.length + 1}>GASOMETRIA ARTERIAL</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td className="label-col">pH</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">PaCO₂</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">PaO₂</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">HCO₃</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">BE</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">SpO₂</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">PaO₂ / FiO₂</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
+            <tr>
+                <td className="label-col">Distúrbio</td>
+                {cols.map((_, i) => <td key={i}></td>)}
+            </tr>
         </tbody>
       </table>
     </div>
