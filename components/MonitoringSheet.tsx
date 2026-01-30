@@ -21,58 +21,96 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
   const timeSlots = Array.from({ length: 14 }).map((_, i) => " "); 
 
   return (
-    <div className="w-full h-full bg-white text-black p-4 font-sans text-[9px] leading-tight print:block hidden">
+    <div className="w-full h-full bg-white text-black p-2 font-sans text-[10px] leading-tight">
       {/* HEADER */}
       <div className="border-2 border-black mb-1">
-        <div className="flex border-b border-black">
-          <div className="w-16 flex items-center justify-center border-r border-black p-1">
-             {/* Logo Placeholder */}
-             <i className="fas fa-hospital text-2xl text-slate-400"></i>
+        <div className="flex border-b-2 border-black">
+          <div className="w-24 flex items-center justify-center border-r-2 border-black p-2">
+             {/* Logo Placeholder - Simulating the green logo from PDF */}
+             <div className="text-center">
+                <i className="fas fa-infinity text-3xl text-green-600"></i>
+             </div>
           </div>
-          <div className="flex-1 px-2 py-1">
-            <div className="flex justify-between items-center">
-               <span className="font-bold text-sm">PACIENTE: <span className="uppercase font-normal ml-2">{patient.patient_name}</span></span>
-               <div className="flex gap-4">
-                  <span className="font-bold">DI: <span className="font-normal">{diffDays}</span></span>
-                  <div className="border-l border-black px-2">
-                      <div className="font-bold">LADO {patient.posto}</div>
-                      <div className="font-bold text-lg text-right">LEITO: {patient.leito}</div>
+          <div className="flex-1">
+            <div className="flex justify-between items-stretch h-full">
+               <div className="flex-1 flex flex-col justify-center px-2 py-1">
+                   <div className="flex items-end gap-2">
+                       <span className="font-bold text-base">PACIENTE:</span> 
+                       <span className="uppercase font-bold text-lg flex-1 border-b border-black border-dotted leading-none">{patient.patient_name}</span>
+                   </div>
+               </div>
+               
+               <div className="flex w-1/3">
+                  <div className="flex-1 flex items-center justify-center border-l-2 border-black px-2 bg-gray-50">
+                      <span className="font-bold text-sm">DI: <span className="text-xl ml-2">{diffDays}</span></span>
+                  </div>
+                  <div className="flex-1 border-l-2 border-black flex flex-col">
+                      <div className="flex-1 flex items-center justify-center border-b border-black font-bold bg-gray-100">
+                          LADO {patient.posto}
+                      </div>
+                      <div className="flex-[2] flex items-center justify-center font-bold text-xl">
+                          LEITO: {patient.leito}
+                      </div>
                   </div>
                </div>
             </div>
           </div>
         </div>
         
-        <div className="flex border-b border-black">
-           <div className="flex-1 flex gap-4 px-2 py-1 items-center">
-              <span><span className="font-bold">DN:</span> ____/____/____</span>
-              <span><span className="font-bold">IDADE:</span> {patient.age}</span>
-              <span><span className="font-bold">Altura:</span> {patient.height_cm} cm</span>
-              <span className="bg-red-100 print:bg-white px-1 border border-red-500 print:border-black font-bold text-red-600 print:text-black">Peso Predito F: {patient.peso_ideal_estimado} kg</span>
-              <span className="font-bold ml-4">VC Ideal(ml/kg):</span>
-              <span className="px-2">{patient.vc_ideal_6ml} (6)</span>
-              <span className="px-2">{patient.vc_ideal_7ml} (7)</span>
-              <span className="px-2">{patient.vc_ideal_8ml} (8)</span>
-              <span className="ml-auto font-bold">Asp. Traqueal: _______</span>
+        <div className="flex border-b border-black items-center py-1 px-1 gap-4 text-[11px]">
+           <div className="flex items-center gap-1">
+              <span className="font-bold">DN:</span> <span className="w-20 border-b border-dotted border-black"></span>
+           </div>
+           <div className="flex items-center gap-1">
+              <span className="font-bold">IDADE:</span> <span>{patient.age}</span>
+           </div>
+           <div className="flex items-center gap-1">
+              <span className="font-bold">Altura:</span> <span>{patient.height_cm} cm</span>
+           </div>
+           
+           <div className="flex items-center gap-1 border border-red-500 bg-red-50 px-2 py-0.5 ml-4">
+              <span className="font-bold text-red-600">Peso Predito F:</span> 
+              <span className="font-bold text-red-600 text-sm">{patient.peso_ideal_estimado}</span>
+           </div>
+
+           <div className="flex items-center gap-2 ml-auto mr-4">
+              <span className="font-bold">VC Ideal(ml/kg):</span>
+              <div className="flex border border-black divide-x divide-black">
+                  <div className="px-2 font-bold text-center w-10">{patient.vc_ideal_6ml}</div>
+                  <div className="px-2 font-bold text-center w-10">{patient.vc_ideal_7ml}</div>
+                  <div className="px-2 font-bold text-center w-10">{patient.vc_ideal_8ml}</div>
+              </div>
+           </div>
+           
+           <div className="flex items-center gap-1">
+              <span className="font-bold">Asp. Traqueal:</span> <span className="w-24 border-b border-black"></span>
            </div>
         </div>
 
-        <div className="px-2 py-1 border-b border-black">
-           <span className="font-bold">HD:</span> {patient.diagnostico}
+        <div className="px-2 py-1 border-b border-black flex items-center bg-gray-50">
+           <span className="font-bold mr-2">HD:</span> 
+           <span className="uppercase font-bold">{patient.diagnostico}</span>
         </div>
 
-        <div className="flex text-[8px]">
-           <div className="flex-1 border-r border-black px-1">
-              Data TOT: {formatDate(patient.data_intubacao)} <span className="ml-2">Nº TOT: ____</span> <span className="ml-2">Nº RL: ____</span>
+        <div className="flex text-[9px] divide-x-2 divide-black">
+           <div className="flex-1 px-1 py-1">
+              <div className="flex justify-between mb-1">
+                  <span>Data TOT: <strong>{formatDate(patient.data_intubacao)}</strong></span>
+                  <span>Nº TOT: ____</span>
+              </div>
+              <div className="text-right">Nº RL: ____</div>
            </div>
-           <div className="flex-1 border-r border-black px-1">
-              Data Extubação: {formatDate(patient.data_extubacao)}
+           <div className="flex-1 px-1 py-1 flex flex-col justify-center">
+              <div>Data Extubação: <strong>{formatDate(patient.data_extubacao)}</strong></div>
            </div>
-           <div className="flex-1 border-r border-black px-1">
-              Data Reintubação: {formatDate(patient.data_reintubacao)}
+           <div className="flex-1 px-1 py-1 flex flex-col justify-center">
+              <div>Data Reintubação: <strong>{formatDate(patient.data_reintubacao)}</strong></div>
            </div>
-           <div className="flex-1 px-1">
-              Data TQT: {formatDate(patient.data_tqt)} <span className="ml-2">Nº TQT: ____</span>
+           <div className="flex-1 px-1 py-1">
+              <div className="flex justify-between mb-1">
+                  <span>Data TQT: <strong>{formatDate(patient.data_tqt)}</strong></span>
+              </div>
+              <div className="text-right">Nº TQT: ____</div>
            </div>
         </div>
       </div>
@@ -80,59 +118,59 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
       {/* MAIN TABLE */}
       <table className="w-full border-collapse border-2 border-black text-center table-fixed">
         <colgroup>
-            <col className="w-[12%]" /> {/* Label Column */}
+            <col className="w-[14%]" /> {/* Label Column */}
             {timeSlots.map((_, i) => <col key={i} className="w-auto" />)}
         </colgroup>
         <thead>
             <tr className="h-6">
-                <th className="border border-black bg-gray-200 print:bg-gray-100 font-bold">DATA</th>
+                <th className="border border-black bg-gray-100 font-bold text-left px-2">DATA</th>
                 {timeSlots.map((_, i) => (
-                    <th key={i} className="border border-black text-[8px] font-normal">/</th>
+                    <th key={i} className="border border-black text-[9px] font-normal italic">/ /</th>
                 ))}
             </tr>
         </thead>
         <tbody>
             {/* Glasgow / Rass */}
             <tr className="h-6">
-                <td className="border border-black font-bold text-left px-1">Glasgow/Rass</td>
+                <td className="border border-black font-bold text-left px-1 bg-gray-50">Glasgow/Rass</td>
                 {timeSlots.map((_, i) => <td key={i} className="border border-black"></td>)}
             </tr>
 
             {/* Sedoanalgesia */}
-            <tr className="h-16">
-                <td className="border border-black text-left px-1 align-middle">
-                    <div className="font-bold text-[8px]">SEDOANALGESIA</div>
-                    <div className="text-[7px] leading-tight text-gray-600 print:text-black">(DORM/MIDA; FNT/PRECE; MORFL, Neurobloqueador)</div>
+            <tr className="h-12">
+                <td className="border border-black text-left px-1 align-middle leading-tight">
+                    <div className="font-bold text-[9px]">SEDOANALGESIA</div>
+                    <div className="text-[7px] text-gray-600">(DORM/MIDA; FNT/PRECE; MORFL, Neurobloqueador)</div>
                 </td>
                 {timeSlots.map((_, i) => <td key={i} className="border border-black"></td>)}
             </tr>
 
             {/* Hemodinamica */}
-            <tr className="h-16">
-                <td className="border border-black text-left px-1 align-middle">
-                    <div className="font-bold text-[8px]">HEMODINAMICA</div>
-                    <div className="text-[7px] leading-tight text-gray-600 print:text-black">(NORA/VASO, TRIDIL/NIPRID, DOBUTA, AMIOD)</div>
+            <tr className="h-12">
+                <td className="border border-black text-left px-1 align-middle leading-tight">
+                    <div className="font-bold text-[9px]">HEMODINAMICA</div>
+                    <div className="text-[7px] text-gray-600">(NORA/VASO, TRIDIL/NIPRID, DOBUTA, AMIOD)</div>
                 </td>
                 {timeSlots.map((_, i) => <td key={i} className="border border-black"></td>)}
             </tr>
 
             {/* ATB */}
             <tr className="h-8">
-                <td className="border border-black font-bold text-left px-1">Antibioticoterapia</td>
+                <td className="border border-black font-bold text-left px-1 bg-gray-50">Antibioticoterapia</td>
                 {timeSlots.map((_, i) => <td key={i} className="border border-black"></td>)}
             </tr>
 
             {/* SINAIS VITAIS Header Vertical */}
             <tr>
                 <td rowSpan={4} className="p-0 border border-black relative h-24">
-                    <div className="absolute inset-0 flex items-center">
-                        <div className="w-4 h-full bg-gray-200 print:bg-gray-100 border-r border-black flex items-center justify-center">
-                            <span className="-rotate-90 whitespace-nowrap font-bold text-[8px] tracking-widest">SINAIS VITAIS</span>
+                    <div className="flex h-full">
+                        <div className="w-5 bg-gray-200 border-r border-black flex items-center justify-center">
+                            <span className="-rotate-90 whitespace-nowrap font-bold text-[9px] tracking-wider">SINAIS VITAIS</span>
                         </div>
                         <div className="flex-1 flex flex-col h-full">
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">FC bpm</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">SpO2%</div>
-                            <div className="flex-1 border-black flex items-center pl-1 font-bold">PA mm Hg</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold bg-white">FC bpm</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold bg-white">SpO2%</div>
+                            <div className="flex-1 flex items-center pl-1 font-bold bg-white">PA mm Hg</div>
                         </div>
                     </div>
                 </td>
@@ -140,27 +178,27 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             </tr>
             <tr>{timeSlots.map((_, i) => <td key={i} className="border border-black h-8"></td>)}</tr>
             <tr>{timeSlots.map((_, i) => <td key={i} className="border border-black h-8"></td>)}</tr>
-            <tr className="h-0"></tr> {/* Fix for rowSpan calc */}
+            <tr className="h-0"></tr> {/* Fix for rowSpan calc quirks */}
 
             {/* SUPORTE VENTILATÓRIO Header Vertical */}
             <tr>
                 <td rowSpan={11} className="p-0 border border-black relative">
-                    <div className="absolute inset-0 flex items-center">
-                        <div className="w-4 h-full bg-gray-200 print:bg-gray-100 border-r border-black flex items-center justify-center">
-                            <span className="-rotate-90 whitespace-nowrap font-bold text-[8px] tracking-widest">NÍVEL DE SUPORTE VENTILATÓRIO</span>
+                    <div className="flex h-full">
+                        <div className="w-5 bg-gray-200 border-r border-black flex items-center justify-center">
+                            <span className="-rotate-90 whitespace-nowrap font-bold text-[9px] tracking-wider">NÍVEL DE SUPORTE VENTILATÓRIO</span>
                         </div>
                         <div className="flex-1 flex flex-col h-full">
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[7px]">Vent.Esp/VMI/Modo</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[7px]">ΔPins/ΔPSup/Vol.</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[7px]">FR ap / FR pcte</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[7px]">T. insp/fluxo</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[7px]">Relação I:E</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px] leading-none">Vent.Esp/VMI/Modo</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px] font-bold">ΔPins/ΔPSup/Vol.</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px]">FR ap / FR pcte</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px]">T. insp/fluxo</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px]">Relação I:E</div>
                             <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">PEEP</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[7px]">Sensibilidade</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px]">Sensibilidade</div>
                             <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">FiO2 %</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[7px]">VC insp/ exp. ml</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[7px]">VE (Vol.min)</div>
-                            <div className="flex-1 border-black flex items-center pl-1 text-[7px]">Ppico - Pmédia</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px]">VC insp/ exp. ml</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px]">VE (Vol.min)</div>
+                            <div className="flex-1 flex items-center pl-1 text-[8px] font-bold">Ppico - Pmédia</div>
                         </div>
                     </div>
                 </td>
@@ -173,14 +211,14 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             {/* DESMAME */}
             <tr>
                 <td rowSpan={3} className="p-0 border border-black relative">
-                    <div className="absolute inset-0 flex items-center">
-                        <div className="w-4 h-full bg-gray-200 print:bg-gray-100 border-r border-black flex items-center justify-center">
-                            <span className="-rotate-90 whitespace-nowrap font-bold text-[8px] tracking-widest">DESMAME</span>
+                    <div className="flex h-full">
+                        <div className="w-5 bg-gray-200 border-r border-black flex items-center justify-center">
+                            <span className="-rotate-90 whitespace-nowrap font-bold text-[9px] tracking-wider">DESMAME</span>
                         </div>
                         <div className="flex-1 flex flex-col h-full">
                             <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">VNI</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[7px]">PCV → PSV</div>
-                            <div className="flex-1 border-black flex items-center pl-1 text-[7px]">PSV → TQT O2/AA</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px]">PCV → PSV</div>
+                            <div className="flex-1 flex items-center pl-1 text-[8px]">PSV → TQT O2/AA</div>
                         </div>
                     </div>
                 </td>
@@ -191,23 +229,23 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
 
             {/* Jarra */}
             <tr className="h-6">
-                <td className="border border-black text-left px-1 text-[8px]">Jarra abast./Calefator lig</td>
+                <td className="border border-black text-left px-1 text-[8px] bg-gray-50">Jarra abast./Calefator lig</td>
                 {timeSlots.map((_, i) => <td key={i} className="border border-black"></td>)}
             </tr>
 
             {/* HEMOGRAMA */}
             <tr>
                 <td rowSpan={5} className="p-0 border border-black relative">
-                    <div className="absolute inset-0 flex items-center">
-                        <div className="w-4 h-full bg-gray-200 print:bg-gray-100 border-r border-black flex items-center justify-center">
-                            <span className="-rotate-90 whitespace-nowrap font-bold text-[8px] tracking-widest">HEMOGRAMA</span>
+                    <div className="flex h-full">
+                        <div className="w-5 bg-gray-200 border-r border-black flex items-center justify-center">
+                            <span className="-rotate-90 whitespace-nowrap font-bold text-[9px] tracking-wider">HEMOGRAMA</span>
                         </div>
                         <div className="flex-1 flex flex-col h-full">
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">HB/HT</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">LEUCOCITOS</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">PLAQUETAS</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">LACTATO/PCR</div>
-                            <div className="flex-1 border-black flex items-center pl-1 font-bold">CREA/URÉIA</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold text-[8px]">HB/HT</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold text-[8px]">LEUCOCITOS</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold text-[8px]">PLAQUETAS</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 font-bold text-[8px]">LACTATO/PCR</div>
+                            <div className="flex-1 flex items-center pl-1 font-bold text-[8px]">CREA/URÉIA</div>
                         </div>
                     </div>
                 </td>
@@ -220,9 +258,9 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             {/* GASOMETRIA */}
             <tr>
                 <td rowSpan={8} className="p-0 border border-black relative">
-                    <div className="absolute inset-0 flex items-center">
-                        <div className="w-4 h-full bg-gray-200 print:bg-gray-100 border-r border-black flex items-center justify-center">
-                            <span className="-rotate-90 whitespace-nowrap font-bold text-[8px] tracking-widest">GASOMETRIA ARTERIAL</span>
+                    <div className="flex h-full">
+                        <div className="w-5 bg-gray-200 border-r border-black flex items-center justify-center">
+                            <span className="-rotate-90 whitespace-nowrap font-bold text-[9px] tracking-wider">GASOMETRIA ARTERIAL</span>
                         </div>
                         <div className="flex-1 flex flex-col h-full">
                             <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">pH</div>
@@ -231,8 +269,8 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                             <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">HCO3</div>
                             <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">BE</div>
                             <div className="flex-1 border-b border-black flex items-center pl-1 font-bold">SpO2</div>
-                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[7px] font-bold">PaO2/FiO2 (IO)</div>
-                            <div className="flex-1 border-black flex items-center pl-1 font-bold">DISTÚRBIO</div>
+                            <div className="flex-1 border-b border-black flex items-center pl-1 text-[8px] font-bold">PaO2/FiO2 (IO)</div>
+                            <div className="flex-1 flex items-center pl-1 font-bold">DISTÚRBIO</div>
                         </div>
                     </div>
                 </td>

@@ -39,22 +39,22 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
   const handleBedClick = async (bed: number) => {
     if (!selectedPosto) return;
     setIsLoading(true);
+    setPrintingPatient(null);
     
-    // Leito formatado como string "01", "02", etc
-    const leitoStr = bed.toString().padStart(2, '0');
+    // Leito formatado como string "01", "02", etc (ou "1", "2")
+    // A função de API agora lida com ambos os formatos
+    const leitoStr = bed.toString();
     
     try {
       const patientData = await fetchActivePatientByBed(selectedPosto, leitoStr);
       
       if (patientData) {
         setPrintingPatient(patientData);
-        // Pequeno delay para garantir que o componente de impressão renderizou
+        // Delay ligeiramente maior para garantir renderização do DOM e imagens antes do print
         setTimeout(() => {
           window.print();
-          // Limpa após impressão (opcional, pode manter se quiser que o usuário veja o que imprimiu em debug)
-          // setPrintingPatient(null); 
           setIsLoading(false);
-        }, 500);
+        }, 800);
       } else {
         alert("Nenhum paciente ativo encontrado neste leito.");
         setIsLoading(false);
@@ -71,15 +71,19 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
 
   return (
     <div className="flex flex-col h-full animate-fadeIn relative">
-      {/* Área Oculta para Impressão */}
-      <div className="hidden print:block fixed inset-0 bg-white z-[9999] overflow-hidden">
-         {printingPatient && <MonitoringSheet patient={printingPatient} />}
-      </div>
+      
+      {/* Container de Impressão Dedicado */}
+      {/* Usamos a classe 'print-container' definida no CSS global para visibilidade exclusiva na impressão */}
+      {printingPatient && (
+        <div className="print-container hidden">
+           <MonitoringSheet patient={printingPatient} />
+        </div>
+      )}
 
       {isLoading && (
-        <div className="fixed inset-0 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm flex flex-col items-center justify-center">
+        <div className="fixed inset-0 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm flex flex-col items-center justify-center no-print">
            <i className="fas fa-circle-notch fa-spin text-4xl text-indigo-600"></i>
-           <p className="mt-4 font-bold text-slate-600 dark:text-white animate-pulse">Gerando Ficha...</p>
+           <p className="mt-4 font-bold text-slate-600 dark:text-white animate-pulse">Preparando Ficha de Impressão...</p>
         </div>
       )}
 
