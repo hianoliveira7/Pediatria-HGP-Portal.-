@@ -468,10 +468,10 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
                     className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none dark:text-white font-bold disabled:opacity-50"
                   >
                     <option value="">{posto ? 'Selecione...' : 'Selecione o Posto'}</option>
-                    {posto === 'A' && Array.from({length: 10}, (_, i) => String(i + 1).padStart(2, '0')).map(n => (
+                    {posto === 'A' && Array.from({length: 10}, (_, i) => String(i + 1)).map(n => (
                         <option key={n} value={n}>{n}</option>
                     ))}
-                    {posto === 'B' && Array.from({length: 10}, (_, i) => String(i + 11).padStart(2, '0')).map(n => (
+                    {posto === 'B' && Array.from({length: 10}, (_, i) => String(i + 11)).map(n => (
                         <option key={n} value={n}>{n}</option>
                     ))}
                   </select>
