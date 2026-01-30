@@ -393,12 +393,17 @@ export const fetchAdmissions = async (searchTerm?: string) => {
 
 // --- NOVA FUNÇÃO PARA BUSCAR PACIENTE PELO LEITO (PARA IMPRESSÃO) ---
 export const fetchActivePatientByBed = async (posto: string, leito: string) => {
+  // Normalizar leito: Aceitar '01' e '1' para evitar problemas de formatação
+  const leitoNumber = parseInt(leito, 10).toString(); // "1"
+  const leitoPadded = leitoNumber.padStart(2, '0'); // "01"
+  const possibleLeitos = [leitoNumber, leitoPadded]; // ["1", "01"]
+
   // Busca a admissão mais recente neste leito que (idealmente) ainda não teve alta
   const { data: admissions, error: admError } = await supabase
     .from('admissions')
     .select('*')
     .eq('posto', posto)
-    .eq('leito', leito)
+    .in('leito', possibleLeitos) // Usa .in para ser flexível
     .order('created_at', { ascending: false })
     .limit(1);
 
