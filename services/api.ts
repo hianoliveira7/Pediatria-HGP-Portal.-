@@ -239,6 +239,7 @@ export const fetchRealAnalytics = async (month: number, year: number) => {
     const lastIMS = lastEvo ? (typeof lastEvo.ims_score === 'number' ? lastEvo.ims_score : parseFloat(lastEvo.ims_score || '0')) : admIMS;
 
     // Populate List
+    // Fix: Using admissionFSS and lastFSS instead of admissionIMS and lastIMS as per interface definition
     patientList.push({
         id: adm.id,
         name: adm.patient_name,
@@ -251,8 +252,8 @@ export const fetchRealAnalytics = async (month: number, year: number) => {
         daysToMob: daysToMob,
         admissionMRC: admMRC,
         lastMRC: lastMRC,
-        admissionIMS: admIMS,
-        lastIMS: lastIMS,
+        admissionFSS: admIMS,
+        lastFSS: lastIMS,
         independence: lastEvo?.nivel_independencia || 'N/A',
         hemodynamics: lastEvo?.hemodinamica || 'N/A',
         failedExtubation: hasFailedExt,
