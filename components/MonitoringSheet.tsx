@@ -110,9 +110,24 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
     <div className="monitoring-sheet">
       <style>{`
         @media print {
-            @page { size: A4 landscape; margin: 3mm; }
-            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            @page { 
+                size: A4 landscape; 
+                margin: 2mm; /* Margens mínimas para aproveitar a folha */
+            }
+            body { 
+                -webkit-print-color-adjust: exact; 
+                print-color-adjust: exact;
+                font-size: 8px; /* Fonte base reduzida para impressão */
+            }
             .no-print { display: none; }
+            .monitoring-sheet {
+                width: 100%;
+                max-width: 293mm; /* Largura total A4 paisagem aprox */
+            }
+            .sheet-table th, .sheet-table td {
+                padding: 0px 1px !important; /* Padding mínimo */
+                line-height: 1.1; /* Linhas mais compactas */
+            }
         }
         
         .monitoring-sheet {
@@ -121,7 +136,6 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             color: black;
             background: white;
             width: 100%;
-            max-width: 290mm;
             margin: 0 auto;
         }
 
@@ -136,7 +150,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             border: 1px solid black;
             padding: 1px 2px;
             vertical-align: middle;
-            line-height: 1;
+            line-height: 1.2;
             overflow: hidden;
             white-space: nowrap;
         }
@@ -164,8 +178,8 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
 
         .label-col {
             font-weight: bold;
-            font-size: 8.5px;
-            padding-left: 4px;
+            font-size: 8.5px; /* Levemente menor que o padrão */
+            padding-left: 2px;
             white-space: normal;
         }
 
@@ -183,65 +197,65 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
       <table className="sheet-table">
         <colgroup>
             <col style={{width: '25px'}} /> {/* Vertical Header - Estreito */}
-            <col style={{width: '90px'}} /> {/* Labels - Largura reduzida para 90px */}
+            <col style={{width: '90px'}} /> {/* Labels - Largura reduzida */}
             {timeCols.map((_, i) => <col key={i} style={{width: 'auto'}} />)} {/* Data Columns */}
         </colgroup>
 
         <tbody>
             {/* ================= CABEÇALHO ================= */}
             
-            <tr style={{height: '35px'}}>
-                {/* Fonte Reduzida para 12px */}
-                <td colSpan={14} style={{borderRight: 'none', fontSize: '12px', paddingLeft: '8px'}} className="bold">
+            <tr style={{height: '28px'}}> {/* Altura reduzida */}
+                {/* Fonte Reduzida para 11px */}
+                <td colSpan={14} style={{borderRight: 'none', fontSize: '11px', paddingLeft: '4px'}} className="bold">
                     PACIENTE: <span className="uppercase" style={{marginLeft: '5px'}}>{patient.patient_name}</span>
                 </td>
                 {/* Ajustado para Esquerda */}
-                <td colSpan={4} className="bold" style={{fontSize: '10px', paddingLeft: '5px'}}>
+                <td colSpan={4} className="bold" style={{fontSize: '9px', paddingLeft: '2px'}}>
                     Data Adm: {formatAdmDate(patient.created_at)}
                 </td>
-                {/* Fonte Reduzida para 10px */}
-                <td colSpan={2} className="center bg-gray bold" style={{border: '2px solid black', fontSize: '10px'}}>
+                {/* Fonte Reduzida para 9px */}
+                <td colSpan={2} className="center bg-gray bold" style={{border: '2px solid black', fontSize: '9px', lineHeight: '1'}}>
                     LADO {patient.posto} <br/> LEITO: {patient.leito}
                 </td>
             </tr>
 
-            <tr style={{height: '20px'}}>
+            <tr style={{height: '18px'}}> {/* Altura reduzida */}
                 {/* DN (2) */}
                 <td colSpan={2} className="bold">
-                    DN: <span style={{fontWeight: 'normal', marginLeft: '5px'}}>__/__/____</span>
+                    DN: <span style={{fontWeight: 'normal', marginLeft: '2px'}}>__/__/____</span>
                 </td>
                 {/* IDADE (2) */}
                 <td colSpan={2} className="bold">
-                    IDADE: <span style={{fontWeight: 'normal', marginLeft: '5px'}}>{patient.age}</span>
+                    IDADE: <span style={{fontWeight: 'normal', marginLeft: '2px'}}>{patient.age}</span>
                 </td>
                 {/* Altura (2) */}
                 <td colSpan={2} className="bold">
-                    Altura: <span style={{fontWeight: 'normal', marginLeft: '5px'}}>{patient.height_cm}</span>
+                    Altura: <span style={{fontWeight: 'normal', marginLeft: '2px'}}>{patient.height_cm}</span>
                 </td>
                 {/* Peso (3) */}
                 <td colSpan={3} className="bold">
-                    Peso Predito <span className="text-red" style={{border: '1px solid blue', padding: '0 5px', marginLeft: '5px', color: 'red'}}>{patient.peso_ideal_estimado}</span>
+                    Peso Predito <span className="text-red" style={{border: '1px solid blue', padding: '0 2px', marginLeft: '2px', color: 'red'}}>{patient.peso_ideal_estimado}</span>
                 </td>
-                {/* VC (7) - Mais espaço para os valores */}
-                <td colSpan={7} className="bold">
+                {/* VC (7) - Alinhado à direita para colar no Asp */}
+                <td colSpan={7} className="bold right" style={{paddingRight: '4px'}}>
                     VC Ideal(ml/kg): 
                     <span style={{fontWeight: 'normal', margin: '0 6px'}}>{patient.vc_ideal_6ml}</span>
                     <span style={{fontWeight: 'normal', margin: '0 6px'}}>{patient.vc_ideal_7ml}</span>
-                    <span style={{fontWeight: 'normal', margin: '0 6px'}}>{patient.vc_ideal_8ml}</span>
+                    <span style={{fontWeight: 'normal', margin: '0 0 0 6px'}}>{patient.vc_ideal_8ml}</span>
                 </td>
-                {/* Asp (4) - Ajustado */}
+                {/* Asp (4) */}
                 <td colSpan={4} className="bold">
-                    Asp. Traqueal <span style={{fontWeight: 'normal', marginLeft: '5px'}}>__/__/____</span>
+                    Asp. Traqueal <span style={{fontWeight: 'normal', marginLeft: '2px'}}>__/__/____</span>
                 </td>
             </tr>
 
-            <tr style={{height: '20px'}}>
+            <tr style={{height: '18px'}}>
                 <td colSpan={20} className="bold">
                     HD: <span style={{fontWeight: 'normal', marginLeft: '5px'}}>{patient.diagnostico}</span>
                 </td>
             </tr>
 
-            <tr className="bg-gray" style={{height: '25px', fontSize: '9px'}}>
+            <tr className="bg-gray" style={{height: '22px', fontSize: '8.5px'}}>
                 <td colSpan={3}>
                     <span className="bold">Data TOT: </span>{formatDate(patient.data_intubacao)}
                 </td>
@@ -278,7 +292,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             </tr>
 
             <tr>
-                <td colSpan={2} className="label-col" style={{height: '35px'}}>
+                <td colSpan={2} className="label-col" style={{height: '30px'}}>
                     SEDOANALGESIA<br/>
                     <span style={{fontSize: '7px', fontWeight: 'normal'}}>(DORM/MIDA; FNT/PRECE;<br/>MORFL, Neurobloqueador)</span>
                 </td>
@@ -286,7 +300,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             </tr>
 
             <tr>
-                <td colSpan={2} className="label-col" style={{height: '35px'}}>
+                <td colSpan={2} className="label-col" style={{height: '30px'}}>
                     HEMODINAMICA<br/>
                     <span style={{fontSize: '7px', fontWeight: 'normal'}}>(NORA/VASO, TRIDIL/NIPRID,<br/>DOBUTA, AMIOD)</span>
                 </td>
