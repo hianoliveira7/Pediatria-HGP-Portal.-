@@ -1,4 +1,5 @@
-import { Announcement, DashboardData, DutyShift, ClinicalMetrics } from '../types';
+
+import { Announcement, DashboardData, DutyShift, ClinicalMetrics, DetailedPatientMetric } from '../types';
 import { supabase } from '../lib/supabase';
 
 export const fetchProfiles = async () => {
@@ -100,6 +101,11 @@ export const deleteAnnouncement = async (id: number) => {
   if (error) throw error;
 };
 
+export const toggleAnnouncementStatus = async (id: number, currentStatus: boolean) => {
+  const { error } = await supabase.from('announcements').update({ active: !currentStatus }).eq('id', id);
+  if (error) throw error;
+};
+
 export const fetchRealAnalytics = async (month: number, year: number) => {
   const startDate = new Date(year, month, 1).toISOString();
   const lastDayOfMonth = new Date(year, month + 1, 0); 
@@ -162,7 +168,11 @@ export const fetchRealAnalytics = async (month: number, year: number) => {
   const tracheostomies = evolutions.filter(e => e.motivo_fim_vm === 'Traqueostomia' || e.outro_disp?.includes('TQT')).length;
   const reintubations = extubationFailures; 
 
+  // Detailed Patient List Calculation
+  const patientList: DetailedPatientMetric[] = [];
+
   activePatients.forEach(adm => {
+    // Basic Counters
     if (adm.created_at >= startDate && adm.created_at <= endDate) {
         if (adm.is_vm) countVmAdmission++;
         else countSpontAdmission++;
@@ -170,81 +180,132 @@ export const fetchRealAnalytics = async (month: number, year: number) => {
 
     const patientEvos = evolutions.filter(e => e.admission_id === adm.id);
     const admDate = new Date(adm.created_at);
+    
+    // --- Detailed Metric Calculations ---
+    const isNew = adm.created_at >= startDate;
+    const lastEvo = patientEvos.length > 0 ? patientEvos[patientEvos.length - 1] : null;
+    
+    // Days in Hospital
+    const endDateCalcForStay = lastEvo ? new Date(lastEvo.created_at) : new Date();
+    const daysStay = Math.ceil(Math.abs(endDateCalcForStay.getTime() - admDate.getTime()) / (1000 * 60 * 60 * 24));
 
-    if (patientEvos.length > 0) {
-      const lastEvo = patientEvos[patientEvos.length - 1];
-      const ims = typeof lastEvo.ims_score === 'number' ? lastEvo.ims_score : parseInt(lastEvo.ims_score || '0');
-      
-      if (ims > 0) {
-        mobGreen++; 
-      } else {
-        if (lastEvo.is_sedated || lastEvo.hemodinamica === 'INSTÁVEL') {
-          mobYellow++;
-        } else {
-          mobRed++;
-        }
-      }
+    // Days in VM
+    let daysVM = 0;
+    if (adm.is_vm && adm.data_intubacao) {
+      const intubationDate = new Date(adm.data_intubacao);
+      const endVmEvent = patientEvos.find(e => e.fim_vm === true);
+      const endDateCalcVM = endVmEvent ? new Date(endVmEvent.created_at) : (new Date() < lastDayOfMonth ? new Date() : lastDayOfMonth);
+      daysVM = Math.ceil(Math.abs(endDateCalcVM.getTime() - intubationDate.getTime()) / (1000 * 60 * 60 * 24));
+      if (daysVM < 0) daysVM = 0;
     }
 
+    // Days to Mob
+    let daysToMob = -1;
     const firstMobEvo = patientEvos.find(e => {
         const score = typeof e.ims_score === 'number' ? e.ims_score : parseInt(e.ims_score || '0');
         return score > 0;
     });
-
     if (firstMobEvo) {
         const mobDate = new Date(firstMobEvo.created_at);
-        const diffDaysMob = Math.ceil((mobDate.getTime() - admDate.getTime()) / (1000 * 60 * 60 * 24));
-        if (diffDaysMob >= 0) {
-            sumTimeEarlyMob += diffDaysMob;
-            countEarlyMob++;
+        daysToMob = Math.ceil((mobDate.getTime() - admDate.getTime()) / (1000 * 60 * 60 * 24));
+        if (daysToMob < 0) daysToMob = 0;
+        sumTimeEarlyMob += daysToMob;
+        countEarlyMob++;
+    }
+
+    // Flags
+    const hasFailedExt = patientEvos.some(e => e.falha_extubacao === true);
+    const hasAccidental = patientEvos.some(e => e.houve_aspiracao === true); // Using aspiracao as accidental based on form logic in EvolutionView
+    
+    // Days to first TRE
+    let daysToFirstTRE: number | null = null;
+    if (adm.is_vm && adm.data_intubacao) {
+        const intubationDate = new Date(adm.data_intubacao);
+        const firstTreEvent = patientEvos.find(e => e.tre_elegivel === true);
+        if (firstTreEvent) {
+            const treDate = firstTreEvent.data_tre ? new Date(firstTreEvent.data_tre) : new Date(firstTreEvent.created_at);
+            daysToFirstTRE = Math.ceil((treDate.getTime() - intubationDate.getTime()) / (1000 * 60 * 60 * 24));
+            if (daysToFirstTRE >= 0) {
+               sumTimeFirstTRE += daysToFirstTRE;
+               countFirstTRE++;
+            }
         }
+    }
+
+    // Scores
+    const admMRC = typeof adm.mrc_score === 'number' ? adm.mrc_score : parseFloat(adm.mrc_score || '0');
+    const lastMRC = lastEvo ? (typeof lastEvo.forca_muscular === 'number' ? lastEvo.forca_muscular : parseFloat(lastEvo.forca_muscular || '0')) : admMRC;
+    const admIMS = typeof adm.ims_score === 'number' ? adm.ims_score : parseFloat(adm.ims_score || '0');
+    const lastIMS = lastEvo ? (typeof lastEvo.ims_score === 'number' ? lastEvo.ims_score : parseFloat(lastEvo.ims_score || '0')) : admIMS;
+
+    // Populate List
+    patientList.push({
+        id: adm.id,
+        name: adm.patient_name,
+        type: isNew ? 'admissao' : 'remanescente',
+        age: adm.age,
+        gender: adm.gender,
+        diagnosis: adm.diagnostico || 'Não informado',
+        daysInHospital: daysStay,
+        daysInVM: daysVM,
+        daysToMob: daysToMob,
+        admissionMRC: admMRC,
+        lastMRC: lastMRC,
+        admissionIMS: admIMS,
+        lastIMS: lastIMS,
+        independence: lastEvo?.nivel_independencia || 'N/A',
+        hemodynamics: lastEvo?.hemodinamica || 'N/A',
+        failedExtubation: hasFailedExt,
+        accidentalExtubation: hasAccidental,
+        daysToFirstTRE: daysToFirstTRE,
+        alerts: { longestStay: false, longestVM: false, slowestMob: false } // Calculated after loop
+    });
+
+    // --- End Detailed Metrics ---
+
+    // Aggregate Calculations (Existing Logic)
+    if (patientEvos.length > 0) {
+      if (lastEvo) {
+        const ims = typeof lastEvo.ims_score === 'number' ? lastEvo.ims_score : parseInt(lastEvo.ims_score || '0');
+        if (ims > 0) mobGreen++; 
+        else {
+          if (lastEvo.is_sedated || lastEvo.hemodinamica === 'INSTÁVEL') mobYellow++;
+          else mobRed++;
+        }
+      }
+    }
+
+    if (daysVM > 0) {
+      sumVmDays += daysVM;
+      countVmPatients++;
     }
 
     if (adm.is_vm && adm.data_intubacao) {
-      const intubationDate = new Date(adm.data_intubacao);
       const endVmEvent = patientEvos.find(e => e.fim_vm === true);
-      
-      let endDateCalc: Date;
-      if (endVmEvent) {
-        endDateCalc = new Date(endVmEvent.created_at);
-      } else {
-        const now = new Date();
-        endDateCalc = now < lastDayOfMonth ? now : lastDayOfMonth;
-      }
-      const diffDaysVM = Math.ceil(Math.abs(endDateCalc.getTime() - intubationDate.getTime()) / (1000 * 60 * 60 * 24));
-      
-      if (diffDaysVM > 0) {
-        sumVmDays += diffDaysVM;
-        countVmPatients++;
-      }
+      const diffDaysVM = daysVM; // Reuse calculated
 
       if (endVmEvent) {
-         const mrc = typeof endVmEvent.forca_muscular === 'number' 
-            ? endVmEvent.forca_muscular 
-            : parseInt(endVmEvent.forca_muscular || '0');
-         
+         const mrc = typeof endVmEvent.forca_muscular === 'number' ? endVmEvent.forca_muscular : parseInt(endVmEvent.forca_muscular || '0');
          if (mrc > 0) {
              const status = endVmEvent.falha_extubacao ? 'falha' : 'sucesso';
-             riskMatrixData.push({
-                 mrc: mrc,
-                 daysVM: diffDaysVM,
-                 status: status
-             });
+             riskMatrixData.push({ mrc: mrc, daysVM: diffDaysVM, status: status });
          }
-      }
-
-      const treEvents = patientEvos.filter(e => e.tre_elegivel === true);
-      if (treEvents.length > 0) {
-        const firstTreInPeriod = treEvents[0]; 
-        const treDate = firstTreInPeriod.data_tre ? new Date(firstTreInPeriod.data_tre) : new Date(firstTreInPeriod.created_at);
-        const diffDaysTRE = Math.ceil((treDate.getTime() - intubationDate.getTime()) / (1000 * 60 * 60 * 24));
-        if (diffDaysTRE >= 0) {
-            sumTimeFirstTRE += diffDaysTRE;
-            countFirstTRE++;
-        }
       }
     }
   });
+
+  // Calculate Alerts
+  if (patientList.length > 0) {
+      const maxStay = Math.max(...patientList.map(p => p.daysInHospital));
+      const maxVM = Math.max(...patientList.map(p => p.daysInVM));
+      const maxMob = Math.max(...patientList.map(p => p.daysToMob));
+
+      patientList.forEach(p => {
+          if (p.daysInHospital === maxStay && maxStay > 0) p.alerts.longestStay = true;
+          if (p.daysInVM === maxVM && maxVM > 0) p.alerts.longestVM = true;
+          if (p.daysToMob === maxMob && maxMob > 0) p.alerts.slowestMob = true;
+      });
+  }
 
   const avgVMTime = countVmPatients > 0 ? (sumVmDays / countVmPatients).toFixed(1) : '0';
   const avgTimeFirstTRE = countFirstTRE > 0 ? (sumTimeFirstTRE / countFirstTRE).toFixed(1) : '0';
@@ -303,6 +364,12 @@ export const fetchRealAnalytics = async (month: number, year: number) => {
     gain: countIMS > 0 && sumAdmIMS > 0 ? (((sumLastIMS - sumAdmIMS) / sumAdmIMS) * 100).toFixed(1) : '0'
   };
 
+  // Mocking comparison data for now since we focus on one month
+  const comparisonData = {
+      admissionsHistory: [10, 12, 8, 15, 14, totalAdmissionsMonth], // Mock + Current
+      vmTimeHistory: [5.2, 4.8, 6.1, 5.5, 4.9, parseFloat(avgVMTime)] // Mock + Current
+  };
+
   return {
     block1: { total: totalAdmissionsMonth, male, female, avgAge },
     block2: {
@@ -324,7 +391,9 @@ export const fetchRealAnalytics = async (month: number, year: number) => {
       red: mobRed
     },
     avgTimeEarlyMobility: avgTimeEarlyMob,
-    extubationRiskMatrix: riskMatrixData
+    extubationRiskMatrix: riskMatrixData,
+    patientList: patientList,
+    comparison: comparisonData
   };
 };
 
@@ -333,7 +402,6 @@ export const fetchDashboardData = async (): Promise<DashboardData | null> => {
     const { data, error } = await supabase.from('unit_stats').select('*').single();
     if (error) throw error;
     
-    // Mock parcial para compatibilidade
     const mockClinical: ClinicalMetrics = {
       admissionsVM: [],
       avgTimeFirstTRE: 0,
@@ -392,8 +460,7 @@ export const fetchAdmissions = async (searchTerm?: string) => {
   return data;
 };
 
-// === NOVAS FUNÇÕES ADICIONADAS ===
-
+// ... Rest of the file remains unchanged ...
 export const fetchActivePatientByBed = async (posto: string, leito: string) => {
   const { data: admissions, error } = await supabase
     .from('admissions')

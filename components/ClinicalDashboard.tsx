@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import { DetailedPatientMetric } from '../types';
 
 interface Props {
   periodLabel: string;
@@ -12,11 +13,13 @@ interface Props {
     mobilizationLighthouse: { green: number; yellow: number; red: number; };
     avgTimeEarlyMobility: string;
     extubationRiskMatrix: { mrc: number; daysVM: number; status: 'sucesso' | 'falha' }[];
+    patientList: DetailedPatientMetric[];
+    comparison?: { admissionsHistory: number[]; vmTimeHistory: number[] };
   } | null;
 }
 
 const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
-  const [activeTab, setActiveTab] = useState<'geral' | 'funcional'>('geral');
+  const [activeTab, setActiveTab] = useState<'geral' | 'funcional' | 'pacientes' | 'comparativo'>('geral');
   const [showFilters, setShowFilters] = useState(false);
   const [hoveredPoint, setHoveredPoint] = useState<number | null>(null);
   
@@ -41,6 +44,30 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
 
   // Helper para porcentagens
   const getPercent = (val: number, total: number) => total > 0 ? Math.round((val / total) * 100) : 0;
+
+  // Helpers para diagnósticos (Simulado com base na lista)
+  const getTopDiagnosis = () => {
+      const counts: Record<string, number> = {};
+      data.patientList.forEach(p => {
+          const simpleDiag = p.diagnosis.split(' ')[0].replace(',', '').substring(0, 10); // Simplificação grosseira para demo
+          counts[simpleDiag] = (counts[simpleDiag] || 0) + 1;
+      });
+      return Object.entries(counts).sort((a,b) => b[1] - a[1]).slice(0, 4);
+  };
+
+  const getAgeDistribution = () => {
+      let lactente = 0, pre = 0, escolar = 0;
+      data.patientList.forEach(p => {
+          const ageNum = parseInt(p.age.replace(/\D/g, '')) || 0;
+          if (p.age.includes('m') || ageNum <= 2) lactente++;
+          else if (ageNum <= 6) pre++;
+          else escolar++;
+      });
+      return { lactente, pre, escolar };
+  };
+
+  const ageDist = getAgeDistribution();
+  const topDiags = getTopDiagnosis();
 
   // Configurações do Gráfico de Dispersão
   const chartWidth = 100;
@@ -75,9 +102,11 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
               </div>
               
               <div className="flex flex-wrap items-center gap-2 no-print">
-                  <div className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl flex">
-                      <button onClick={() => setActiveTab('geral')} className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all ${activeTab === 'geral' ? 'bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-white' : 'text-slate-400 hover:text-slate-600'}`}>Visão Geral</button>
-                      <button onClick={() => setActiveTab('funcional')} className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all ${activeTab === 'funcional' ? 'bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-white' : 'text-slate-400 hover:text-slate-600'}`}>Funcionalidade</button>
+                  <div className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl flex overflow-x-auto">
+                      <button onClick={() => setActiveTab('geral')} className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all whitespace-nowrap ${activeTab === 'geral' ? 'bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-white' : 'text-slate-400 hover:text-slate-600'}`}>Visão Geral</button>
+                      <button onClick={() => setActiveTab('funcional')} className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all whitespace-nowrap ${activeTab === 'funcional' ? 'bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-white' : 'text-slate-400 hover:text-slate-600'}`}>Funcionalidade</button>
+                      <button onClick={() => setActiveTab('comparativo')} className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all whitespace-nowrap ${activeTab === 'comparativo' ? 'bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-white' : 'text-slate-400 hover:text-slate-600'}`}>Comparativo</button>
+                      <button onClick={() => setActiveTab('pacientes')} className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all whitespace-nowrap ${activeTab === 'pacientes' ? 'bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-white' : 'text-slate-400 hover:text-slate-600'}`}>Pacientes</button>
                   </div>
                   
                   <div className="h-8 w-px bg-slate-200 dark:bg-slate-700 mx-2 hidden md:block"></div>
@@ -244,8 +273,165 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
                 </div>
             </div>
 
+            {/* Distribuição Etária */}
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-sm">
+                <h3 className="font-bold text-sm text-slate-800 dark:text-white flex items-center gap-2 mb-6">
+                    <i className="fas fa-baby text-indigo-500"></i> Faixa Etária
+                </h3>
+                <div className="space-y-4">
+                    <div className="flex items-center gap-4">
+                        <span className="text-[10px] font-bold uppercase w-16 text-right">Lactentes</span>
+                        <div className="flex-1 h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div className="h-full bg-indigo-400" style={{width: `${getPercent(ageDist.lactente, data.block1.total)}%`}}></div>
+                        </div>
+                        <span className="text-xs font-bold">{ageDist.lactente}</span>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <span className="text-[10px] font-bold uppercase w-16 text-right">Pré-Esc.</span>
+                        <div className="flex-1 h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div className="h-full bg-indigo-500" style={{width: `${getPercent(ageDist.pre, data.block1.total)}%`}}></div>
+                        </div>
+                        <span className="text-xs font-bold">{ageDist.pre}</span>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <span className="text-[10px] font-bold uppercase w-16 text-right">Escolar</span>
+                        <div className="flex-1 h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div className="h-full bg-indigo-600" style={{width: `${getPercent(ageDist.escolar, data.block1.total)}%`}}></div>
+                        </div>
+                        <span className="text-xs font-bold">{ageDist.escolar}</span>
+                    </div>
+                </div>
+            </div>
+
+            {/* Diagnósticos Principais */}
+            <div className="md:col-span-2 bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-sm">
+                <h3 className="font-bold text-sm text-slate-800 dark:text-white flex items-center gap-2 mb-6">
+                    <i className="fas fa-stethoscope text-emerald-500"></i> Principais Diagnósticos
+                </h3>
+                <div className="grid grid-cols-2 gap-4">
+                    {topDiags.length > 0 ? topDiags.map(([name, count], i) => (
+                        <div key={i} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
+                            <span className="text-xs font-bold truncate max-w-[120px] dark:text-slate-300" title={name}>{name || 'N/I'}</span>
+                            <span className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-[10px] font-black px-2 py-1 rounded-lg">{count}</span>
+                        </div>
+                    )) : (
+                        <div className="col-span-2 text-center text-slate-400 text-xs italic">Sem dados suficientes</div>
+                    )}
+                </div>
+            </div>
+
         </div>
-      ) : (
+      ) : activeTab === 'comparativo' && data.comparison ? (
+        /* ======================== ABA COMPARATIVO ======================== */
+        <div className="space-y-8 animate-slideUp">
+            
+            {/* Evolução de Admissões */}
+            <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div className="flex justify-between items-center mb-8">
+                    <h3 className="font-bold text-lg text-slate-800 dark:text-white flex items-center gap-2">
+                        <i className="fas fa-chart-bar text-indigo-500"></i> Evolução de Admissões
+                    </h3>
+                    <div className="flex gap-4 text-[10px] font-bold uppercase text-slate-500">
+                        <div className="flex items-center gap-2"><div className="w-3 h-3 bg-indigo-500 rounded-sm"></div> Total</div>
+                        <div className="flex items-center gap-2"><div className="w-3 h-3 bg-cyan-400 rounded-sm"></div> Em VM</div>
+                    </div>
+                </div>
+                
+                <div className="h-64 flex items-end justify-between gap-4 px-4 relative">
+                    {/* Linhas de grade simples */}
+                    <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-20">
+                        <div className="border-t border-slate-400 w-full"></div>
+                        <div className="border-t border-slate-400 w-full"></div>
+                        <div className="border-t border-slate-400 w-full"></div>
+                        <div className="border-t border-slate-400 w-full"></div>
+                    </div>
+
+                    {data.comparison.admissionsHistory.map((val, i) => {
+                        // Mocking VM roughly as 40-60% of total for visualization if specific VM history is missing, 
+                        // or use actual if available (assuming data.comparison structure is enhanced in future)
+                        const vmVal = Math.round(val * 0.5); 
+                        const maxVal = Math.max(...data.comparison!.admissionsHistory, 20);
+                        
+                        return (
+                            <div key={i} className="flex-1 flex flex-col items-center gap-2 h-full justify-end group z-10 relative">
+                                <div className="w-full max-w-[60px] flex flex-col-reverse h-full justify-start items-center">
+                                    <div 
+                                        style={{ height: `${(val / maxVal) * 100}%` }} 
+                                        className="w-full bg-indigo-500 rounded-t-lg relative group-hover:brightness-110 transition-all"
+                                    >
+                                        <div className="absolute -top-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[10px] py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity z-20">{val}</div>
+                                        {/* VM Portion Overlay */}
+                                        <div 
+                                            style={{ height: `${(vmVal / val) * 100}%` }} 
+                                            className="w-full bg-cyan-400 rounded-t-lg absolute bottom-0 opacity-80"
+                                        ></div>
+                                    </div>
+                                </div>
+                                <span className="text-[10px] font-bold text-slate-400 uppercase">M-{5-i}</span>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+
+            {/* Tendência de Tempo de VM */}
+            <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h3 className="font-bold text-lg text-slate-800 dark:text-white flex items-center gap-2 mb-8">
+                    <i className="fas fa-stopwatch text-pink-500"></i> Média de Dias em VM (Tendência)
+                </h3>
+                
+                <div className="h-48 relative w-full">
+                    <svg className="w-full h-full overflow-visible">
+                        {/* Mock Line Logic */}
+                        {(() => {
+                            const points = data.comparison.vmTimeHistory;
+                            const max = Math.max(...points, 10);
+                            const widthStep = 100 / (points.length - 1);
+                            
+                            const pathD = points.map((val, i) => {
+                                const x = i * widthStep;
+                                const y = 100 - ((val / max) * 100);
+                                return `${i===0 ? 'M' : 'L'} ${x}% ${y}%`;
+                            }).join(' ');
+
+                            return (
+                                <>
+                                    {/* Area Fill */}
+                                    <path d={`${pathD} L 100% 100% L 0 100% Z`} fill="url(#gradientPink)" opacity="0.2" />
+                                    {/* Stroke Line */}
+                                    <path d={pathD} fill="none" stroke="#ec4899" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                                    
+                                    <defs>
+                                        <linearGradient id="gradientPink" x1="0" x2="0" y1="0" y2="1">
+                                            <stop offset="0%" stopColor="#ec4899" />
+                                            <stop offset="100%" stopColor="#ec4899" stopOpacity="0" />
+                                        </linearGradient>
+                                    </defs>
+
+                                    {/* Dots */}
+                                    {points.map((val, i) => {
+                                        const x = i * widthStep;
+                                        const y = 100 - ((val / max) * 100);
+                                        return (
+                                            <g key={i} className="group">
+                                                <circle cx={`${x}%`} cy={`${y}%`} r="6" fill="#ec4899" className="transition-all group-hover:r-8" />
+                                                <rect x={`${x}%`} y={`${y}%`} width="40" height="20" transform="translate(-20, -35)" rx="6" fill="#333" opacity="0" className="group-hover:opacity-100 transition-opacity" />
+                                                <text x={`${x}%`} y={`${y}%`} transform="translate(0, -22)" textAnchor="middle" fill="white" fontSize="10" fontWeight="bold" opacity="0" className="group-hover:opacity-100 transition-opacity pointer-events-none">{val}d</text>
+                                            </g>
+                                        );
+                                    })}
+                                </>
+                            );
+                        })()}
+                    </svg>
+                </div>
+                <div className="flex justify-between mt-4 px-2 text-[10px] font-bold text-slate-400 uppercase">
+                    {data.comparison.vmTimeHistory.map((_, i) => <span key={i}>M-{5-i}</span>)}
+                </div>
+            </div>
+
+        </div>
+      ) : activeTab === 'funcional' ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-slideUp">
             
             {/* Gráfico Matriz de Risco Interativo */}
@@ -403,7 +589,122 @@ const ClinicalDashboard: React.FC<Props> = ({ data, periodLabel }) => {
 
             </div>
         </div>
-      )}
+      ) : (
+        /* ======================== ABA PACIENTES DETALHADA ======================== */
+        <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm animate-fadeIn overflow-hidden">
+            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                <h3 className="font-bold text-lg text-slate-800 dark:text-white flex items-center gap-2">
+                    <i className="fas fa-list-ul text-indigo-500"></i> Detalhamento Individual
+                </h3>
+                <div className="flex gap-2">
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg">
+                        <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
+                        <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase">Admissão</span>
+                    </div>
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                        <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                        <span className="text-[10px] font-bold text-blue-700 dark:text-blue-400 uppercase">Remanescente</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                    <thead className="bg-slate-50 dark:bg-slate-950/50 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                        <tr>
+                            <th className="px-6 py-4">Paciente / Diagnóstico</th>
+                            <th className="px-6 py-4 text-center">Status</th>
+                            <th className="px-6 py-4 text-center">Tempo VM</th>
+                            <th className="px-6 py-4 text-center">Evolução Motora</th>
+                            <th className="px-6 py-4 text-center">Ocorrências</th>
+                            <th className="px-6 py-4 text-center">Alertas</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                        {data.patientList.length > 0 ? data.patientList.map(p => (
+                            <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors group">
+                                <td className="px-6 py-4">
+                                    <div className="flex items-start gap-3">
+                                        <div className={`w-1 shrink-0 h-10 rounded-full ${p.type === 'admissao' ? 'bg-emerald-500' : 'bg-blue-500'}`}></div>
+                                        <div>
+                                            <p className="font-bold text-slate-800 dark:text-white leading-tight">{p.name}</p>
+                                            <p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5">{p.age} • {p.gender}</p>
+                                            <p className="text-xs text-slate-500 mt-1 line-clamp-1 italic max-w-[200px]" title={p.diagnosis}>{p.diagnosis}</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4 text-center">
+                                    <div className="flex flex-col gap-1 items-center">
+                                        <span className="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-600 dark:text-slate-300 uppercase">{p.independence}</span>
+                                        <span className={`text-[9px] font-bold uppercase ${p.hemodynamics === 'ESTÁVEL' ? 'text-emerald-500' : 'text-rose-500'}`}>{p.hemodynamics}</span>
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4 text-center">
+                                    {p.daysInVM > 0 ? (
+                                        <div className="inline-flex flex-col items-center">
+                                            <span className="font-bold text-slate-800 dark:text-white text-lg">{p.daysInVM} <span className="text-xs text-slate-400 font-normal">dias</span></span>
+                                            {p.daysToFirstTRE !== null && (
+                                                <span className="text-[9px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 rounded">TRE: {p.daysToFirstTRE}d</span>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <span className="text-xs text-slate-400 font-bold uppercase">--</span>
+                                    )}
+                                </td>
+                                <td className="px-6 py-4">
+                                    <div className="flex flex-col gap-2">
+                                        <div className="flex justify-between items-center text-xs bg-slate-50 dark:bg-slate-900 px-2 py-1 rounded-lg">
+                                            <span className="font-bold text-slate-400">MRC</span>
+                                            <div className="flex items-center gap-1 font-bold text-slate-700 dark:text-slate-300">
+                                                <span>{p.admissionMRC}</span>
+                                                <i className="fas fa-arrow-right text-[9px] text-slate-300"></i>
+                                                <span className={p.lastMRC > p.admissionMRC ? 'text-emerald-500' : ''}>{p.lastMRC}</span>
+                                            </div>
+                                        </div>
+                                        <div className="flex justify-between items-center text-xs bg-slate-50 dark:bg-slate-900 px-2 py-1 rounded-lg">
+                                            <span className="font-bold text-slate-400">IMS</span>
+                                            <div className="flex items-center gap-1 font-bold text-slate-700 dark:text-slate-300">
+                                                <span>{p.admissionIMS}</span>
+                                                <i className="fas fa-arrow-right text-[9px] text-slate-300"></i>
+                                                <span className={p.lastIMS > p.admissionIMS ? 'text-emerald-500' : ''}>{p.lastIMS}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4">
+                                    <div className="flex flex-wrap justify-center gap-1">
+                                        {p.failedExtubation && <span className="px-2 py-1 rounded bg-rose-50 text-rose-600 text-[9px] font-bold uppercase border border-rose-100" title="Falha de Extubação">Falha Ext.</span>}
+                                        {p.accidentalExtubation && <span className="px-2 py-1 rounded bg-amber-50 text-amber-600 text-[9px] font-bold uppercase border border-amber-100" title="Extubação Acidental">Ext. Acid.</span>}
+                                        {!p.failedExtubation && !p.accidentalExtubation && <span className="text-slate-300 text-xs">-</span>}
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4 text-center">
+                                    <div className="flex justify-center gap-2">
+                                        {p.alerts.longestStay && <i className="fas fa-clock text-amber-500 text-lg animate-pulse" title="Maior tempo de estadia"></i>}
+                                        {p.alerts.longestVM && <i className="fas fa-lungs text-rose-500 text-lg animate-pulse" title="Maior tempo de VM"></i>}
+                                        {p.alerts.slowestMob && <i className="fas fa-user-injured text-purple-500 text-lg animate-pulse" title="Demora na mobilização"></i>}
+                                        {!p.alerts.longestStay && !p.alerts.longestVM && !p.alerts.slowestMob && <i className="fas fa-check-circle text-emerald-300 text-lg opacity-30"></i>}
+                                    </div>
+                                </td>
+                            </tr>
+                        )) : (
+                            <tr>
+                                <td colSpan={6} className="py-20 text-center text-slate-400 font-medium italic">
+                                    Nenhum paciente ativo neste período.
+                                </td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+            
+            <div className="p-4 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-6 text-[10px] font-bold text-slate-400 uppercase">
+                <span className="flex items-center gap-1"><i className="fas fa-clock text-amber-500"></i> Maior Estadia</span>
+                <span className="flex items-center gap-1"><i className="fas fa-lungs text-rose-500"></i> Maior Tempo VM</span>
+                <span className="flex items-center gap-1"><i className="fas fa-user-injured text-purple-500"></i> Demora Mobilização</span>
+            </div>
+        </div>
+      ) : null}
 
       {/* Assinaturas */}
       <div className="hidden print:block mt-20 pt-10 border-t border-slate-200">

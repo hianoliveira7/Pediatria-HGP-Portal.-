@@ -5,7 +5,8 @@ import {
   fetchProfiles, 
   fetchGlobalRoster, 
   createAnnouncement, 
-  deleteAnnouncement, 
+  deleteAnnouncement,
+  toggleAnnouncementStatus, 
   updateUserRole, 
   approveUser,
   fetchStaffCatalog,
@@ -270,6 +271,16 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
     } catch (err) { alert("Erro ao excluir."); }
   };
 
+  const handleToggleAnnouncement = async (id: number, currentStatus: boolean) => {
+    try {
+      await toggleAnnouncementStatus(id, currentStatus);
+      // Atualiza localmente
+      setAnnouncements(prev => prev.map(a => a.id === id ? { ...a, ativo: !currentStatus } : a));
+    } catch (err) {
+      alert("Erro ao alterar status.");
+    }
+  };
+
   const handleAddStaffToCatalog = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
@@ -526,13 +537,25 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
             </div>
             <div className="lg:col-span-2 space-y-4">
               {announcements.map(a => (
-                <div key={a.id} className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] border-l-4 border-l-indigo-500 shadow-sm flex justify-between items-start">
-                  <div>
-                    <h4 className="font-bold text-lg dark:text-white">{a.titulo}</h4>
+                <div key={a.id} className={`bg-white dark:bg-slate-900 p-6 rounded-[2rem] border-l-4 shadow-sm flex justify-between items-start transition-all ${a.ativo !== false ? 'border-l-indigo-500' : 'border-l-slate-300 opacity-60'}`}>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                        <h4 className="font-bold text-lg dark:text-white">{a.titulo}</h4>
+                        {a.ativo === false && <span className="bg-slate-200 text-slate-500 text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Inativo</span>}
+                    </div>
                     <p className="text-sm text-slate-500 mt-2">{a.mensagem}</p>
                     <p className="text-[10px] font-bold text-slate-400 mt-4 uppercase">{a.data}</p>
                   </div>
-                  <button onClick={() => handleDeleteAnnouncement(a.id)} className="text-slate-300 hover:text-rose-500 transition-colors"><i className="fas fa-trash-alt"></i></button>
+                  <div className="flex flex-col items-center gap-3 ml-4">
+                      <button 
+                        onClick={() => handleToggleAnnouncement(a.id, a.ativo !== false)}
+                        className={`w-12 h-6 rounded-full p-1 transition-colors flex items-center ${a.ativo !== false ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'}`}
+                        title={a.ativo !== false ? 'Desativar Aviso' : 'Ativar Aviso'}
+                      >
+                          <div className="w-4 h-4 bg-white rounded-full shadow-sm"></div>
+                      </button>
+                      <button onClick={() => handleDeleteAnnouncement(a.id)} className="text-slate-300 hover:text-rose-500 transition-colors"><i className="fas fa-trash-alt"></i></button>
+                  </div>
                 </div>
               ))}
             </div>

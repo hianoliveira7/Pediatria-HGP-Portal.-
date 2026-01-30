@@ -125,3 +125,29 @@ export interface DashboardData {
     status: 'sucesso' | 'falha';
   }[];
 }
+
+export interface DetailedPatientMetric {
+  id: string;
+  name: string;
+  type: 'admissao' | 'remanescente'; // Novo no mês ou veio do anterior
+  age: string;
+  gender: string;
+  diagnosis: string;
+  daysInHospital: number;
+  daysInVM: number;
+  daysToMob: number; // Dias até mobilizar
+  admissionMRC: number;
+  lastMRC: number;
+  admissionIMS: number;
+  lastIMS: number;
+  independence: string;
+  hemodynamics: string;
+  failedExtubation: boolean;
+  accidentalExtubation: boolean;
+  daysToFirstTRE: number | null;
+  alerts: {
+    longestStay: boolean;
+    longestVM: boolean;
+    slowestMob: boolean;
+  };
+}
