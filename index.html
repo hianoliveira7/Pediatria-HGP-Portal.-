@@ -65,41 +65,34 @@
             size: A4 landscape; 
             margin: 0 !important;
         }
-        html, body {
-            height: auto !important;
-            overflow: visible !important;
+        /* Esconde TUDO do site por padrão */
+        body * {
+            visibility: hidden !important;
+        }
+        /* Mostra APENAS a ficha e o que está dentro dela */
+        .monitoring-sheet-container, .monitoring-sheet-container * {
+            visibility: visible !important;
+        }
+        /* Força a ficha a ignorar modais e se posicionar no topo do papel */
+        .monitoring-sheet-container {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 297mm !important;
+            height: 210mm !important;
+            margin: 0 !important;
+            padding: 5mm !important; /* Margem de segurança interna */
             background: white !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-        }
-        #root, main {
+            visibility: visible !important;
             display: block !important;
-            position: static !important;
-            overflow: visible !important;
-            height: auto !important;
-            width: 100% !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            transform: none !important;
-        }
-        /* Esconde tudo exceto a ficha */
-        aside, header, nav, button, .no-print, .sidebar-admin { 
-            display: none !important; 
-        }
-        /* Reseta absolutamente qualquer container que use scale ou position fixed */
-        .fixed, .absolute, [class*="scale-"] { 
-            position: static !important; 
-            display: block !important;
-            width: 100% !important;
-            height: auto !important;
-            overflow: visible !important;
-            background: transparent !important;
             transform: none !important;
             scale: 1 !important;
-            box-shadow: none !important;
+        }
+        /* Remove o fundo cinza do modal e qualquer overlay */
+        .fixed, .absolute, [class*="bg-slate-900"], [class*="backdrop-blur"] {
+            background: none !important;
             backdrop-filter: none !important;
+            box-shadow: none !important;
         }
       }
 

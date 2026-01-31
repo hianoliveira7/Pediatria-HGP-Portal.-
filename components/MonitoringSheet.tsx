@@ -98,28 +98,29 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
         @media print {
             @page { 
                 size: A4 landscape; 
-                margin: 5mm; 
+                margin: 0; 
             }
             .monitoring-sheet-container {
-                width: 287mm !important; /* Aumentado para preencher a largura A4 (297mm) */
-                height: 200mm !important;
-                margin: 0 auto !important;
+                width: 287mm !important;
+                height: auto !important;
+                margin: 0 !important;
                 padding: 0 !important;
                 background: white !important;
                 transform: none !important;
                 scale: 1 !important;
                 position: static !important;
                 display: block !important;
+                visibility: visible !important;
             }
             .sheet-table {
                 width: 100% !important;
                 border: 1.5px solid black !important;
             }
             tr.data-row {
-                height: 5.4mm !important; /* Ligeiro aumento para preencher o vertical */
+                height: 5.4mm !important;
             }
-            .bg-gray { background-color: #e5e5e5 !important; }
-            .vertical-text { background-color: #f0f0f0 !important; }
+            .bg-gray { background-color: #e5e5e5 !important; -webkit-print-color-adjust: exact; }
+            .vertical-text { background-color: #f0f0f0 !important; -webkit-print-color-adjust: exact; }
         }
         
         .monitoring-sheet-container {
@@ -127,7 +128,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             font-size: 8.5px;
             color: black;
             background: white;
-            width: 100%; /* Garante preenchimento total do container */
+            width: 100%; 
             margin: 0 auto;
         }
         .sheet-table {
@@ -169,7 +170,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
         .bg-gray { background-color: #e5e5e5; }
         .text-red { color: red; }
         .uppercase { text-transform: uppercase; }
-        .patient-name-header { font-size: 13px !important; } /* Aumento para preencher o topo */
+        .patient-name-header { font-size: 13px !important; }
       `}</style>
 
       <table className="sheet-table">
@@ -180,8 +181,9 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
         </colgroup>
 
         <tbody>
+            {/* Primeira Linha: 12+2+2 = 16 */}
             <tr className="header-row" style={{height: '26px'}}>
-                <td colSpan={10} style={{borderRight: 'none', paddingLeft: '6px'}} className="bold patient-name-header">
+                <td colSpan={12} style={{borderRight: 'none', paddingLeft: '6px'}} className="bold patient-name-header">
                     PACIENTE: <span className="uppercase" style={{marginLeft: '8px'}}>{patient.patient_name}</span>
                 </td>
                 <td colSpan={2} className="bold" style={{fontSize: '9px', paddingLeft: '4px'}}>
@@ -192,6 +194,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                 </td>
             </tr>
 
+            {/* Segunda Linha: 2+2+2+2+4+4 = 16 (Corrigido para preencher o lado direito) */}
             <tr className="header-row" style={{height: '16px'}}>
                 <td colSpan={2} className="bold" style={{fontSize: '9px'}}>
                     DN: <span style={{fontWeight: 'normal', marginLeft: '2px'}}>{formatDate(patient.birth_date)}</span>
@@ -217,7 +220,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             </tr>
 
             <tr className="header-row" style={{height: '16px'}}>
-                <td colSpan={14} className="bold" style={{fontSize: '9.5px'}}>
+                <td colSpan={16} className="bold" style={{fontSize: '9.5px'}}>
                     HD: <span style={{fontWeight: 'normal', marginLeft: '8px'}}>{patient.diagnostico}</span>
                 </td>
             </tr>
@@ -229,7 +232,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                 <td colSpan={2}><span className="bold">Ext: </span>{formatDate(patient.data_extubacao)}</td>
                 <td colSpan={2}><span className="bold">Rei: </span>{formatDate(patient.data_reintubacao)}</td>
                 <td colSpan={2}><span className="bold">TQT: </span>{formatDate(patient.data_tqt)}</td>
-                <td colSpan={2} className="bold">Nº TQT:</td>
+                <td colSpan={4} className="bold">Nº TQT:</td>
             </tr>
 
             <tr style={{borderTop: '1.5px solid black', height: '18px'}}>
