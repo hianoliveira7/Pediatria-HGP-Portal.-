@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { fetchSheetConfig } from '../services/api';
 
@@ -101,16 +100,19 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                 margin: 0; 
             }
             .monitoring-sheet-container {
-                width: 287mm !important;
-                height: auto !important;
+                width: 297mm !important;
+                height: 210mm !important;
                 margin: 0 !important;
-                padding: 0 !important;
+                padding: 5mm !important;
                 background: white !important;
                 transform: none !important;
                 scale: 1 !important;
-                position: static !important;
-                display: block !important;
+                position: absolute !important;
+                top: 0 !important;
+                left: 0 !important;
                 visibility: visible !important;
+                display: block !important;
+                box-sizing: border-box !important;
             }
             .sheet-table {
                 width: 100% !important;
@@ -119,8 +121,8 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             tr.data-row {
                 height: 5.4mm !important;
             }
-            .bg-gray { background-color: #e5e5e5 !important; -webkit-print-color-adjust: exact; }
-            .vertical-text { background-color: #f0f0f0 !important; -webkit-print-color-adjust: exact; }
+            .bg-gray { background-color: #e5e5e5 !important; -webkit-print-color-adjust: exact !important; }
+            .vertical-text { background-color: #f0f0f0 !important; -webkit-print-color-adjust: exact !important; }
         }
         
         .monitoring-sheet-container {
@@ -181,7 +183,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
         </colgroup>
 
         <tbody>
-            {/* Primeira Linha: 12+2+2 = 16 */}
+            {/* Primeira Linha: 12 + 2 + 2 = 16 */}
             <tr className="header-row" style={{height: '26px'}}>
                 <td colSpan={12} style={{borderRight: 'none', paddingLeft: '6px'}} className="bold patient-name-header">
                     PACIENTE: <span className="uppercase" style={{marginLeft: '8px'}}>{patient.patient_name}</span>
@@ -194,7 +196,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                 </td>
             </tr>
 
-            {/* Segunda Linha: 2+2+2+2+4+4 = 16 (Corrigido para preencher o lado direito) */}
+            {/* Segunda Linha: 2 + 2 + 2 + 2 + 4 + 4 = 16 (Ajustado para ocupar as 16 colunas) */}
             <tr className="header-row" style={{height: '16px'}}>
                 <td colSpan={2} className="bold" style={{fontSize: '9px'}}>
                     DN: <span style={{fontWeight: 'normal', marginLeft: '2px'}}>{formatDate(patient.birth_date)}</span>
@@ -214,7 +216,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                     <span style={{fontWeight: 'normal', margin: '0 4px'}}>{patient.vc_ideal_7ml}</span>
                     <span style={{fontWeight: 'normal', margin: '0 0 0 4px'}}>{patient.vc_ideal_8ml}</span>
                 </td>
-                <td colSpan={2} className="bold" style={{fontSize: '8px'}}>
+                <td colSpan={4} className="bold" style={{fontSize: '8px'}}>
                     Asp. Traq __/__
                 </td>
             </tr>
