@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { fetchAdmissions, saveEvolution, fetchStaffCatalog, fetchConducts, fetchLastEvolution } from '../services/api';
+import { fetchAdmissions, saveEvolution, fetchStaffCatalog, fetchConducts, fetchLastEvolution, updateAdmission } from '../services/api';
 import { CONDUTAS_MOTORAS, CONDUTAS_RESPIRATORIAS } from '../constants';
 
 interface Props {
@@ -251,6 +251,8 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     setIsSubmitting(true);
     setErrorMsg(null);
     
+    const now = new Date().toISOString();
+
     const payload = {
       admission_id: selectedPatient.id,
       posto, 
@@ -295,11 +297,18 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
       data_desfecho: dataDesfecho || null,
       condutas_motoras: recomendaMotoras, 
       condutas_resp: recomendaResp, 
-      created_at: new Date().toISOString()
+      created_at: now
     };
 
     try {
+      // Salva a evolução
       await saveEvolution(payload);
+      
+      // Se marcado extubação (fimVM), atualiza o campo data_extubacao na admissão
+      if (fimVM === true) {
+        await updateAdmission(selectedPatient.id, { data_extubacao: now });
+      }
+
       setReportText(generateSBAR());
       setShowReport(true);
     } catch (err: any) {
@@ -383,7 +392,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
             </div>
             <div className="relative group">
               <pre className="w-full p-8 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-3xl text-[13px] font-mono leading-relaxed text-slate-700 dark:text-slate-300 overflow-x-auto whitespace-pre-wrap max-h-[600px]">{reportText}</pre>
-              <button onClick={() => { navigator.clipboard.writeText(reportText); setCopied(true); setTimeout(() => setCopied(false), 2000); }} className={`absolute top-4 right-4 px-6 py-3 rounded-xl font-bold text-xs uppercase transition-all shadow-lg ${copied ? 'bg-emerald-500 text-white' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}>{copied ? <><i className="fas fa-check mr-2"></i> Copiado!</> : <><i className="fas fa-copy mr-2"></i> Copiar SBAR</>}</button>
+              <button onClick={() => { navigator.clipboard.writeText(reportText); setCopied(true); setTimeout(() => setCopied(false), 2000); }} className={`absolute top-4 right-4 px-6 py-3 rounded-xl font-bold text-xs uppercase transition-all shadow-lg ${copied ? 'bg-emerald-50 text-white' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}>{copied ? <><i className="fas fa-check mr-2"></i> Copiado!</> : <><i className="fas fa-copy mr-2"></i> Copiar SBAR</>}</button>
             </div>
             
             <div className="flex flex-col sm:flex-row gap-4 mt-8">
@@ -803,7 +812,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                   ))}
                 </div>
               </div>
-              <textarea value={obs[obsTab]} onChange={e => setObs({...obs, [obsTab]: e.target.value})} rows={12} className="w-full p-8 bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-900 rounded-[2rem] text-sm outline-none resize-none dark:text-white" placeholder={`Ocorrências detalhadas do plantão ${obsTab.toLowerCase()}...`} />
+              <textarea value={obs[obsTab]} onChange={e => setObs({...obs, [obsTab]: e.target.value})} rows={12} className="w-full p-8 bg-slate-50 dark:bg-slate-955 border border-slate-100 dark:border-slate-900 rounded-[2rem] text-sm outline-none resize-none dark:text-white" placeholder={`Ocorrências detalhadas do plantão ${obsTab.toLowerCase()}...`} />
               <button type="button" onClick={() => setActiveSection('recomendacoes')} className="mt-8 w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all">Próxima Etapa</button>
             </div>
           </div>
