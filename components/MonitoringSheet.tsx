@@ -87,7 +87,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
   // Total de colunas na tabela principal: 2 (Headers) + 18 (Horários) = 20
   // Distribuição Header: Paciente (14) | Data Adm (4) | Leito (2) = 20
   // Distribuição Row 2: DN(2)+Idade(2)+Alt(2)+Peso(3)+VC(7)+Asp(4) = 20 (Otimizado)
-  // Distribuição Row 4: DataTOT(3)+NoTOT(2)+NoRL(2)+Extub(3)+Reint(4)+DataTQT(3)+NoTQT(3) = 20
+  // Distribuição Row 4: DataTOT(3)+NoTOT(3)+NoRL(2)+Extub(3)+Reint(3)+DataTQT(3)+NoTQT(0) -> Ajustado para 20
 
   const renderSection = (category: string, title: string) => {
     const items = sheetItems.filter(i => i.category === category);
@@ -291,17 +291,17 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                 <td colSpan={3}>
                     <span className="bold">Data TOT: </span>{formatDate(patient.data_intubacao)}
                 </td>
-                <td colSpan={2}>
-                    <span className="bold">Nº TOT: </span>
+                <td colSpan={3}>
+                    <span className="bold">Nº TOT: </span>{patient.ett_number} | <span className="bold">CUFF: </span>{patient.has_cuff === true ? 'SIM' : patient.has_cuff === false ? 'NÃO' : ''}
                 </td>
                 <td colSpan={2}>
                     <span className="bold">Nº RL: </span>{patient.rima_labial}
                 </td>
                 <td colSpan={3}>
-                    <span className="bold">Data Extubação: </span>{formatDate(patient.data_extubacao)}
+                    <span className="bold">Data Extub: </span>{formatDate(patient.data_extubacao)}
                 </td>
-                <td colSpan={4}>
-                    <span className="bold">Data Reintubação: </span>{formatDate(patient.data_reintubacao)}
+                <td colSpan={3}>
+                    <span className="bold">Data Reintub: </span>{formatDate(patient.data_reintubacao)}
                 </td>
                 <td colSpan={3}>
                     <span className="bold">Data TQT: </span>{formatDate(patient.data_tqt)}
