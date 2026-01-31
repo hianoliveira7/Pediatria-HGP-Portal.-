@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo } from 'react';
 import { fetchAnnouncements, fetchUserProfile } from './services/api.ts';
 import { Announcement, ResourceItem, UserProfile } from './types.ts';
@@ -63,7 +62,6 @@ const App: React.FC = () => {
   };
 
   useEffect(() => {
-    // Tratamento robusto para erro de Refresh Token
     const handleInitialSession = async () => {
       try {
         const { data: { session }, error } = await supabase.auth.getSession();
@@ -230,12 +228,12 @@ const App: React.FC = () => {
           <div className="flex items-center gap-3">
              <button onClick={() => setIsModalOpen(true)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700"><i className="fas fa-bullhorn"></i></button>
              <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700">{darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}</button>
-             <button onClick={() => setIsProfileModalOpen(true)} className="flex items-center gap-3 ml-2 hover:bg-white/50 dark:hover:bg-slate-800/50 p-1.5 pr-3 rounded-2xl transition-all group">
+             <button onClick={() => setIsProfileModalOpen(true)} className="flex items-center gap-4 ml-2 hover:bg-white/50 dark:hover:bg-slate-800/50 p-2 pr-4 rounded-3xl transition-all group">
                 <div className="text-right hidden sm:block">
-                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200 group-hover:text-indigo-600 transition-colors">{currentUser?.full_name || 'Profissional'}</p>
-                    <p className="text-[9px] text-indigo-500 font-bold uppercase">{userRole === 'admin' ? 'Admin' : 'Fisioterapeuta'}</p>
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200 group-hover:text-indigo-600 transition-colors leading-tight">{currentUser?.full_name?.split(' ')[0] || 'Profissional'}</p>
+                    <p className="text-[9px] text-indigo-500 font-black uppercase tracking-tighter">{userRole === 'admin' ? 'Admin' : 'Fisioterapeuta'}</p>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg text-sm font-bold uppercase overflow-hidden border-2 border-transparent group-hover:border-indigo-500 transition-all">
+                <div className="w-14 h-14 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-xl text-lg font-black uppercase overflow-hidden border-4 border-white dark:border-slate-800 group-hover:border-indigo-500 group-hover:scale-105 transition-all">
                    {currentUser?.avatar_url ? <img src={currentUser.avatar_url} className="w-full h-full object-cover" /> : (currentUser?.full_name?.substring(0,2) || 'US')}
                 </div>
              </button>

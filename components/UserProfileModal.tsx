@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { updateUserProfile, updateUserPassword, uploadUserAvatar } from '../services/api';
@@ -124,93 +123,100 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
         onClick={onClose}
       />
       
-      <div className="relative bg-white dark:bg-slate-800 rounded-3xl shadow-2xl w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col animate-fadeIn border border-white/20 z-10">
+      <div className="relative bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-2xl w-full max-w-xl max-h-[90vh] overflow-hidden flex flex-col animate-fadeIn border border-white/20 z-10">
         
-        {/* Header */}
-        <div className="relative h-32 bg-gradient-to-r from-indigo-500 to-purple-600 shrink-0">
+        {/* Header Decorativo Sutil */}
+        <div className="relative h-20 bg-gradient-to-r from-indigo-600 to-purple-700 shrink-0">
            <button 
              onClick={onClose}
-             className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/20 hover:bg-white/40 text-white flex items-center justify-center transition-colors backdrop-blur-md"
+             className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 text-white flex items-center justify-center transition-colors backdrop-blur-md z-20"
            >
              <i className="fas fa-times"></i>
            </button>
-           
-           <div className="absolute -bottom-12 left-8">
-               <div className="relative group">
-                   <div className="w-24 h-24 rounded-2xl bg-white dark:bg-slate-800 p-1 shadow-xl">
-                       {avatarUrl ? (
-                           <img src={avatarUrl} alt="Avatar" className="w-full h-full rounded-xl object-cover" />
-                       ) : (
-                           <div className="w-full h-full rounded-xl bg-indigo-50 dark:bg-indigo-900/50 flex items-center justify-center text-indigo-500 dark:text-indigo-300 text-3xl font-bold uppercase">
-                               {fullName?.substring(0, 2) || 'US'}
-                           </div>
-                       )}
-                   </div>
-                   <button 
-                     onClick={() => fileInputRef.current?.click()}
-                     className="absolute bottom-[-8px] right-[-8px] w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-lg hover:bg-indigo-700 transition-transform hover:scale-110"
-                     title="Alterar foto"
-                   >
-                       <i className="fas fa-camera text-xs"></i>
-                   </button>
-                   <input 
-                     type="file" 
-                     ref={fileInputRef} 
-                     onChange={handleFileChange} 
-                     accept="image/*" 
-                     className="hidden" 
-                   />
-               </div>
-           </div>
         </div>
 
-        <div className="pt-16 pb-4 px-8 shrink-0">
-            <h2 className="text-2xl font-bold text-slate-800 dark:text-white leading-tight">{fullName}</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">{currentUser?.email}</p>
-            <div className="flex gap-2 mt-2">
-                <span className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 text-[10px] font-black uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
-                    {currentUser?.role === 'admin' ? 'Administrador' : 'Fisioterapeuta'}
-                </span>
+        {/* Intro Section - Nome à esquerda, Avatar Grande à direita */}
+        <div className="px-10 py-8 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6 shrink-0 bg-white dark:bg-slate-800">
+            <div className="flex-1 text-center sm:text-left mt-2">
+                <h2 className="text-3xl font-display font-black text-slate-800 dark:text-white leading-tight mb-2">{fullName}</h2>
+                <p className="text-base text-slate-500 dark:text-slate-400 font-bold mb-4">{currentUser?.email}</p>
+                <div className="flex flex-wrap justify-center sm:justify-start gap-2">
+                    <span className="px-4 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 text-[11px] font-black uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
+                        {currentUser?.role === 'admin' ? 'Administrador' : 'Fisioterapeuta'}
+                    </span>
+                    {registry && (
+                      <span className="px-4 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 text-[11px] font-black uppercase tracking-widest border border-slate-100 dark:border-slate-700">
+                          {registry}
+                      </span>
+                    )}
+                </div>
+            </div>
+
+            {/* Avatar Grande à Direita */}
+            <div className="relative group shrink-0">
+                <div className="w-32 h-32 rounded-[2rem] bg-slate-100 dark:bg-slate-700 p-1.5 shadow-2xl border-4 border-white dark:border-slate-800 overflow-hidden group-hover:scale-105 transition-transform duration-300">
+                    {avatarUrl ? (
+                        <img src={avatarUrl} alt="Avatar" className="w-full h-full rounded-[1.5rem] object-cover" />
+                    ) : (
+                        <div className="w-full h-full rounded-[1.5rem] bg-indigo-600 flex items-center justify-center text-white text-4xl font-black uppercase">
+                            {fullName?.substring(0, 2) || 'US'}
+                        </div>
+                    )}
+                </div>
+                <button 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="absolute bottom-1 right-1 w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-xl hover:bg-indigo-700 transition-all border-4 border-white dark:border-slate-800 hover:rotate-12"
+                  title="Alterar foto"
+                >
+                    <i className="fas fa-camera text-sm"></i>
+                </button>
+                <input 
+                  type="file" 
+                  ref={fileInputRef} 
+                  onChange={handleFileChange} 
+                  accept="image/*" 
+                  className="hidden" 
+                />
             </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex px-8 border-b border-slate-100 dark:border-slate-700 shrink-0">
+        <div className="flex px-10 border-b border-slate-100 dark:border-slate-700 shrink-0">
             <button 
               onClick={() => setActiveTab('dados')}
-              className={`pb-3 text-sm font-bold transition-all border-b-2 ${activeTab === 'dados' ? 'text-indigo-600 border-indigo-600' : 'text-slate-400 border-transparent hover:text-slate-600'}`}
+              className={`pb-4 text-xs font-black uppercase tracking-widest transition-all border-b-4 ${activeTab === 'dados' ? 'text-indigo-600 border-indigo-600' : 'text-slate-400 border-transparent hover:text-slate-600'}`}
             >
                 Dados Pessoais
             </button>
             <button 
               onClick={() => setActiveTab('seguranca')}
-              className={`pb-3 text-sm font-bold transition-all border-b-2 ml-6 ${activeTab === 'seguranca' ? 'text-indigo-600 border-indigo-600' : 'text-slate-400 border-transparent hover:text-slate-600'}`}
+              className={`pb-4 text-xs font-black uppercase tracking-widest transition-all border-b-4 ml-10 ${activeTab === 'seguranca' ? 'text-indigo-600 border-indigo-600' : 'text-slate-400 border-transparent hover:text-slate-600'}`}
             >
                 Segurança
             </button>
         </div>
 
         {/* Content */}
-        <div className="p-8 bg-slate-50/50 dark:bg-slate-900/30 flex-1 overflow-y-auto">
+        <div className="p-10 bg-slate-50/50 dark:bg-slate-900/30 flex-1 overflow-y-auto">
             {activeTab === 'dados' ? (
-                <form onSubmit={handleSaveProfile} className="space-y-5">
+                <form onSubmit={handleSaveProfile} className="space-y-6">
                     <div className="space-y-1.5">
                         <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Nome Completo</label>
                         <input 
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
-                            className="w-full px-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white"
+                            className="w-full px-5 py-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white transition-all shadow-sm"
                         />
                     </div>
                     
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Telefone / Celular</label>
                             <input 
                                 value={phone}
                                 onChange={(e) => setPhone(e.target.value)}
                                 placeholder="(00) 00000-0000"
-                                className="w-full px-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white"
+                                className="w-full px-5 py-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white transition-all shadow-sm"
                             />
                         </div>
                         <div className="space-y-1.5">
@@ -219,19 +225,19 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
                                 value={registry}
                                 onChange={(e) => setRegistry(e.target.value)}
                                 placeholder="123456-F"
-                                className="w-full px-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white"
+                                className="w-full px-5 py-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white transition-all shadow-sm"
                             />
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Data Nascimento</label>
                             <input 
                                 type="date"
                                 value={birthDate}
                                 onChange={(e) => setBirthDate(e.target.value)}
-                                className="w-full px-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white"
+                                className="w-full px-5 py-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white transition-all shadow-sm"
                             />
                         </div>
                         <div className="space-y-1.5">
@@ -239,7 +245,7 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
                             <select 
                                 value={specialty}
                                 onChange={(e) => setSpecialty(e.target.value)}
-                                className="w-full px-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white"
+                                className="w-full px-5 py-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white transition-all shadow-sm"
                             >
                                 <option value="">Selecione...</option>
                                 <option value="Respiratória">Respiratória</option>
@@ -253,28 +259,28 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
                     <div className="space-y-1.5">
                         <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Contato de Emergência</label>
                         <div className="relative">
-                            <i className="fas fa-heartbeat absolute left-4 top-1/2 -translate-y-1/2 text-rose-400"></i>
+                            <i className="fas fa-heartbeat absolute left-5 top-1/2 -translate-y-1/2 text-rose-400"></i>
                             <input 
                                 value={emergencyContact}
                                 onChange={(e) => setEmergencyContact(e.target.value)}
                                 placeholder="Nome e Telefone"
-                                className="w-full pl-10 pr-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white"
+                                className="w-full pl-12 pr-5 py-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white transition-all shadow-sm"
                             />
                         </div>
                     </div>
 
-                    <div className="pt-4 flex justify-end gap-3">
+                    <div className="pt-6 flex justify-end gap-4">
                         <button 
                             type="button" 
                             onClick={onClose}
-                            className="px-6 py-3 rounded-xl text-xs font-bold uppercase text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                            className="px-8 py-4 rounded-2xl text-xs font-black uppercase tracking-widest text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
                         >
                             Cancelar
                         </button>
                         <button 
                             type="submit" 
                             disabled={loading}
-                            className="px-8 py-3 rounded-xl bg-indigo-600 text-white text-xs font-bold uppercase shadow-lg hover:bg-indigo-700 transition-all flex items-center gap-2"
+                            className="px-10 py-4 rounded-2xl bg-indigo-600 text-white text-xs font-black uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition-all flex items-center gap-3 active:scale-95 disabled:opacity-50"
                         >
                             {loading && <i className="fas fa-circle-notch fa-spin"></i>}
                             Salvar Alterações
@@ -282,25 +288,25 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
                     </div>
                 </form>
             ) : (
-                <div className="h-full flex flex-col">
-                    <div className="text-center mb-6">
-                        <div className="w-16 h-16 bg-indigo-100 dark:bg-indigo-900/30 rounded-full flex items-center justify-center text-indigo-600 dark:text-indigo-400 mx-auto mb-4">
-                            <i className="fas fa-key text-xl"></i>
+                <div className="h-full flex flex-col max-w-sm mx-auto">
+                    <div className="text-center mb-10">
+                        <div className="w-20 h-20 bg-indigo-100 dark:bg-indigo-900/30 rounded-[2rem] flex items-center justify-center text-indigo-600 dark:text-indigo-400 mx-auto mb-6 shadow-sm border border-indigo-200 dark:border-indigo-800">
+                            <i className="fas fa-key text-2xl"></i>
                         </div>
-                        <h3 className="text-lg font-bold text-slate-600 dark:text-slate-300">Redefinir Senha</h3>
-                        <p className="text-xs text-slate-400 mt-1">Crie uma nova senha segura para sua conta.</p>
+                        <h3 className="text-xl font-display font-bold text-slate-800 dark:text-white">Redefinir Senha</h3>
+                        <p className="text-xs text-slate-400 mt-2 font-medium">Crie uma nova senha de acesso segura.</p>
                     </div>
 
-                    <form onSubmit={handlePasswordReset} className="space-y-4">
+                    <form onSubmit={handlePasswordReset} className="space-y-5">
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Nova Senha</label>
                             <div className="relative">
-                                <i className="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-300"></i>
+                                <i className="fas fa-lock absolute left-5 top-1/2 -translate-y-1/2 text-slate-300"></i>
                                 <input 
                                     type="password"
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}
-                                    className="w-full pl-10 pr-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white"
+                                    className="w-full pl-12 pr-5 py-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white transition-all shadow-sm"
                                     placeholder="••••••••"
                                 />
                             </div>
@@ -308,19 +314,19 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Confirmar Senha</label>
                             <div className="relative">
-                                <i className="fas fa-check-double absolute left-4 top-1/2 -translate-y-1/2 text-slate-300"></i>
+                                <i className="fas fa-check-double absolute left-5 top-1/2 -translate-y-1/2 text-slate-300"></i>
                                 <input 
                                     type="password"
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
-                                    className="w-full pl-10 pr-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white"
+                                    className="w-full pl-12 pr-5 py-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white transition-all shadow-sm"
                                     placeholder="••••••••"
                                 />
                             </div>
                         </div>
 
                         {passwordMsg && (
-                            <div className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${passwordMsg.type === 'success' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
+                            <div className={`p-4 rounded-2xl text-xs font-bold flex items-center gap-3 animate-fadeIn ${passwordMsg.type === 'success' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-rose-50 text-rose-600 border border-rose-100'}`}>
                                 <i className={`fas ${passwordMsg.type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}`}></i>
                                 {passwordMsg.text}
                             </div>
@@ -329,9 +335,9 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
                         <button 
                             type="submit" 
                             disabled={loading || !newPassword || !confirmPassword}
-                            className="w-full py-3.5 rounded-xl bg-indigo-600 text-white font-bold text-xs uppercase shadow-md hover:bg-indigo-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-4"
+                            className="w-full py-4 rounded-2xl bg-indigo-600 text-white font-black text-xs uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition-all active:scale-95 disabled:opacity-50 mt-4"
                         >
-                            {loading ? 'Atualizando...' : 'Atualizar Senha'}
+                            {loading ? 'Processando...' : 'Atualizar Minha Senha'}
                         </button>
                     </form>
                 </div>

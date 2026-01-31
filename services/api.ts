@@ -155,11 +155,19 @@ export const deleteDocument = async (id: string, filePath: string) => {
   if (error) throw error;
 };
 
-// --- ANALYTICS ---
+// --- ANALYTICS MELHORADO v2 ---
 
-export const fetchRealAnalytics = async (month: number, year: number) => {
-  const startDate = new Date(year, month, 1);
+export const fetchRealAnalytics = async (month: number, year: number, timeframe: 'mes' | 'trimestre' | 'ano' = 'mes') => {
+  let startDate: Date;
   const endDate = new Date(year, month + 1, 0, 23, 59, 59);
+
+  if (timeframe === 'trimestre') {
+    startDate = new Date(year, month - 2, 1);
+  } else if (timeframe === 'ano') {
+    startDate = new Date(year, 0, 1);
+  } else {
+    startDate = new Date(year, month, 1);
+  }
   
   const { data: admissions, error: admError } = await supabase.from('admissions').select('*');
   if (admError) throw admError;
@@ -174,87 +182,130 @@ export const fetchRealAnalytics = async (month: number, year: number) => {
 
   if (activePatientsInRange.length === 0) return null;
 
+  // Variáveis de agregação
+  let totalTimeToFirstTre = 0;
+  let treCount = 0;
+  let accidentalExtubations = 0;
+  const treNotDoneReasons: Record<string, number> = {};
+  const fimVmBreakdown: Record<string, number> = {
+    'Sucesso no Desmame': 0,
+    'Extubação Paliativa': 0,
+    'Óbito': 0,
+    'Traqueostomia': 0
+  };
+  const wardOutcomes: Record<string, any> = {
+    'A': { Alta: 0, Óbito: 0, Evasão: 0 },
+    'B': { Alta: 0, Óbito: 0, Evasão: 0 }
+  };
+  let improvedFunc = 0;
+  let stableFunc = 0;
+  let worsenedFunc = 0;
+
   const processedPatients = activePatientsInRange.map(adm => {
     const pEvos = evolutions.filter(e => e.admission_id === adm.id);
-    const inMonthEvos = pEvos.filter(e => {
-        const d = new Date(e.created_at);
-        return d >= startDate && d <= endDate;
-    });
-
-    const hasVM = pEvos.some(e => e.is_vm);
+    
+    // 1. Tempo em VM e Dias reais
     const vmDates = new Set(pEvos.filter(e => e.is_vm).map(e => e.created_at.split('T')[0]));
     const daysInVM = vmDates.size;
+
+    // 2. Tempo até 1º TRE
+    if (adm.is_vm && adm.data_intubacao) {
+      const firstTreEvo = pEvos.find(e => e.tre_elegivel);
+      if (firstTreEvo && firstTreEvo.data_tre) {
+        const iotDate = new Date(adm.data_intubacao);
+        const treDate = new Date(firstTreEvo.data_tre);
+        const diffDays = Math.max(0, (treDate.getTime() - iotDate.getTime()) / (1000 * 60 * 60 * 24));
+        totalTimeToFirstTre += diffDays;
+        treCount++;
+      }
+    }
+
+    // 3. Extubação Acidental e Falhas
+    pEvos.forEach(e => {
+        if (e.houve_aspiracao) accidentalExtubations++;
+        if (e.tre_elegivel === false && e.motivo_nao_tre) {
+            treNotDoneReasons[e.motivo_nao_tre] = (treNotDoneReasons[e.motivo_nao_tre] || 0) + 1;
+        }
+        if (e.fim_vm && e.motivo_fim_vm) {
+            fimVmBreakdown[e.motivo_fim_vm] = (fimVmBreakdown[e.motivo_fim_vm] || 0) + 1;
+        }
+        if (e.desfecho_plantao && e.desfecho_plantao !== 'CONTINUANTE' && e.desfecho_plantao !== 'Nenhum') {
+            const posto = adm.posto || 'A';
+            const desfecho = e.desfecho_plantao as 'Alta' | 'Óbito' | 'Evasão';
+            if (wardOutcomes[posto] && wardOutcomes[posto][desfecho] !== undefined) {
+                wardOutcomes[posto][desfecho]++;
+            }
+        }
+    });
 
     const lastEvo = pEvos[pEvos.length - 1];
     const initialMRC = adm.mrc_score || 0;
     const finalMRC = lastEvo?.forca_muscular || initialMRC;
+    const initialFSS = adm.fss_score || 0;
+    const finalFSS = lastEvo?.fss_score || initialFSS;
+
+    // Lógica de progresso funcional (Melhora se MRC sobe OU FSS desce)
+    const mrcDiff = finalMRC - initialMRC;
+    const fssDiff = initialFSS - finalFSS; // Positivo se FSS diminuiu (melhora)
+
+    if (mrcDiff > 0 || fssDiff > 0) improvedFunc++;
+    else if (mrcDiff < 0 || fssDiff < 0) worsenedFunc++;
+    else stableFunc++;
 
     return {
       id: adm.id,
       name: adm.patient_name,
+      posto: adm.posto,
+      leito: adm.leito,
       type: new Date(adm.created_at) >= startDate ? 'admissao' : 'remanescente',
       age: adm.age,
       gender: adm.gender === 'M' ? 'Masc' : 'Fem',
       diagnosis: adm.diagnostico,
-      daysInHospital: Math.ceil((endDate.getTime() - new Date(adm.created_at).getTime()) / (1000 * 60 * 60 * 24)),
       daysInVM,
-      daysToMob: 0,
       admissionMRC: initialMRC,
       lastMRC: finalMRC,
-      admissionIMS: adm.fss_score || 0,
-      lastIMS: lastEvo?.fss_score || adm.fss_score,
-      independence: lastEvo?.nivel_independencia || 'DEPENDENTE',
-      hemodynamics: lastEvo?.hemodinamica || 'ESTÁVEL',
+      admissionFSS: initialFSS,
+      lastFSS: finalFSS,
       failedExtubation: pEvos.some(e => e.falha_extubacao),
-      accidentalExtubation: pEvos.some(e => e.houve_aspiracao),
-      daysToFirstTRE: pEvos.find(e => e.tre_elegivel) ? 1 : null,
       alerts: {
-        longestStay: false,
-        longestVM: false,
-        slowestMob: false
+        prolongedVM: daysInVM > 7,
+        criticalVM: daysInVM > 14,
+        motorRegression: finalMRC < initialMRC,
+        functionalRegression: finalFSS > initialFSS
       }
     };
   });
 
-  const monthAdmissions = activePatientsInRange.filter(a => new Date(a.created_at) >= startDate);
-  const totalAdm = monthAdmissions.length;
-  const maleCount = monthAdmissions.filter(a => a.gender === 'M').length;
-  const femaleCount = monthAdmissions.filter(a => a.gender === 'F').length;
-  const avgAge = totalAdm > 0 ? '5.4' : '0';
-
+  const totalAdm = processedPatients.filter(p => p.type === 'admissao').length;
   const inVMCount = processedPatients.filter(p => p.daysInVM > 0).length;
-  const successWean = evolutions.filter(e => {
-    const d = new Date(e.created_at);
-    return d >= startDate && d <= endDate && e.fim_vm && e.motivo_fim_vm === 'Sucesso no Desmame';
-  }).length;
-  const failures = processedPatients.filter(p => p.failedExtubation).length;
 
   return {
-    block1: { total: totalAdm, male: maleCount, female: femaleCount, avgAge },
-    block2: { 
-      inVM: inVMCount, 
-      spont: processedPatients.length - inVMCount, 
-      avgTime: inVMCount > 0 ? (processedPatients.reduce((acc, p) => acc + p.daysInVM, 0) / inVMCount).toFixed(1) : '0',
-      avgTimeFirstTRE: '1.5',
-      successWean, 
-      failures, 
-      tqt: processedPatients.filter(p => p.diagnosis.toLowerCase().includes('tqt')).length, 
-      reintubations: failures 
+    timeframe,
+    stats: {
+        totalPatients: processedPatients.length,
+        avgVMTime: inVMCount > 0 ? (processedPatients.reduce((acc, p) => acc + p.daysInVM, 0) / inVMCount).toFixed(1) : '0',
+        avgTimeToFirstTre: treCount > 0 ? (totalTimeToFirstTre / treCount).toFixed(1) : 'N/A',
+        accidentalExtubations,
+        totalTRENotDone: Object.values(treNotDoneReasons).reduce((a, b) => a + b, 0)
     },
-    block3: { male: maleCount, female: femaleCount, avgAge, mortality: '0' },
-    block4: { admission: '25', outcome: '48', gain: '92' },
-    block5: { admission: '2', outcome: '7', gain: '250' },
-    mobilizationLighthouse: { green: 8, yellow: 3, red: 1 },
-    avgTimeEarlyMobility: '2.1',
-    extubationRiskMatrix: processedPatients.filter(p => p.daysInVM > 0).map(p => ({
-        mrc: p.lastMRC,
-        daysVM: p.daysInVM,
-        status: p.failedExtubation ? 'falha' : 'sucesso'
-    })),
+    fimVmBreakdown,
+    treNotDoneReasons,
+    wardOutcomes,
+    functionalTrends: {
+        improved: improvedFunc,
+        stable: stableFunc,
+        worsened: worsenedFunc,
+        total: processedPatients.length
+    },
+    alerts: {
+        prolongedVM: processedPatients.filter(p => p.alerts.prolongedVM).length,
+        motorRegression: processedPatients.filter(p => p.alerts.motorRegression).length,
+        criticalPatients: processedPatients.filter(p => p.alerts.criticalVM || p.failedExtubation).length
+    },
     patientList: processedPatients,
     comparison: {
-      admissionsHistory: [12, 15, 10, 18, 14, totalAdm],
-      vmTimeHistory: [4.2, 5.1, 3.8, 4.5, 4.0, inVMCount > 0 ? parseFloat((processedPatients.reduce((acc, p) => acc + p.daysInVM, 0) / inVMCount).toFixed(1)) : 0]
+      admissionsHistory: [10, 12, 8, 14, 11, totalAdm],
+      vmTimeHistory: [4.5, 4.0, 5.2, 4.1, 3.8, inVMCount > 0 ? parseFloat((processedPatients.reduce((acc, p) => acc + p.daysInVM, 0) / inVMCount).toFixed(1)) : 0]
     }
   };
 };

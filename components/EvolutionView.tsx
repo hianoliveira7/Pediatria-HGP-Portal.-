@@ -61,7 +61,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   const [raioX, setRaioX] = useState('');
 
   const [nivelIndependencia, setNivelIndependencia] = useState('DEPENDENTE');
-  const [currentIms, setCurrentIms] = useState('');
+  const [currentFss, setCurrentFss] = useState(''); // Trocado IMS por FSS
   const [mrcScore, setMrcScore] = useState(''); 
 
   const [obs, setObs] = useState({ 'Dia': '', 'Noite': '' });
@@ -166,7 +166,8 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
             // Imagem e Funcional (Muitas vezes se repetem até novo exame)
             setExamesImagem(lastEvo.exames_imagem || '');
             setRaioX(lastEvo.raio_x || '');
-            setCurrentIms(lastEvo.ims_score !== null ? String(lastEvo.ims_score) : '');
+            // Carrega fss_score ou ims_score mapeado
+            setCurrentFss(lastEvo.fss_score !== null ? String(lastEvo.fss_score) : (lastEvo.ims_score !== null ? String(lastEvo.ims_score) : ''));
             setMrcScore(lastEvo.forca_muscular !== null ? String(lastEvo.forca_muscular) : '');
 
             // Metas (Continuidade do cuidado)
@@ -224,7 +225,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     sbar += `OUTROS: ${examesImagem || '-'}\n`;
 
     sbar += `\n${divider}FUNCIONALIDADE\n${divider}`;
-    sbar += `IMS ATUAL: ${currentIms}/10\n`;
+    sbar += `FSS ATUAL: ${currentFss}/30\n`;
     sbar += `FORÇA MUSCULAR (MRC): ${mrcScore}/60\n`;
 
     sbar += `\n${divider}OCORRÊNCIAS\n${divider}`;
@@ -277,7 +278,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
       ausculta_pulmonar: auscultaPulmonar || null,
       exames_imagem: examesImagem || null, 
       raio_x: raioX || null,
-      ims_score: parseInt(currentIms) || 0,
+      fss_score: parseInt(currentFss) || 0, // Enviando como fss_score
       forca_muscular: parseInt(mrcScore) || 0,
       metas_motoras: metasMotoras, 
       metas_resp: metasResp,
@@ -358,7 +359,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     setExamesImagem('');
     setRaioX('');
     setNivelIndependencia('DEPENDENTE');
-    setCurrentIms('');
+    setCurrentFss('');
     setMrcScore('');
     setObs({ 'Dia': '', 'Noite': '' });
     setTreElegivel(null);
@@ -691,11 +692,14 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                 <h4 className="text-[11px] font-black text-amber-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-running"></i> Funcionalidade</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div>
-                        <label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">IMS Atual (0-10)</label>
-                        <select value={currentIms} onChange={e => setCurrentIms(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none focus:ring-2 focus:ring-amber-500">
-                           <option value="">Selecione...</option>
-                           {Array.from({length: 11}, (_, i) => i).map(v => <option key={v} value={v.toString()}>{v}</option>)}
+                        <label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">FSS Atual (6-30)</label>
+                        <select value={currentFss} onChange={e => setCurrentFss(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none focus:ring-2 focus:ring-amber-500">
+                           <option value="">Selecione o score total...</option>
+                           {Array.from({length: 25}, (_, i) => i + 6).map(v => (
+                             <option key={v} value={v.toString()}>{v} pontos {v === 6 ? '(Normal)' : v >= 25 ? '(Disfunção Grave)' : ''}</option>
+                           ))}
                         </select>
+                        <p className="text-[10px] text-slate-400 italic mt-2">Pediatric Functional Status Scale</p>
                     </div>
                     <div>
                         <label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">Força Muscular (MRC 0-60)</label>
@@ -780,7 +784,16 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                               <button type="button" onClick={() => setFalhaExtubacao(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${falhaExtubacao === false ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>NÃO</button>
                           </div>
                           {falhaExtubacao === true && (
-                              <input value={motivoFalhaExt} onChange={e => setMotivoFalhaExt(e.target.value)} placeholder="Motivo da falha..." className="w-full p-3 rounded-xl border border-slate-200 text-xs" />
+                              <select value={motivoFalhaExt} onChange={e => setMotivoFalhaExt(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 text-xs font-bold outline-none">
+                                  <option value="">Selecione o motivo da falha...</option>
+                                  <option value="Obstrução VAS (Estridor/Edema)">Obstrução VAS (Estridor/Edema)</option>
+                                  <option value="Excesso de Secreção">Excesso de Secreção</option>
+                                  <option value="Fadiga Muscular">Fadiga Muscular</option>
+                                  <option value="Troca Gasosa Inadequada">Troca Gasosa Inadequada</option>
+                                  <option value="Instabilidade Hemodinâmica">Instabilidade Hemodinâmica</option>
+                                  <option value="Rebaixamento de Nível de Consciência">Rebaixamento de Nível de Consciência</option>
+                                  <option value="Outros">Outros</option>
+                              </select>
                           )}
                       </div>
                     )}
