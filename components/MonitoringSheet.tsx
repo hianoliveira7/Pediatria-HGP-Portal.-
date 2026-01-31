@@ -98,17 +98,12 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
         @media print {
             @page { 
                 size: A4 landscape; 
-                margin: 6mm; /* Margem de segurança para impressoras físicas */
-            }
-            body {
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-                background: white !important;
+                margin: 5mm; 
             }
             .monitoring-sheet-container {
-                width: 280mm !important; /* Largura segura para A4 paisagem (297mm total) */
-                height: auto !important;
-                margin: 0 !important;
+                width: 287mm !important; /* Aumentado para preencher a largura A4 (297mm) */
+                height: 200mm !important;
+                margin: 0 auto !important;
                 padding: 0 !important;
                 background: white !important;
                 transform: none !important;
@@ -121,7 +116,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                 border: 1.5px solid black !important;
             }
             tr.data-row {
-                height: 5.3mm !important;
+                height: 5.4mm !important; /* Ligeiro aumento para preencher o vertical */
             }
             .bg-gray { background-color: #e5e5e5 !important; }
             .vertical-text { background-color: #f0f0f0 !important; }
@@ -132,7 +127,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             font-size: 8.5px;
             color: black;
             background: white;
-            width: 1000px;
+            width: 100%; /* Garante preenchimento total do container */
             margin: 0 auto;
         }
         .sheet-table {
@@ -174,6 +169,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
         .bg-gray { background-color: #e5e5e5; }
         .text-red { color: red; }
         .uppercase { text-transform: uppercase; }
+        .patient-name-header { font-size: 13px !important; } /* Aumento para preencher o topo */
       `}</style>
 
       <table className="sheet-table">
@@ -184,49 +180,49 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
         </colgroup>
 
         <tbody>
-            <tr className="header-row" style={{height: '22px'}}>
-                <td colSpan={10} style={{borderRight: 'none', fontSize: '10.5px', paddingLeft: '4px'}} className="bold">
-                    PACIENTE: <span className="uppercase" style={{marginLeft: '5px'}}>{patient.patient_name}</span>
+            <tr className="header-row" style={{height: '26px'}}>
+                <td colSpan={10} style={{borderRight: 'none', paddingLeft: '6px'}} className="bold patient-name-header">
+                    PACIENTE: <span className="uppercase" style={{marginLeft: '8px'}}>{patient.patient_name}</span>
                 </td>
-                <td colSpan={2} className="bold" style={{fontSize: '8px', paddingLeft: '2px'}}>
+                <td colSpan={2} className="bold" style={{fontSize: '9px', paddingLeft: '4px'}}>
                     Adm: {formatAdmDate(patient.created_at)}
                 </td>
-                <td colSpan={2} className="center bg-gray bold" style={{border: '1.5px solid black', fontSize: '8px', lineHeight: '1'}}>
+                <td colSpan={2} className="center bg-gray bold" style={{border: '1.5px solid black', fontSize: '9px', lineHeight: '1.1'}}>
                     LADO {patient.posto} <br/> LEITO: {patient.leito}
                 </td>
             </tr>
 
-            <tr className="header-row" style={{height: '14px'}}>
-                <td colSpan={2} className="bold">
+            <tr className="header-row" style={{height: '16px'}}>
+                <td colSpan={2} className="bold" style={{fontSize: '9px'}}>
                     DN: <span style={{fontWeight: 'normal', marginLeft: '2px'}}>{formatDate(patient.birth_date)}</span>
                 </td>
-                <td colSpan={2} className="bold">
+                <td colSpan={2} className="bold" style={{fontSize: '9px'}}>
                     IDADE: <span style={{fontWeight: 'normal', marginLeft: '2px'}}>{patient.age}</span>
                 </td>
-                <td colSpan={2} className="bold">
+                <td colSpan={2} className="bold" style={{fontSize: '9px'}}>
                     Alt: <span style={{fontWeight: 'normal', marginLeft: '2px'}}>{patient.height_cm}cm</span>
                 </td>
-                <td colSpan={2} className="bold">
-                    Peso Pr. <span className="text-red" style={{border: '1px solid blue', padding: '0 2px', marginLeft: '2px', color: 'red'}}>{patient.peso_ideal_estimado}</span>
+                <td colSpan={2} className="bold" style={{fontSize: '9px'}}>
+                    Peso Pr. <span className="text-red" style={{border: '1px solid blue', padding: '0 3px', marginLeft: '2px', color: 'red'}}>{patient.peso_ideal_estimado}</span>
                 </td>
-                <td colSpan={4} className="bold">
+                <td colSpan={4} className="bold" style={{fontSize: '9px'}}>
                     VC Ideal: 
-                    <span style={{fontWeight: 'normal', margin: '0 2px'}}>{patient.vc_ideal_6ml}</span>
-                    <span style={{fontWeight: 'normal', margin: '0 2px'}}>{patient.vc_ideal_7ml}</span>
-                    <span style={{fontWeight: 'normal', margin: '0 0 0 2px'}}>{patient.vc_ideal_8ml}</span>
+                    <span style={{fontWeight: 'normal', margin: '0 4px'}}>{patient.vc_ideal_6ml}</span>
+                    <span style={{fontWeight: 'normal', margin: '0 4px'}}>{patient.vc_ideal_7ml}</span>
+                    <span style={{fontWeight: 'normal', margin: '0 0 0 4px'}}>{patient.vc_ideal_8ml}</span>
                 </td>
-                <td colSpan={2} className="bold" style={{fontSize: '7px'}}>
+                <td colSpan={2} className="bold" style={{fontSize: '8px'}}>
                     Asp. Traq __/__
                 </td>
             </tr>
 
-            <tr className="header-row" style={{height: '14px'}}>
-                <td colSpan={14} className="bold">
-                    HD: <span style={{fontWeight: 'normal', marginLeft: '5px'}}>{patient.diagnostico}</span>
+            <tr className="header-row" style={{height: '16px'}}>
+                <td colSpan={14} className="bold" style={{fontSize: '9.5px'}}>
+                    HD: <span style={{fontWeight: 'normal', marginLeft: '8px'}}>{patient.diagnostico}</span>
                 </td>
             </tr>
 
-            <tr className="bg-gray header-row" style={{height: '18px', fontSize: '7.5px'}}>
+            <tr className="bg-gray header-row" style={{height: '20px', fontSize: '8px'}}>
                 <td colSpan={2}><span className="bold">TOT: </span>{formatDate(patient.data_intubacao)}</td>
                 <td colSpan={2}><span className="bold">Nº: </span>{patient.ett_number} | {patient.has_cuff ? 'C' : 'S'}</td>
                 <td colSpan={2}><span className="bold">RL: </span>{patient.rima_labial}</td>
@@ -236,9 +232,9 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                 <td colSpan={2} className="bold">Nº TQT:</td>
             </tr>
 
-            <tr style={{borderTop: '1.5px solid black'}}>
-                <td colSpan={2} className="center bold bg-gray">DATA</td>
-                {timeCols.map((_, i) => <td key={i} className="center bold">/</td>)}
+            <tr style={{borderTop: '1.5px solid black', height: '18px'}}>
+                <td colSpan={2} className="center bold bg-gray" style={{fontSize: '9px'}}>DATA</td>
+                {timeCols.map((_, i) => <td key={i} className="center bold" style={{fontSize: '11px'}}>/</td>)}
             </tr>
 
             <tr className="data-row">
