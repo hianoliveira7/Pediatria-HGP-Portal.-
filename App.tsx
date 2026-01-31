@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useMemo } from 'react';
 import { fetchAnnouncements, fetchUserProfile } from './services/api.ts';
 import { Announcement, ResourceItem, UserProfile } from './types.ts';
@@ -36,6 +37,8 @@ const App: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeView, setActiveView] = useState<ViewType>('home');
   const [activeCategory, setActiveCategory] = useState<Category>('tudo');
+  
+  const [instantAviso, setInstantAviso] = useState<Announcement | null>(null);
 
   const validateAndFetchProfile = async (userId: string) => {
     try {
@@ -92,15 +95,57 @@ const App: React.FC = () => {
         setCurrentUser(null);
         setUserRole('guest');
         setActiveView('home');
-      } else if (event === 'TOKEN_REFRESHED') {
-        if (!session) {
-           setIsLoggedIn(false);
-        }
       }
     });
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // CARREGAR AVISOS E REALTIME
+  useEffect(() => {
+    if (!isLoggedIn) return;
+
+    const loadInitialAnnouncements = async () => {
+      setLoading(true);
+      try {
+        const data = await fetchAnnouncements();
+        setAnnouncements(data);
+      } catch (err) {
+        console.error("Erro ao carregar mural:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadInitialAnnouncements();
+
+    const channel = supabase
+      .channel('public:announcements')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', table: 'announcements' },
+        (payload) => {
+          const newItem = payload.new as any;
+          if (newItem.active) {
+            const formatted: Announcement = {
+              id: newItem.id,
+              titulo: newItem.title,
+              mensagem: newItem.message,
+              prioridade: newItem.priority,
+              ativo: newItem.active,
+              data: new Date(newItem.created_at).toLocaleDateString('pt-BR')
+            };
+            setInstantAviso(formatted);
+            setAnnouncements(prev => [formatted, ...prev]);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [isLoggedIn]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -288,6 +333,35 @@ const App: React.FC = () => {
             </div>
         </div>
       </main>
+
+      {/* POPUP INSTANTÂNEO */}
+      {instantAviso && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+            <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 max-w-md w-full shadow-2xl border border-white/20 relative overflow-hidden">
+                <div className={`absolute top-0 left-0 w-full h-2 ${instantAviso.prioridade === 'alta' ? 'bg-rose-500' : instantAviso.prioridade === 'media' ? 'bg-amber-500' : 'bg-blue-500'}`}></div>
+                <div className="flex justify-between items-start mb-6">
+                    <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 text-3xl">
+                        <i className="fas fa-bullhorn"></i>
+                    </div>
+                    <button onClick={() => setInstantAviso(null)} className="text-slate-300 hover:text-slate-500 transition-colors">
+                        <i className="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <h3 className="text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-1">Novo Aviso no Mural</h3>
+                <h2 className="text-2xl font-display font-bold text-slate-800 dark:text-white mb-4">{instantAviso.titulo}</h2>
+                <div className="bg-slate-50 dark:bg-slate-900/50 p-6 rounded-3xl border border-slate-100 dark:border-slate-700 mb-8">
+                    <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium italic">"{instantAviso.mensagem}"</p>
+                </div>
+                <button 
+                  onClick={() => setInstantAviso(null)} 
+                  className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition-all active:scale-95"
+                >
+                    Entendido
+                </button>
+            </div>
+        </div>
+      )}
+
       <AnnouncementsModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} announcements={announcements} loading={loading} />
       <UserProfileModal isOpen={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} currentUser={currentUser} onProfileUpdate={() => validateAndFetchProfile(currentUser?.id || '')} />
     </div>
