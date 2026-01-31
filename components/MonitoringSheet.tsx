@@ -63,31 +63,18 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
 
   if (!patient) return null;
 
-  // Cálculos de Data e Idade
-  const today = new Date();
-  const admissionDate = new Date(patient.created_at);
-  const diffTime = Math.abs(today.getTime() - admissionDate.getTime());
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
   const formatDate = (dateString: string | null) => {
     if (!dateString) return '';
     const date = new Date(dateString);
-    // Ajuste para fuso horário se necessário, ou apenas UTC string
     return date.toLocaleDateString('pt-BR', { timeZone: 'UTC' }); 
   };
   
-  // Formatação segura para a data de admissão (created_at geralmente vem com hora)
   const formatAdmDate = (dateString: string | null) => {
       if (!dateString) return '';
       return new Date(dateString).toLocaleDateString('pt-BR');
   };
 
   const timeCols = Array.from({ length: 18 });
-  
-  // Total de colunas na tabela principal: 2 (Headers) + 18 (Horários) = 20
-  // Distribuição Header: Paciente (14) | Data Adm (4) | Leito (2) = 20
-  // Distribuição Row 2: DN(2)+Idade(2)+Alt(2)+Peso(3)+VC(7)+Asp(4) = 20 (Otimizado)
-  // Distribuição Row 4: DataTOT(3)+NoTOT(3)+NoRL(2)+Extub(3)+Reint(3)+DataTQT(3)+NoTQT(0) -> Ajustado para 20
 
   const renderSection = (category: string, title: string) => {
     const items = sheetItems.filter(i => i.category === category);
@@ -112,10 +99,8 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
         @media print {
             @page { 
                 size: A4 landscape; 
-                margin: 3mm; /* Margem mínima para maximizar área */
+                margin: 3mm;
             }
-            
-            /* RESET NUCLEAR: Garante que nada corte o conteúdo */
             html, body, #root, #root > div, main {
                 height: auto !important;
                 width: auto !important;
@@ -124,55 +109,41 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                 overflow: visible !important;
                 background: white !important;
             }
-
-            /* Esconde toda a interface da aplicação */
             body * {
                 visibility: hidden;
             }
-
-            /* Mostra apenas o container da ficha e seus filhos */
             .monitoring-sheet-container, 
             .monitoring-sheet-container * {
                 visibility: visible;
             }
-
-            /* Posiciona a ficha para ocupar toda a folha */
             .monitoring-sheet-container {
                 position: fixed !important;
                 top: 0;
                 left: 0;
-                width: 291mm !important; /* Largura total A4 paisagem */
+                width: 291mm !important;
                 min-height: 204mm !important;
                 background: white;
                 z-index: 99999;
                 margin: 0 !important;
             }
-
             .sheet-table {
                 width: 100% !important;
                 border-collapse: collapse;
             }
-
             .sheet-table th, .sheet-table td {
                 padding: 0px 1px !important;
                 border: 1px solid #000 !important;
-                line-height: 0.9 !important; /* Linha bem compacta para o texto caber */
+                line-height: 0.9 !important;
             }
-
-            /* Altura otimizada para escrita manual (Aprox 5.2mm) */
             tr.data-row {
                 height: 5.2mm !important;
             }
-            
-            /* Compacta o cabeçalho ao máximo para sobrar espaço */
             tr.header-row {
                 height: auto !important;
             }
-            
             .no-print { display: none !important; }
         }
         
-        /* Estilos de Tela (Preview) */
         .monitoring-sheet-container {
             font-family: Arial, Helvetica, sans-serif;
             font-size: 9px;
@@ -181,14 +152,12 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             width: 100%;
             margin: 0 auto;
         }
-
         .sheet-table {
             width: 100%;
             border-collapse: collapse;
             border: 2px solid black;
             table-layout: fixed;
         }
-
         .sheet-table th, .sheet-table td {
             border: 1px solid black;
             padding: 1px 2px;
@@ -197,21 +166,11 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             overflow: hidden;
             white-space: nowrap;
         }
-
-        /* Altura visual na tela */
         tr.data-row {
             height: 24px; 
         }
-
-        .header-section {
-            border-bottom: 2px solid #000;
-        }
-        
         .bold { font-weight: bold; }
         .center { text-align: center; }
-        .right { text-align: right; }
-        .uppercase { text-transform: uppercase; }
-        
         .vertical-text {
             writing-mode: vertical-rl;
             transform: rotate(180deg);
@@ -223,28 +182,24 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             font-weight: bold;
             font-size: 8px;
         }
-
         .label-col {
             font-weight: bold;
             font-size: 8.5px;
             padding-left: 2px;
             white-space: normal;
         }
-
         .bg-gray { background-color: #e0e0e0; }
         .text-red { color: red; }
       `}</style>
 
       <table className="sheet-table">
         <colgroup>
-            <col style={{width: '25px'}} /> {/* Vertical Header - Estreito */}
-            <col style={{width: '90px'}} /> {/* Labels - Largura reduzida */}
-            {timeCols.map((_, i) => <col key={i} style={{width: 'auto'}} />)} {/* Data Columns */}
+            <col style={{width: '25px'}} />
+            <col style={{width: '90px'}} />
+            {timeCols.map((_, i) => <col key={i} style={{width: 'auto'}} />)}
         </colgroup>
 
         <tbody>
-            {/* ================= CABEÇALHO ================= */}
-            
             <tr className="header-row" style={{height: '24px'}}>
                 <td colSpan={14} style={{borderRight: 'none', fontSize: '11px', paddingLeft: '4px'}} className="bold">
                     PACIENTE: <span className="uppercase" style={{marginLeft: '5px'}}>{patient.patient_name}</span>
@@ -259,7 +214,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
 
             <tr className="header-row" style={{height: '14px'}}>
                 <td colSpan={2} className="bold">
-                    DN: <span style={{fontWeight: 'normal', marginLeft: '2px'}}>__/__/____</span>
+                    DN: <span style={{fontWeight: 'normal', marginLeft: '2px'}}>{formatDate(patient.birth_date)}</span>
                 </td>
                 <td colSpan={2} className="bold">
                     IDADE: <span style={{fontWeight: 'normal', marginLeft: '2px'}}>{patient.age}</span>
@@ -311,8 +266,6 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                 </td>
             </tr>
 
-            {/* ================= GRADE DE DADOS ================= */}
-
             <tr style={{borderTop: '2px solid black'}}>
                 <td colSpan={2} className="center bold bg-gray">DATA</td>
                 {timeCols.map((_, i) => <td key={i} className="center bold">/</td>)}
@@ -344,12 +297,10 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                 {timeCols.map((_, i) => <td key={i}></td>)}
             </tr>
 
-            {/* Seções Dinâmicas */}
             {renderSection('sinais_vitais', 'SINAIS VITAIS')}
             {renderSection('ventilatorio', 'NÍVEL DE SUPORTE VENTILATÓRIO')}
             {renderSection('desmame', 'DESMAME')}
 
-            {/* Jarra - Item Fixo */}
             <tr className="data-row">
                 <td colSpan={2} className="label-col">Jarra abast./Calefator lig</td>
                 {timeCols.map((_, i) => <td key={i}></td>)}
@@ -357,7 +308,6 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
 
             {renderSection('hemograma', 'HEMOGRAMA')}
             {renderSection('gasometria', 'GASOMETRIA ARTERIAL')}
-
         </tbody>
       </table>
     </div>
