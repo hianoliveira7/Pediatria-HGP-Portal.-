@@ -93,33 +93,35 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
   };
 
   return (
-    <div className="monitoring-sheet-container printable-area">
+    <div className="monitoring-sheet-container">
       <style>{`
         @media print {
             @page { 
                 size: A4 landscape; 
-                margin: 5mm;
+                margin: 6mm; /* Margem de segurança para impressoras físicas */
             }
             body {
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
+                background: white !important;
             }
             .monitoring-sheet-container {
-                width: 280mm !important; /* Largura reduzida para evitar corte das impressoras */
-                height: 195mm !important;
-                margin: 0 auto !important;
+                width: 280mm !important; /* Largura segura para A4 paisagem (297mm total) */
+                height: auto !important;
+                margin: 0 !important;
                 padding: 0 !important;
                 background: white !important;
+                transform: none !important;
+                scale: 1 !important;
                 position: static !important;
                 display: block !important;
             }
             .sheet-table {
                 width: 100% !important;
-                height: 100% !important;
                 border: 1.5px solid black !important;
             }
             tr.data-row {
-                height: 5.2mm !important;
+                height: 5.3mm !important;
             }
             .bg-gray { background-color: #e5e5e5 !important; }
             .vertical-text { background-color: #f0f0f0 !important; }
@@ -130,7 +132,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             font-size: 8.5px;
             color: black;
             background: white;
-            width: 1000px; /* Largura base para preview */
+            width: 1000px;
             margin: 0 auto;
         }
         .sheet-table {
