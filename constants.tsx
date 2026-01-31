@@ -51,7 +51,7 @@ export const MAIN_TOOLS: ResourceItem[] = [
   {
     title: "Censo Diário",
     icon: "fas fa-clipboard-check",
-    url: "#",
+    url: "https://docs.google.com/forms/d/e/1FAIpQLSeQlqZqFsLoksYc_xE9Zaa0s2eMVyf6axR8UTuiz6ssbFRw1g/viewform?hr_submission=ChkIj7SU9f0TEhAIzPDO8rAYEgcIxOiR8t0SEAE",
     category: "todos",
     description: "Registro de pacientes",
     theme: "yellow"
@@ -75,7 +75,7 @@ export const MAIN_TOOLS: ResourceItem[] = [
   {
     title: "Drive Equipe",
     icon: "fab fa-google-drive",
-    url: "#",
+    url: "https://drive.google.com/drive/my-drive",
     category: "todos",
     description: "Arquivos na nuvem",
     theme: "blue"
@@ -137,7 +137,7 @@ export const QUICK_LINKS: ResourceItem[] = [
   {
     title: "Sistema IS",
     icon: "fas fa-laptop-medical",
-    url: "#",
+    url: "https://app.redeis.com.br/neo/IS/#/",
     category: "todos",
     description: "Prontuário",
     theme: "yellow"
@@ -145,7 +145,7 @@ export const QUICK_LINKS: ResourceItem[] = [
   {
     title: "Radiologia",
     icon: "fas fa-x-ray",
-    url: "#",
+    url: "https://laudos.mobilemed.com.br/login",
     category: "todos",
     description: "Imagens",
     theme: "green"
@@ -161,7 +161,7 @@ export const QUICK_LINKS: ResourceItem[] = [
   {
     title: "Laboratório",
     icon: "fas fa-flask",
-    url: "#",
+    url: "https://neolabdiagnostico.com.br/",
     category: "todos",
     description: "Resultados",
     theme: "blue"
