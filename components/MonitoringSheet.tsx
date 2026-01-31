@@ -93,31 +93,36 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
   };
 
   return (
-    <div className="monitoring-sheet-container">
+    <div className="monitoring-sheet-container printable-area">
       <style>{`
         @media print {
             @page { 
                 size: A4 landscape; 
-                margin: 2mm;
+                margin: 5mm;
             }
             body {
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
             .monitoring-sheet-container {
-                width: 293mm !important;
-                height: 206mm !important;
-                margin: 0 !important;
+                width: 280mm !important; /* Largura reduzida para evitar corte das impressoras */
+                height: 195mm !important;
+                margin: 0 auto !important;
                 padding: 0 !important;
-                background: white;
+                background: white !important;
+                position: static !important;
+                display: block !important;
             }
             .sheet-table {
                 width: 100% !important;
                 height: 100% !important;
+                border: 1.5px solid black !important;
             }
             tr.data-row {
-                height: 5.4mm !important;
+                height: 5.2mm !important;
             }
+            .bg-gray { background-color: #e5e5e5 !important; }
+            .vertical-text { background-color: #f0f0f0 !important; }
         }
         
         .monitoring-sheet-container {
@@ -126,6 +131,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             color: black;
             background: white;
             width: 1000px; /* Largura base para preview */
+            margin: 0 auto;
         }
         .sheet-table {
             width: 100%;
@@ -153,7 +159,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             white-space: nowrap;
             width: 22px; 
             padding: 2px 0;
-            background-color: #f0f0f0 !important;
+            background-color: #f0f0f0;
             font-weight: bold;
             font-size: 7.5px;
         }
@@ -163,7 +169,7 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
             padding-left: 2px;
             white-space: normal;
         }
-        .bg-gray { background-color: #e5e5e5 !important; }
+        .bg-gray { background-color: #e5e5e5; }
         .text-red { color: red; }
         .uppercase { text-transform: uppercase; }
       `}</style>
@@ -176,20 +182,18 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
         </colgroup>
 
         <tbody>
-            {/* LINHA 1: PACIENTE / DATA ADM / LEITO */}
             <tr className="header-row" style={{height: '22px'}}>
                 <td colSpan={10} style={{borderRight: 'none', fontSize: '10.5px', paddingLeft: '4px'}} className="bold">
                     PACIENTE: <span className="uppercase" style={{marginLeft: '5px'}}>{patient.patient_name}</span>
                 </td>
-                <td colSpan={3} className="bold" style={{fontSize: '8.5px', paddingLeft: '2px'}}>
-                    Data Adm: {formatAdmDate(patient.created_at)}
+                <td colSpan={2} className="bold" style={{fontSize: '8px', paddingLeft: '2px'}}>
+                    Adm: {formatAdmDate(patient.created_at)}
                 </td>
-                <td colSpan={3} className="center bg-gray bold" style={{border: '1.5px solid black', fontSize: '8.5px', lineHeight: '1'}}>
+                <td colSpan={2} className="center bg-gray bold" style={{border: '1.5px solid black', fontSize: '8px', lineHeight: '1'}}>
                     LADO {patient.posto} <br/> LEITO: {patient.leito}
                 </td>
             </tr>
 
-            {/* LINHA 2: DN / IDADE / ALTURA / PESO / VC / ASP */}
             <tr className="header-row" style={{height: '14px'}}>
                 <td colSpan={2} className="bold">
                     DN: <span style={{fontWeight: 'normal', marginLeft: '2px'}}>{formatDate(patient.birth_date)}</span>
@@ -201,52 +205,35 @@ const MonitoringSheet: React.FC<Props> = ({ patient }) => {
                     Alt: <span style={{fontWeight: 'normal', marginLeft: '2px'}}>{patient.height_cm}cm</span>
                 </td>
                 <td colSpan={2} className="bold">
-                    Peso Pred <span className="text-red" style={{border: '1px solid blue', padding: '0 2px', marginLeft: '2px', color: 'red'}}>{patient.peso_ideal_estimado}</span>
+                    Peso Pr. <span className="text-red" style={{border: '1px solid blue', padding: '0 2px', marginLeft: '2px', color: 'red'}}>{patient.peso_ideal_estimado}</span>
                 </td>
-                <td colSpan={5} className="bold">
-                    VC Ideal(ml/kg): 
-                    <span style={{fontWeight: 'normal', margin: '0 4px'}}>{patient.vc_ideal_6ml}</span>
-                    <span style={{fontWeight: 'normal', margin: '0 4px'}}>{patient.vc_ideal_7ml}</span>
-                    <span style={{fontWeight: 'normal', margin: '0 0 0 4px'}}>{patient.vc_ideal_8ml}</span>
+                <td colSpan={4} className="bold">
+                    VC Ideal: 
+                    <span style={{fontWeight: 'normal', margin: '0 2px'}}>{patient.vc_ideal_6ml}</span>
+                    <span style={{fontWeight: 'normal', margin: '0 2px'}}>{patient.vc_ideal_7ml}</span>
+                    <span style={{fontWeight: 'normal', margin: '0 0 0 2px'}}>{patient.vc_ideal_8ml}</span>
                 </td>
-                <td colSpan={3} className="bold">
-                    Asp. Traq <span style={{fontWeight: 'normal', marginLeft: '2px'}}>__/__/____</span>
+                <td colSpan={2} className="bold" style={{fontSize: '7px'}}>
+                    Asp. Traq __/__
                 </td>
             </tr>
 
-            {/* LINHA 3: HD */}
             <tr className="header-row" style={{height: '14px'}}>
-                <td colSpan={16} className="bold">
+                <td colSpan={14} className="bold">
                     HD: <span style={{fontWeight: 'normal', marginLeft: '5px'}}>{patient.diagnostico}</span>
                 </td>
             </tr>
 
-            {/* LINHA 4: TUBOS E DATAS */}
-            <tr className="bg-gray header-row" style={{height: '18px', fontSize: '8px'}}>
-                <td colSpan={2}>
-                    <span className="bold">Data TOT: </span>{formatDate(patient.data_intubacao)}
-                </td>
-                <td colSpan={3}>
-                    <span className="bold">Nº TOT: </span>{patient.ett_number} | <span className="bold">Cuff: </span>{patient.has_cuff === true ? 'S' : patient.has_cuff === false ? 'N' : ''}
-                </td>
-                <td colSpan={2}>
-                    <span className="bold">Nº RL: </span>{patient.rima_labial}
-                </td>
-                <td colSpan={2}>
-                    <span className="bold">Extub: </span>{formatDate(patient.data_extubacao)}
-                </td>
-                <td colSpan={2}>
-                    <span className="bold">Reint: </span>{formatDate(patient.data_reintubacao)}
-                </td>
-                <td colSpan={2}>
-                    <span className="bold">TQT: </span>{formatDate(patient.data_tqt)}
-                </td>
-                <td colSpan={3}>
-                    <span className="bold">Nº TQT: </span>
-                </td>
+            <tr className="bg-gray header-row" style={{height: '18px', fontSize: '7.5px'}}>
+                <td colSpan={2}><span className="bold">TOT: </span>{formatDate(patient.data_intubacao)}</td>
+                <td colSpan={2}><span className="bold">Nº: </span>{patient.ett_number} | {patient.has_cuff ? 'C' : 'S'}</td>
+                <td colSpan={2}><span className="bold">RL: </span>{patient.rima_labial}</td>
+                <td colSpan={2}><span className="bold">Ext: </span>{formatDate(patient.data_extubacao)}</td>
+                <td colSpan={2}><span className="bold">Rei: </span>{formatDate(patient.data_reintubacao)}</td>
+                <td colSpan={2}><span className="bold">TQT: </span>{formatDate(patient.data_tqt)}</td>
+                <td colSpan={2} className="bold">Nº TQT:</td>
             </tr>
 
-            {/* LINHAS DE MONITORIZAÇÃO */}
             <tr style={{borderTop: '1.5px solid black'}}>
                 <td colSpan={2} className="center bold bg-gray">DATA</td>
                 {timeCols.map((_, i) => <td key={i} className="center bold">/</td>)}
