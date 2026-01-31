@@ -14,7 +14,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   const [activeSection, setActiveSection] = useState<string>('identificacao');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [obsTab, setObsTab] = useState<'Manhã' | 'Tarde' | 'Noite'>('Manhã');
+  const [obsTab, setObsTab] = useState<'Dia' | 'Noite'>('Dia');
   
   const [showReport, setShowReport] = useState(false);
   const [reportText, setReportText] = useState('');
@@ -64,7 +64,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   const [currentIms, setCurrentIms] = useState('');
   const [mrcScore, setMrcScore] = useState(''); 
 
-  const [obs, setObs] = useState({ 'Manhã': '', 'Tarde': '', 'Noite': '' });
+  const [obs, setObs] = useState({ 'Dia': '', 'Noite': '' });
 
   const [treElegivel, setTreElegivel] = useState<boolean | null>(null);
   const [dataTre, setDataTre] = useState('');
@@ -177,8 +177,8 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
             setRecomendaMotoras(lastEvo.condutas_motoras || []);
             setRecomendaResp(lastEvo.condutas_resp || []);
 
-            // Ocorrências e Obs são do plantão ATUAL, então mantemos limpos
-            setObs({ 'Manhã': '', 'Tarde': '', 'Noite': '' });
+            // Ocorrências e Obs são do plantão ATUAL
+            setObs({ 'Dia': '', 'Noite': '' });
             setTreElegivel(null);
             setFimVM(null);
             setFalhaExtubacao(null);
@@ -236,7 +236,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     if (houveAspiracao) sbar += `EXTUBAÇÃO ACIDENTAL: Sim\n`;
 
     sbar += `\n${divider}EVOLUÇÃO E CONDUTA\n${divider}`;
-    sbar += `OBSERVAÇÕES: ${obs[turno as 'Manhã'|'Tarde'|'Noite'] || 'Sem intercorrências.'}\n`;
+    sbar += `OBSERVAÇÕES: ${obs[turno as 'Dia'|'Noite'] || 'Sem intercorrências.'}\n`;
     sbar += `CONDUTA MOTORA: ${recomendaMotoras.join(', ') || 'Posicionamento'}\n`;
     sbar += `CONDUTA RESP: ${recomendaResp.join(', ') || 'Monitorização'}\n`;
     
@@ -279,8 +279,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
       forca_muscular: parseInt(mrcScore) || 0,
       metas_motoras: metasMotoras, 
       metas_resp: metasResp,
-      obs_manha: turno === 'Manhã' ? obs['Manhã'] : null, 
-      obs_tarde: turno === 'Tarde' ? obs['Tarde'] : null, 
+      obs_manha: turno === 'Dia' ? obs['Dia'] : null, 
       obs_noite: turno === 'Noite' ? obs['Noite'] : null,
       tre_elegivel: treElegivel === true, 
       data_tre: dataTre || null, 
@@ -316,7 +315,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     setActiveSection('identificacao');
     setIsSubmitting(false);
     setErrorMsg(null);
-    setObsTab('Manhã');
+    setObsTab('Dia');
     setShowReport(false);
     setReportText('');
     setCopied(false);
@@ -352,7 +351,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     setNivelIndependencia('DEPENDENTE');
     setCurrentIms('');
     setMrcScore('');
-    setObs({ 'Manhã': '', 'Tarde': '', 'Noite': '' });
+    setObs({ 'Dia': '', 'Noite': '' });
     setTreElegivel(null);
     setDataTre('');
     setMotivoNaoTre('');
@@ -404,7 +403,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     );
   }
 
-  // Lista final de condutas: Prioriza o que vem do banco, se vazio usa o fallback das constantes
+  // Lista final de condutas
   const finalMotorConducts = dynamicConducts.filter(c => c.type === 'motora').length > 0 
     ? dynamicConducts.filter(c => c.type === 'motora').map(c => c.name)
     : CONDUTAS_MOTORAS;
@@ -478,7 +477,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                 <div>
                   <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 block">Turno da Evolução</label>
                   <div className="flex gap-2 bg-slate-100 dark:bg-slate-900 p-1.5 rounded-2xl">
-                     {['Manhã', 'Tarde', 'Noite'].map(t => (
+                     {['Dia', 'Noite'].map(t => (
                         <button key={t} type="button" onClick={() => setTurno(t)} className={`flex-1 py-3 rounded-xl font-bold text-xs uppercase transition-all ${turno === t ? 'bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-white' : 'text-slate-400 hover:text-slate-600'}`}>{t}</button>
                      ))}
                   </div>
@@ -509,7 +508,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
           </div>
         )}
 
-        {/* ... (Seções de Avaliação, Imagens, Funcionalidade e Ocorrências permanecem inalteradas) ... */}
         {activeSection === 'avaliacao' && (
           <div className="space-y-8 animate-slideUp">
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
@@ -525,7 +523,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                 <div>
                    {isSedated ? (
                       <div className="space-y-2 animate-fadeIn">
-                         <label className="text-[10px] font-bold text-indigo-500 uppercase">Escala de Sedação (RASS)</label>
+                         <label className="text-[10px] font-bold text-indigo-50 uppercase">Escala de Sedação (RASS)</label>
                          <select value={rass} onChange={e => setRass(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold outline-none dark:text-white">
                             <option value="">Selecione...</option>
                             <option value="+4 Combativo">+4 Combativo</option>
@@ -542,7 +540,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                       </div>
                    ) : (
                       <div className="space-y-2 animate-fadeIn">
-                         <label className="text-[10px] font-bold text-indigo-500 uppercase">Escala de Glasgow</label>
+                         <label className="text-[10px] font-bold text-indigo-50 uppercase">Escala de Glasgow</label>
                          <select value={glasgow} onChange={e => setGlasgow(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold outline-none dark:text-white">
                             <option value="">Selecione...</option>
                             {Array.from({length: 13}, (_, i) => 15 - i).map(v => <option key={v} value={`${v}`}>{v} pontos</option>)}
@@ -712,7 +710,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                 <h3 className="text-xl font-display font-bold text-rose-600 mb-10">Ocorrências e Desfechos</h3>
                 
                 <div className="space-y-6">
-                    {/* Grupo VM (Visível apenas se isVM é verdadeiro) */}
+                    {/* Grupo VM */}
                     {isVM && (
                       <>
                         <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800 animate-fadeIn">
@@ -765,7 +763,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                       </>
                     )}
 
-                    {/* Grupo Não-VM / Ar Ambiente (Visível apenas se isVM é falso/null) */}
                     {!isVM && (
                       <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800 animate-fadeIn">
                           <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Falha de Extubação?</p>
@@ -801,12 +798,12 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
               <div className="flex items-center justify-between mb-8">
                 <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Relatório por Turno</h4>
                 <div className="flex gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl">
-                  {(['Manhã', 'Tarde', 'Noite'] as const).map(t => (
-                    <button key={t} type="button" onClick={() => setObsTab(t)} className={`px-6 py-2 rounded-lg text-[9px] font-bold uppercase transition-all ${obsTab === t ? 'bg-white dark:bg-slate-800 shadow-sm text-indigo-600' : 'text-slate-400'}`}>{t}</button>
+                  {(['Dia', 'Noite'] as const).map(t => (
+                    <button key={t} type="button" onClick={() => setObsTab(t)} className={`px-8 py-2 rounded-lg text-[10px] font-black uppercase transition-all ${obsTab === t ? 'bg-white dark:bg-slate-800 shadow-sm text-indigo-600' : 'text-slate-400'}`}>{t}</button>
                   ))}
                 </div>
               </div>
-              <textarea value={obs[obsTab]} onChange={e => setObs({...obs, [obsTab]: e.target.value})} rows={12} className="w-full p-8 bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-900 rounded-[2rem] text-sm outline-none resize-none dark:text-white" placeholder={`Ocorrências detalhadas da ${obsTab.toLowerCase()}...`} />
+              <textarea value={obs[obsTab]} onChange={e => setObs({...obs, [obsTab]: e.target.value})} rows={12} className="w-full p-8 bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-900 rounded-[2rem] text-sm outline-none resize-none dark:text-white" placeholder={`Ocorrências detalhadas do plantão ${obsTab.toLowerCase()}...`} />
               <button type="button" onClick={() => setActiveSection('recomendacoes')} className="mt-8 w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all">Próxima Etapa</button>
             </div>
           </div>

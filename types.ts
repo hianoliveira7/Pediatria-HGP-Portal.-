@@ -45,7 +45,7 @@ export interface UserActivity {
 export interface DutyShift {
   id: string;
   date: string;
-  period: 'Manhã' | 'Tarde' | 'Noite';
+  period: 'Dia' | 'Noite';
   staff: string[];
 }
 
@@ -150,4 +150,14 @@ export interface DetailedPatientMetric {
     longestVM: boolean;
     slowestMob: boolean;
   };
+}
+
+// Added DocumentItem interface to fix missing member error in DocumentLibraryView
+export interface DocumentItem {
+  id: string;
+  title: string;
+  folder_name: string;
+  file_path: string;
+  category: 'protocolo' | 'estudo';
+  created_at?: string;
 }

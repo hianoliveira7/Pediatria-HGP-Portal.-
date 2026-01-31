@@ -1,33 +1,32 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { fetchAnnouncements, fetchUserProfile } from './services/api';
-import { Announcement, ResourceItem, UserProfile } from './types';
-import { supabase } from './lib/supabase';
-import QuickActionCard from './components/QuickActionCard';
-import AnnouncementsModal from './components/AnnouncementsModal';
-import UserProfileModal from './components/UserProfileModal';
-import FisioBot from './components/FisioBot';
-import SearchBar from './components/SearchBar';
-import AdmissionsView from './components/AdmissionsView';
-import MonitoringView from './components/MonitoringView';
-import EvolutionView from './components/EvolutionView';
-import LoginScreen from './components/LoginScreen';
-import AdminDashboard from './components/AdminDashboard';
-import UserRosterView from './components/UserRosterView';
-import { MAIN_TOOLS, PROTOCOLS, QUICK_LINKS, EVOLUTION_LINKS, STATION_LINKS, ATTENDANCE_LINKS } from './constants';
+import { fetchAnnouncements, fetchUserProfile } from './services/api.ts';
+import { Announcement, ResourceItem, UserProfile } from './types.ts';
+import { supabase } from './lib/supabase.ts';
+import QuickActionCard from './components/QuickActionCard.tsx';
+import AnnouncementsModal from './components/AnnouncementsModal.tsx';
+import UserProfileModal from './components/UserProfileModal.tsx';
+import FisioBot from './components/FisioBot.tsx';
+import SearchBar from './components/SearchBar.tsx';
+import AdmissionsView from './components/AdmissionsView.tsx';
+import MonitoringView from './components/MonitoringView.tsx';
+import EvolutionView from './components/EvolutionView.tsx';
+import LoginScreen from './components/LoginScreen.tsx';
+import AdminDashboard from './components/AdminDashboard.tsx';
+import UserRosterView from './components/UserRosterView.tsx';
+import CalculatorsView from './components/CalculatorsView.tsx';
+import HacorCalculatorView from './components/HacorCalculatorView.tsx';
+import DocumentLibraryView from './components/DocumentLibraryView.tsx';
+import { MAIN_TOOLS, PROTOCOLS, QUICK_LINKS, EVOLUTION_LINKS, STATION_LINKS, ATTENDANCE_LINKS } from './constants.tsx';
 
 type Category = 'tudo' | 'rotina' | 'diretrizes' | 'sistemas' | 'gestao';
-type ViewType = 'home' | 'admissions' | 'monitoring' | 'admin' | 'roster' | 'evolution_a' | 'evolution_b';
+type ViewType = 'home' | 'admissions' | 'monitoring' | 'admin' | 'roster' | 'evolution_a' | 'evolution_b' | 'calculators' | 'hacor' | 'protocols' | 'studies';
 
 const App: React.FC = () => {
-  const [darkMode, setDarkMode] = useState<boolean>(() => {
-    return localStorage.getItem('theme') === 'dark';
-  });
-  
+  const [darkMode, setDarkMode] = useState<boolean>(() => localStorage.getItem('theme') === 'dark');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userRole, setUserRole] = useState<'admin' | 'user' | 'guest'>('guest');
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
-  
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -41,48 +40,53 @@ const App: React.FC = () => {
 
   const validateAndFetchProfile = async (userId: string) => {
     try {
-      // Usar a nova função que retorna todos os dados
       const profile = await fetchUserProfile(userId);
-      
-      if (!profile) {
-        await supabase.auth.signOut();
-        setIsLoggedIn(false);
-        return;
+      if (!profile) { 
+        await supabase.auth.signOut(); 
+        setIsLoggedIn(false); 
+        return; 
       }
-
       const role = (profile.role || 'user').toLowerCase();
       const isApproved = profile.is_approved === true || role === 'admin';
-
-      if (!isApproved) {
-        await supabase.auth.signOut();
-        setIsLoggedIn(false);
-        alert("Sua conta ainda não foi liberada por um administrador.");
-        return;
+      if (!isApproved) { 
+        await supabase.auth.signOut(); 
+        setIsLoggedIn(false); 
+        alert("Sua conta ainda não foi liberada."); 
+        return; 
       }
-
       setCurrentUser(profile as UserProfile);
       setUserRole(role === 'admin' ? 'admin' : 'user');
       setIsLoggedIn(true);
-    } catch (err) {
-      console.error("Erro ao carregar perfil:", err);
-      setIsLoggedIn(false);
-    }
-  };
-
-  const refreshProfile = async () => {
-    if (currentUser?.id) {
-      await validateAndFetchProfile(currentUser.id);
+    } catch (err) { 
+      setIsLoggedIn(false); 
     }
   };
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        validateAndFetchProfile(session.user.id);
+    // Tratamento robusto para erro de Refresh Token
+    const handleInitialSession = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error) {
+          if (error.message.includes("Refresh Token Not Found") || error.message.includes("Invalid Refresh Token")) {
+            await supabase.auth.signOut();
+            setIsLoggedIn(false);
+            return;
+          }
+          throw error;
+        }
+        if (session) {
+          validateAndFetchProfile(session.user.id);
+        }
+      } catch (err) {
+        console.error("Auth initialization error:", err);
+        setIsLoggedIn(false);
       }
-    });
+    };
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    handleInitialSession();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session) {
         validateAndFetchProfile(session.user.id);
       } else if (event === 'SIGNED_OUT') {
@@ -90,6 +94,10 @@ const App: React.FC = () => {
         setCurrentUser(null);
         setUserRole('guest');
         setActiveView('home');
+      } else if (event === 'TOKEN_REFRESHED') {
+        if (!session) {
+           setIsLoggedIn(false);
+        }
       }
     });
 
@@ -97,39 +105,21 @@ const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
+    document.documentElement.classList.toggle('dark', darkMode);
+    localStorage.setItem('theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
       const hour = now.getHours();
-      if (hour >= 5 && hour < 12) setGreeting('Bom dia');
-      else if (hour >= 12 && hour < 18) setGreeting('Boa tarde');
-      else setGreeting('Boa noite');
+      setGreeting(hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite');
       setCurrentDate(now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
     };
     updateTime();
     const timer = setInterval(updateTime, 60000);
     return () => clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    if (!isLoggedIn || userRole === 'guest') return;
-    const loadAnnouncements = async () => {
-      setLoading(true);
-      const data = await fetchAnnouncements();
-      setAnnouncements(data);
-      setLoading(false);
-    };
-    loadAnnouncements();
-  }, [isLoggedIn, userRole]);
 
   const allResources = useMemo(() => [
     ...MAIN_TOOLS.map(t => ({ ...t, catType: 'gestao' as Category })),
@@ -146,46 +136,26 @@ const App: React.FC = () => {
       items = items.filter(item => !restricted.includes(item.title));
     }
     if (activeCategory !== 'tudo') items = items.filter(item => item.catType === activeCategory);
-    if (searchTerm) items = items.filter(item => item.title.toLowerCase().includes(searchTerm.toLowerCase()) || item.description.toLowerCase().includes(searchTerm.toLowerCase()));
+    if (searchTerm) items = items.filter(item => item.title.toLowerCase().includes(searchTerm.toLowerCase()));
     return items;
   }, [allResources, activeCategory, searchTerm, userRole]);
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    setIsLoggedIn(false);
-    setActiveView('home');
-  };
-
-  const handleViewChange = (view: ViewType) => {
-    if (userRole === 'guest' && ['admissions', 'monitoring', 'evolution_a', 'evolution_b', 'roster'].includes(view)) return;
-    setActiveView(view);
-    setSidebarOpen(false);
-  };
-
   const handleCardClick = (title: string, e: React.MouseEvent) => {
-    if (title === "Admissões") {
-      e.preventDefault();
-      handleViewChange('admissions');
-    } else if (title === "Monitorizações") {
-      e.preventDefault();
-      handleViewChange('monitoring');
-    } else if (title === "Escala") {
-      e.preventDefault();
-      handleViewChange('roster');
-    } else if (title === "Posto A") {
-      e.preventDefault();
-      handleViewChange('evolution_a');
-    } else if (title === "Posto B") {
-      e.preventDefault();
-      handleViewChange('evolution_b');
-    }
+    if (title === "Admissões") { e.preventDefault(); setActiveView('admissions'); }
+    else if (title === "Monitorizações") { e.preventDefault(); setActiveView('monitoring'); }
+    else if (title === "Escala") { e.preventDefault(); setActiveView('roster'); }
+    else if (title === "Posto A") { e.preventDefault(); setActiveView('evolution_a'); }
+    else if (title === "Posto B") { e.preventDefault(); setActiveView('evolution_b'); }
+    else if (title === "Calc. VM") { e.preventDefault(); setActiveView('calculators'); }
+    else if (title === "HACOR") { e.preventDefault(); setActiveView('hacor'); }
+    else if (title === "Protocolos") { e.preventDefault(); setActiveView('protocols'); }
+    else if (title === "Estudos") { e.preventDefault(); setActiveView('studies'); }
   };
 
   if (!isLoggedIn) return <LoginScreen onLogin={() => {}} />;
+  if (activeView === 'admin' && userRole === 'admin') return <AdminDashboard onBack={() => setActiveView('home')} onLogout={() => supabase.auth.signOut()} darkMode={darkMode} setDarkMode={setDarkMode} />;
 
-  if (activeView === 'admin' && userRole === 'admin') {
-    return <AdminDashboard onBack={() => setActiveView('home')} onLogout={handleLogout} darkMode={darkMode} setDarkMode={setDarkMode} />;
-  }
+  const navItemClass = (view: ViewType) => `w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === view ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`;
 
   const categories: { id: Category; label: string; icon: string }[] = [
     { id: 'tudo', label: 'Tudo', icon: 'fas fa-th-large' },
@@ -198,9 +168,9 @@ const App: React.FC = () => {
   return (
     <div className="h-screen bg-slate-50 dark:bg-[#0B1120] transition-colors duration-300 flex overflow-hidden font-sans">
       {sidebarOpen && <div className="fixed inset-0 bg-slate-900/60 z-40 lg:hidden backdrop-blur-md" onClick={() => setSidebarOpen(false)} />}
-
+      
       <aside className={`fixed lg:relative z-50 h-[calc(100vh-2rem)] my-4 ml-4 w-72 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl rounded-[2rem] border border-slate-200 dark:border-slate-700 shadow-xl transition-transform duration-300 ${sidebarOpen ? 'translate-x-0' : '-translate-x-[110%] lg:translate-x-0'} flex flex-col`}>
-        <div className="h-24 flex items-center px-8 cursor-pointer" onClick={() => handleViewChange('home')}>
+        <div className="h-24 flex items-center px-8 cursor-pointer" onClick={() => { setActiveView('home'); setSidebarOpen(false); }}>
             <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg shadow-lg"><i className="fas fa-heartbeat"></i></div>
             <div className="ml-3">
               <h1 className="font-display font-bold text-lg text-slate-800 dark:text-white leading-none">Portal UTI</h1>
@@ -209,32 +179,45 @@ const App: React.FC = () => {
         </div>
 
         <div className="flex-1 overflow-y-auto py-2 px-6 space-y-6">
-          <div className="space-y-1.5">
-            <button onClick={() => handleViewChange('home')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'home' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`}><i className="fas fa-home w-5"></i> Início</button>
-            {userRole !== 'guest' && (
-              <>
-                <button onClick={() => handleViewChange('admissions')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admissions' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`}><i className="fas fa-baby-carriage w-5"></i> Admissão</button>
-                <button onClick={() => handleViewChange('monitoring')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'monitoring' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`}><i className="fas fa-heartbeat w-5"></i> Monitorização</button>
-                <button onClick={() => handleViewChange('roster')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'roster' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`}><i className="fas fa-calendar-alt w-5"></i> Minha Escala</button>
-              </>
-            )}
+          <div className="space-y-1">
+             <button onClick={() => { setActiveView('home'); setSidebarOpen(false); }} className={navItemClass('home')}><i className="fas fa-home w-5"></i> Início</button>
+             {userRole !== 'guest' && (
+               <>
+                 <button onClick={() => setActiveView('admissions')} className={navItemClass('admissions')}><i className="fas fa-baby-carriage w-5"></i> Admissão</button>
+                 <button onClick={() => setActiveView('monitoring')} className={navItemClass('monitoring')}><i className="fas fa-heartbeat w-5"></i> Monitorização</button>
+                 <button onClick={() => setActiveView('calculators')} className={navItemClass('calculators')}><i className="fas fa-calculator w-5"></i> Calculadoras</button>
+                 <button onClick={() => setActiveView('hacor')} className={navItemClass('hacor')}><i className="fas fa-lungs w-5"></i> HACOR</button>
+                 <button onClick={() => setActiveView('roster')} className={navItemClass('roster')}><i className="fas fa-calendar-alt w-5"></i> Minha Escala</button>
+               </>
+             )}
           </div>
+
           {userRole !== 'guest' && (
-            <div className="space-y-1.5">
-              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-3">Evoluções</h3>
-              <button onClick={() => handleViewChange('evolution_a')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_a' ? 'bg-amber-500 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-amber-50 dark:hover:bg-amber-900/20'}`}><i className="fas fa-notes-medical w-5"></i> Posto A</button>
-              <button onClick={() => handleViewChange('evolution_b')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'evolution_b' ? 'bg-purple-600 text-white shadow-lg' : 'text-slate-500 dark:text-slate-400 hover:bg-purple-50 dark:hover:bg-purple-900/20'}`}><i className="fas fa-notes-medical w-5"></i> Posto B</button>
-            </div>
+            <>
+              <div className="space-y-1">
+                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-2">Evoluções</h3>
+                <button onClick={() => setActiveView('evolution_a')} className={navItemClass('evolution_a')}><i className="fas fa-notes-medical w-5 text-amber-500"></i> Posto A</button>
+                <button onClick={() => setActiveView('evolution_b')} className={navItemClass('evolution_b')}><i className="fas fa-notes-medical w-5 text-purple-500"></i> Posto B</button>
+              </div>
+
+              <div className="space-y-1">
+                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-2">Biblioteca</h3>
+                <button onClick={() => setActiveView('protocols')} className={navItemClass('protocols')}><i className="fas fa-book-medical w-5"></i> Protocolos</button>
+                <button onClick={() => setActiveView('studies')} className={navItemClass('studies')}><i className="fas fa-graduation-cap w-5"></i> Estudos</button>
+              </div>
+            </>
           )}
+
           {userRole === 'admin' && (
-            <div className="space-y-1.5">
-              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-3">Administração</h3>
-              <button onClick={() => handleViewChange('admin')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === 'admin' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`}><i className="fas fa-user-shield w-5"></i> Painel Admin</button>
+            <div className="space-y-1">
+              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-2">Administração</h3>
+              <button onClick={() => setActiveView('admin')} className={navItemClass('admin')}><i className="fas fa-user-shield w-5 text-indigo-600"></i> Painel Admin</button>
             </div>
           )}
         </div>
+
         <div className="p-6 mt-auto">
-           <button onClick={handleLogout} className="w-full py-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 font-bold text-xs uppercase tracking-widest hover:bg-rose-100 transition-all flex items-center justify-center gap-2"><i className="fas fa-sign-out-alt"></i> Sair</button>
+            <button onClick={() => supabase.auth.signOut()} className="w-full py-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 font-bold text-xs uppercase tracking-widest hover:bg-rose-100 transition-all flex items-center justify-center gap-2"><i className="fas fa-sign-out-alt"></i> Sair</button>
         </div>
       </aside>
 
@@ -245,29 +228,16 @@ const App: React.FC = () => {
              <span className="hidden md:block text-slate-400 font-bold text-xs uppercase tracking-widest"><i className="far fa-calendar-alt text-indigo-500 mr-2"></i> {currentDate}</span>
           </div>
           <div className="flex items-center gap-3">
-             <button onClick={() => setIsModalOpen(true)} className="relative w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center transition-all border border-slate-100 dark:border-slate-700">
-                <i className="fas fa-bullhorn"></i>
-             </button>
-             <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center transition-all border border-slate-100 dark:border-slate-700">
-                {darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}
-             </button>
-             
-             {/* Área do Usuário Clicável */}
-             <button 
-                onClick={() => setIsProfileModalOpen(true)}
-                className="flex items-center gap-3 ml-2 hover:bg-white/50 dark:hover:bg-slate-800/50 p-1.5 pr-3 rounded-2xl transition-all group"
-             >
+             <button onClick={() => setIsModalOpen(true)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700"><i className="fas fa-bullhorn"></i></button>
+             <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700">{darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}</button>
+             <button onClick={() => setIsProfileModalOpen(true)} className="flex items-center gap-3 ml-2 hover:bg-white/50 dark:hover:bg-slate-800/50 p-1.5 pr-3 rounded-2xl transition-all group">
                 <div className="text-right hidden sm:block">
                     <p className="text-xs font-bold text-slate-700 dark:text-slate-200 group-hover:text-indigo-600 transition-colors">{currentUser?.full_name || 'Profissional'}</p>
                     <p className="text-[9px] text-indigo-500 font-bold uppercase">{userRole === 'admin' ? 'Admin' : 'Fisioterapeuta'}</p>
                 </div>
-                {currentUser?.avatar_url ? (
-                   <img src={currentUser.avatar_url} alt="Avatar" className="w-10 h-10 rounded-xl object-cover border-2 border-transparent group-hover:border-indigo-500 transition-all" />
-                ) : (
-                   <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg text-sm font-bold uppercase group-hover:scale-105 transition-transform">
-                      {currentUser?.full_name?.substring(0,2) || 'US'}
-                   </div>
-                )}
+                <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg text-sm font-bold uppercase overflow-hidden border-2 border-transparent group-hover:border-indigo-500 transition-all">
+                   {currentUser?.avatar_url ? <img src={currentUser.avatar_url} className="w-full h-full object-cover" /> : (currentUser?.full_name?.substring(0,2) || 'US')}
+                </div>
              </button>
           </div>
         </header>
@@ -275,15 +245,14 @@ const App: React.FC = () => {
         <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 pt-6 pb-6">
             <div className="max-w-7xl mx-auto flex flex-col min-h-full">
                 <div className="flex-1">
-                  {activeView === 'admissions' && userRole !== 'guest' ? (
-                    <AdmissionsView onBack={() => handleViewChange('home')} userRole={userRole} />
-                  ) : activeView === 'monitoring' && userRole !== 'guest' ? (
-                    <MonitoringView onBack={() => handleViewChange('home')} userRole={userRole} />
-                  ) : activeView === 'roster' && userRole !== 'guest' ? (
-                    <UserRosterView userName={currentUser?.full_name || ''} onBack={() => handleViewChange('home')} userRole={userRole} />
-                  ) : (activeView === 'evolution_a' || activeView === 'evolution_b') && userRole !== 'guest' ? (
-                    <EvolutionView posto={activeView === 'evolution_a' ? 'A' : 'B'} onBack={() => handleViewChange('home')} userRole={userRole} />
-                  ) : (
+                  {activeView === 'admissions' ? <AdmissionsView onBack={() => setActiveView('home')} userRole={userRole} /> :
+                   activeView === 'monitoring' ? <MonitoringView onBack={() => setActiveView('home')} userRole={userRole} /> :
+                   activeView === 'roster' ? <UserRosterView userName={currentUser?.full_name || ''} onBack={() => setActiveView('home')} userRole={userRole} /> :
+                   activeView === 'calculators' ? <CalculatorsView onBack={() => setActiveView('home')} /> :
+                   activeView === 'hacor' ? <HacorCalculatorView onBack={() => setActiveView('home')} /> :
+                   activeView === 'protocols' ? <DocumentLibraryView category="protocolo" onBack={() => setActiveView('home')} /> :
+                   activeView === 'studies' ? <DocumentLibraryView category="estudo" onBack={() => setActiveView('home')} /> :
+                   (activeView === 'evolution_a' || activeView === 'evolution_b') ? <EvolutionView posto={activeView === 'evolution_a' ? 'A' : 'B'} onBack={() => setActiveView('home')} userRole={userRole} /> :
                     <div className="space-y-8 animate-fadeIn">
                       <div className="relative mt-4">
                           <div className="relative rounded-[2.5rem] p-10 overflow-hidden border border-white/40 dark:border-slate-700 shadow-xl bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-800">
@@ -292,20 +261,18 @@ const App: React.FC = () => {
                                        <h2 className="text-4xl md:text-5xl font-display font-bold mb-4 leading-tight">Central de <br/><span className="text-indigo-400">Atendimento</span></h2>
                                        <p className="text-slate-300 text-base mb-10 max-w-md mx-auto md:mx-0">Gestão e suporte assistencial para a fisioterapia pediátrica do HGP.</p>
                                   </div>
-                                  <div className="hidden md:block pr-12 w-[300px]">
-                                     <FisioBot greeting={greeting} inHero={true} bubblePosition="left" />
-                                  </div>
+                                  <div className="hidden md:block pr-12 w-[300px]"><FisioBot greeting={greeting} inHero={true} bubblePosition="left" /></div>
                               </div>
                           </div>
                       </div>
-
+                      
                       <div className="-mt-12 relative z-10 space-y-6">
                           <SearchBar value={searchTerm} onChange={setSearchTerm} />
                           <div className="flex items-center justify-center">
                             <div className="inline-flex flex-wrap items-center justify-center p-1.5 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl border border-slate-200 dark:border-slate-700 rounded-3xl shadow-lg gap-1">
                               {categories.map((cat) => (
-                                <button key={cat.id} onClick={() => setActiveCategory(cat.id)} className={`flex items-center gap-2 px-6 py-2.5 rounded-2xl text-xs font-bold uppercase transition-all duration-300 ${activeCategory === cat.id ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
-                                  <i className={`${cat.icon} mr-1`}></i> {cat.label}
+                                <button key={cat.id} onClick={() => setActiveCategory(cat.id)} className={`px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all ${activeCategory === cat.id ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
+                                  {cat.label}
                                 </button>
                               ))}
                             </div>
@@ -314,28 +281,17 @@ const App: React.FC = () => {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                           {filteredResources.map((item, idx) => (
-                              <QuickActionCard 
-                                key={idx} 
-                                item={item} 
-                                onClick={(e) => handleCardClick(item.title, e)} 
-                              />
+                              <QuickActionCard key={idx} item={item} onClick={(e) => handleCardClick(item.title, e)} />
                           ))}
                       </div>
                     </div>
-                  )}
+                  }
                 </div>
             </div>
         </div>
       </main>
-      
-      {/* Modais Globais */}
       <AnnouncementsModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} announcements={announcements} loading={loading} />
-      <UserProfileModal 
-          isOpen={isProfileModalOpen} 
-          onClose={() => setIsProfileModalOpen(false)} 
-          currentUser={currentUser} 
-          onProfileUpdate={refreshProfile}
-      />
+      <UserProfileModal isOpen={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} currentUser={currentUser} onProfileUpdate={() => validateAndFetchProfile(currentUser?.id || '')} />
     </div>
   );
 };

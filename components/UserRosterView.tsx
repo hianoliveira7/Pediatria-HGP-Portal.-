@@ -54,8 +54,7 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack, userRole }) => {
   // Estatísticas do mês
   const stats = useMemo(() => {
     return {
-      manha: myShifts.filter(s => s.period === 'Manhã').length,
-      tarde: myShifts.filter(s => s.period === 'Tarde').length,
+      dia: myShifts.filter(s => s.period === 'Dia').length,
       noite: myShifts.filter(s => s.period === 'Noite').length,
       total: myShifts.length
     };
@@ -125,23 +124,19 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack, userRole }) => {
         </div>
       </div>
 
-      {/* Resumo de Plantões */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm flex items-center gap-4">
-              <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 flex items-center justify-center"><i className="fas fa-sun"></i></div>
-              <div><p className="text-[10px] font-bold text-slate-400 uppercase">Manhã</p><p className="text-xl font-bold dark:text-white">{stats.manha}</p></div>
+      {/* Resumo de Plantões - Modificado para Dia/Noite */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-700 shadow-sm flex items-center gap-5">
+              <div className="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 flex items-center justify-center text-2xl shadow-inner"><i className="fas fa-sun"></i></div>
+              <div><p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Plantão DIA</p><p className="text-3xl font-bold dark:text-white">{stats.dia}</p></div>
           </div>
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm flex items-center gap-4">
-              <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 flex items-center justify-center"><i className="fas fa-cloud-sun"></i></div>
-              <div><p className="text-[10px] font-bold text-slate-400 uppercase">Tarde</p><p className="text-xl font-bold dark:text-white">{stats.tarde}</p></div>
+          <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-700 shadow-sm flex items-center gap-5">
+              <div className="w-14 h-14 rounded-2xl bg-purple-50 dark:bg-purple-900/30 text-purple-600 flex items-center justify-center text-2xl shadow-inner"><i className="fas fa-moon"></i></div>
+              <div><p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Plantão NOITE</p><p className="text-3xl font-bold dark:text-white">{stats.noite}</p></div>
           </div>
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm flex items-center gap-4">
-              <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-900/30 text-purple-600 flex items-center justify-center"><i className="fas fa-moon"></i></div>
-              <div><p className="text-[10px] font-bold text-slate-400 uppercase">Noite</p><p className="text-xl font-bold dark:text-white">{stats.noite}</p></div>
-          </div>
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-3xl border-2 border-indigo-600 shadow-md flex items-center gap-4">
-              <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center"><i className="fas fa-calendar-check"></i></div>
-              <div><p className="text-[10px] font-bold text-indigo-600 uppercase">Total do Mês</p><p className="text-xl font-bold dark:text-white">{stats.total}</p></div>
+          <div className="bg-indigo-600 p-6 rounded-[2rem] shadow-xl flex items-center gap-5 text-white">
+              <div className="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center text-2xl"><i className="fas fa-calendar-check"></i></div>
+              <div><p className="text-[10px] font-black opacity-80 uppercase tracking-widest">Total no Mês</p><p className="text-3xl font-bold">{stats.total}</p></div>
           </div>
       </div>
 
@@ -150,7 +145,7 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack, userRole }) => {
         <div className="lg:col-span-2 bg-white/50 dark:bg-slate-800/50 backdrop-blur-md rounded-[3rem] p-8 border border-slate-200 dark:border-slate-700 shadow-xl">
           <div className="grid grid-cols-7 gap-3 sm:gap-4">
             {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(d => (
-              <div key={d} className="text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest py-2">{d}</div>
+              <div key={d} className="text-center text-[10px] font-black text-slate-400 uppercase tracking-widest py-2">{d}</div>
             ))}
             {Array.from({ length: firstDayOfMonth }).map((_, i) => (
               <div key={`empty-${i}`} className="aspect-square opacity-0"></div>
@@ -176,14 +171,14 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack, userRole }) => {
                   <span className={`text-xs sm:text-sm font-black ${dayShifts.length > 0 ? 'text-white' : 'text-slate-500'}`}>{day}</span>
                   
                   {dayShifts.length > 0 && (
-                    <div className="flex gap-0.5">
+                    <div className="flex gap-1">
                        {dayShifts.map((s, idx) => (
-                          <div key={idx} className={`w-1.5 h-1.5 rounded-full ${s.period === 'Manhã' ? 'bg-white' : s.period === 'Tarde' ? 'bg-amber-300' : 'bg-purple-300'}`}></div>
+                          <div key={idx} className={`w-2 h-2 rounded-full ${s.period === 'Dia' ? 'bg-amber-300' : 'bg-purple-300'}`}></div>
                        ))}
                     </div>
                   )}
                   
-                  {isToday && <div className="absolute top-1 right-1 w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>}
+                  {isToday && <div className="absolute top-1 right-1 w-2 h-2 bg-emerald-500 rounded-full border border-white"></div>}
                 </button>
               );
             })}
@@ -194,7 +189,7 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack, userRole }) => {
         <div className="lg:col-span-1 space-y-6">
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 shadow-lg h-full flex flex-col">
                 <div className="mb-6">
-                    <h3 className="text-slate-400 font-bold text-[10px] uppercase tracking-[0.2em] mb-1">Detalhes do Dia</h3>
+                    <h3 className="text-slate-400 font-black text-[10px] uppercase tracking-[0.2em] mb-1">Detalhes do Dia</h3>
                     <p className="text-2xl font-display font-bold dark:text-white">
                         {selectedDay ? `${selectedDay.split('/')[0]} de ${monthName}` : 'Selecione um dia'}
                     </p>
@@ -204,34 +199,32 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack, userRole }) => {
                     {selectedDay ? (
                         getDayDetails(selectedDay).length > 0 ? (
                             getDayDetails(selectedDay).map((s, idx) => (
-                                <div key={idx} className={`p-5 rounded-3xl border animate-fadeIn flex flex-col gap-3 ${s.period === 'Manhã' ? 'bg-indigo-50 dark:bg-indigo-900/20 border-indigo-100 dark:border-indigo-800' : s.period === 'Tarde' ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-100 dark:border-amber-800' : 'bg-purple-50 dark:bg-purple-900/20 border-purple-100 dark:border-purple-800'}`}>
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-3">
-                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md ${s.period === 'Manhã' ? 'bg-indigo-600' : s.period === 'Tarde' ? 'bg-amber-500' : 'bg-purple-600'}`}>
-                                                <i className={s.period === 'Manhã' ? 'fas fa-sun' : s.period === 'Tarde' ? 'fas fa-cloud-sun' : 'fas fa-moon'}></i>
-                                            </div>
-                                            <div>
-                                                <h4 className={`font-bold text-lg ${s.period === 'Manhã' ? 'text-indigo-900 dark:text-indigo-100' : s.period === 'Tarde' ? 'text-amber-900 dark:text-amber-100' : 'text-purple-900 dark:text-purple-100'}`}>{s.period}</h4>
-                                                <p className="text-[10px] font-bold uppercase opacity-60">Plantão Confirmado</p>
-                                            </div>
+                                <div key={idx} className={`p-6 rounded-[2rem] border animate-fadeIn flex flex-col gap-4 ${s.period === 'Dia' ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-100 dark:border-amber-800' : 'bg-purple-50 dark:bg-purple-900/20 border-purple-100 dark:border-purple-800'}`}>
+                                    <div className="flex items-center gap-4">
+                                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-lg ${s.period === 'Dia' ? 'bg-amber-500' : 'bg-purple-600'}`}>
+                                            <i className={s.period === 'Dia' ? 'fas fa-sun' : 'fas fa-moon'}></i>
+                                        </div>
+                                        <div>
+                                            <h4 className={`font-black text-xl uppercase ${s.period === 'Dia' ? 'text-amber-900 dark:text-amber-100' : 'text-purple-900 dark:text-purple-100'}`}>{s.period}</h4>
+                                            <p className="text-[10px] font-bold uppercase opacity-60 tracking-widest">{s.period === 'Dia' ? '07:00 às 19:00' : '19:00 às 07:00'}</p>
                                         </div>
                                     </div>
                                     
-                                    <div className="pt-3 border-t border-black/5 dark:border-white/5">
-                                        <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Equipe no Turno:</p>
+                                    <div className="pt-4 border-t border-black/5 dark:border-white/5">
+                                        <p className="text-[9px] font-black text-slate-400 uppercase mb-3 tracking-wider">Equipe de Plantão:</p>
                                         <div className="flex flex-wrap gap-2">
                                             {s.staff.map((name, nIdx) => {
                                                 const avatar = getUserAvatar(name);
                                                 return (
-                                                <div key={nIdx} className={`flex items-center gap-1.5 pr-3 pl-1 py-1 rounded-full shadow-sm border ${name.toLowerCase().includes(userName.toLowerCase()) ? 'bg-white dark:bg-slate-700 border-black/10 dark:border-white/10' : 'bg-white/50 dark:bg-slate-800/50 border-transparent opacity-80'}`}>
+                                                <div key={nIdx} className={`flex items-center gap-2 pr-4 pl-1.5 py-1.5 rounded-full shadow-sm border transition-all ${name.toLowerCase().includes(userName.toLowerCase()) ? 'bg-white dark:bg-slate-700 border-black/10 dark:border-white/10 ring-2 ring-indigo-500/20' : 'bg-white/40 dark:bg-slate-800/40 border-transparent opacity-80'}`}>
                                                     {avatar ? (
-                                                        <img src={avatar} className="w-5 h-5 rounded-full object-cover" alt={name[0]} />
+                                                        <img src={avatar} className="w-6 h-6 rounded-full object-cover" alt={name[0]} />
                                                     ) : (
-                                                        <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0 ${s.period === 'Manhã' ? 'bg-amber-400' : s.period === 'Tarde' ? 'bg-sky-400' : 'bg-indigo-400'}`}>
+                                                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black text-white shrink-0 ${s.period === 'Dia' ? 'bg-amber-400' : 'bg-purple-400'}`}>
                                                             {name[0]}
                                                         </div>
                                                     )}
-                                                    <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">{name.split(' ')[0]}</span>
+                                                    <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">{name.split(' ')[0]}</span>
                                                 </div>
                                             )})}
                                         </div>
@@ -247,25 +240,21 @@ const UserRosterView: React.FC<Props> = ({ userName, onBack, userRole }) => {
                     ) : (
                         <div className="flex flex-col items-center justify-center py-20 opacity-30 text-center">
                             <i className="fas fa-calendar-alt text-5xl mb-4"></i>
-                            <p className="font-bold">Clique em um dia no<br/>calendário para ver detalhes.</p>
+                            <p className="font-bold uppercase tracking-widest text-xs">Clique em um dia no<br/>calendário para ver detalhes.</p>
                         </div>
                     )}
                 </div>
 
-                <div className="mt-8 p-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase mb-3 text-center">Legenda de Turnos</p>
-                    <div className="flex justify-between items-center px-2">
-                        <div className="flex flex-col items-center gap-1">
-                            <div className="w-3 h-3 rounded-full bg-indigo-600"></div>
-                            <span className="text-[9px] font-bold text-slate-500">M</span>
+                <div className="mt-8 p-5 bg-slate-50 dark:bg-slate-900/50 rounded-[1.5rem] border border-slate-100 dark:border-slate-800">
+                    <p className="text-[9px] font-black text-slate-400 uppercase mb-4 text-center tracking-[0.2em]">Legenda de Turnos (12h)</p>
+                    <div className="flex justify-around items-center px-4">
+                        <div className="flex flex-col items-center gap-2">
+                            <div className="w-4 h-4 rounded-full bg-amber-500 shadow-lg shadow-amber-200/50"></div>
+                            <span className="text-[10px] font-black text-slate-500">DIA</span>
                         </div>
-                        <div className="flex flex-col items-center gap-1">
-                            <div className="w-3 h-3 rounded-full bg-amber-500"></div>
-                            <span className="text-[9px] font-bold text-slate-500">T</span>
-                        </div>
-                        <div className="flex flex-col items-center gap-1">
-                            <div className="w-3 h-3 rounded-full bg-purple-500"></div>
-                            <span className="text-[9px] font-bold text-slate-500">N</span>
+                        <div className="flex flex-col items-center gap-2">
+                            <div className="w-4 h-4 rounded-full bg-purple-500 shadow-lg shadow-purple-200/50"></div>
+                            <span className="text-[10px] font-black text-slate-500">NOITE</span>
                         </div>
                     </div>
                 </div>
