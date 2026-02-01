@@ -30,13 +30,19 @@ export const updateUserProfile = async (
 };
 
 export const sendUserTask = async (senderId: string, senderName: string, recipientId: string, message: string, patientName?: string) => {
-  const { data, error } = await supabase.from('user_tasks').insert([{
+  // Construção dinâmica do payload para evitar erros de colunas inexistentes ou valores undefined
+  const payload: any = {
     sender_id: senderId,
     sender_name: senderName,
     recipient_id: recipientId,
-    message: message,
-    patient_name: patientName
-  }]).select();
+    message: message
+  };
+
+  if (patientName) {
+    payload.patient_name = patientName;
+  }
+
+  const { data, error } = await supabase.from('user_tasks').insert([payload]).select();
   if (error) throw error;
   return data;
 };

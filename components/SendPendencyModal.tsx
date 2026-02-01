@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { fetchProfiles, sendUserTask } from '../services/api';
+import { fetchProfiles, sendUserTask, fetchAdmissions } from '../services/api';
 import { UserProfile } from '../types';
 
 interface Props {
@@ -25,15 +25,22 @@ const PREDEFINED_MESSAGES = [
 
 const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, currentUserName }) => {
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [patients, setPatients] = useState<any[]>([]);
   const [selectedRecipient, setSelectedRecipient] = useState('');
+  const [selectedPatientName, setSelectedPatientName] = useState('');
   const [selectedMessage, setSelectedMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      fetchProfiles().then(data => {
-        setUsers(data.filter(u => u.id !== currentUserId && u.is_approved));
+      // Carregar profissionais e pacientes simultaneamente
+      Promise.all([
+        fetchProfiles(),
+        fetchAdmissions()
+      ]).then(([profilesData, admissionsData]) => {
+        setUsers(profilesData.filter(u => u.id !== currentUserId && u.is_approved));
+        setPatients(admissionsData || []);
       });
     }
   }, [isOpen, currentUserId]);
@@ -42,11 +49,13 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
     if (!selectedRecipient || !selectedMessage) return;
     setLoading(true);
     try {
-      await sendUserTask(currentUserId, currentUserName, selectedRecipient, selectedMessage);
+      // O 5º argumento agora envia o nome do paciente associado
+      await sendUserTask(currentUserId, currentUserName, selectedRecipient, selectedMessage, selectedPatientName || undefined);
       setSuccess(true);
       setTimeout(() => {
         setSuccess(false);
         setSelectedRecipient('');
+        setSelectedPatientName('');
         setSelectedMessage('');
         onClose();
       }, 2000);
@@ -84,9 +93,10 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
             <p className="font-bold text-emerald-600">Pendência enviada com sucesso!</p>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-5">
+            {/* Seletor de Destinatário */}
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Destinatário</label>
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Destinatário (Quem deve fazer)</label>
               <select 
                 value={selectedRecipient} 
                 onChange={e => setSelectedRecipient(e.target.value)}
@@ -99,6 +109,22 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
               </select>
             </div>
 
+            {/* NOVO: Seletor de Paciente */}
+            <div className="space-y-2">
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Paciente Associado (Opcional)</label>
+              <select 
+                value={selectedPatientName} 
+                onChange={e => setSelectedPatientName(e.target.value)}
+                className="w-full p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border-none outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm"
+              >
+                <option value="">Nenhum paciente específico</option>
+                {patients.map(p => (
+                  <option key={p.id} value={p.patient_name}>{p.patient_name} (Leito {p.leito})</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Seletor de Mensagem */}
             <div className="space-y-2">
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Tarefa / Pendência</label>
               <select 
@@ -116,7 +142,7 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
             <button 
               disabled={loading || !selectedRecipient || !selectedMessage}
               onClick={handleSend}
-              className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition-all active:scale-95 disabled:opacity-30"
+              className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition-all active:scale-95 disabled:opacity-30 mt-2"
             >
               {loading ? <i className="fas fa-circle-notch fa-spin"></i> : "Confirmar Envio"}
             </button>
