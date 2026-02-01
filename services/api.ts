@@ -457,6 +457,22 @@ export const deleteConduct = async (id: number) => {
   if (error) throw error;
 };
 
+export const fetchGoals = async () => {
+  const { data, error } = await supabase.from('goals').select('*').order('name');
+  return error ? [] : data;
+};
+
+export const addGoal = async (name: string, type: 'motora' | 'respiratoria') => {
+  const { data, error } = await supabase.from('goals').insert([{ name, type }]).select();
+  if (error) throw error;
+  return data;
+};
+
+export const deleteGoal = async (id: number) => {
+  const { error } = await supabase.from('goals').delete().eq('id', id);
+  if (error) throw error;
+};
+
 export const saveEvolution = async (evolutionData: any) => {
   const { data, error } = await supabase.from('evolutions').insert([evolutionData]).select();
   if (error) throw error;

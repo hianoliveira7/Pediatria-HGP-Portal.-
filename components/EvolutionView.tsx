@@ -1,8 +1,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { fetchAdmissions, saveEvolution, fetchStaffCatalog, fetchConducts, fetchLastEvolution, updateAdmission } from '../services/api';
-import { CONDUTAS_MOTORAS, CONDUTAS_RESPIRATORIAS } from '../constants';
+import { fetchAdmissions, saveEvolution, fetchStaffCatalog, fetchConducts, fetchLastEvolution, updateAdmission, fetchGoals } from '../services/api';
+import { CONDUTAS_MOTORAS, CONDUTAS_RESPIRATORIAS, METAS_MOTORAS, METAS_RESPIRATORIAS } from '../constants';
 
 interface Props {
   posto: 'A' | 'B';
@@ -29,6 +29,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   const [doctorsList, setDoctorsList] = useState<any[]>([]);
   const [nursesList, setNursesList] = useState<any[]>([]);
   const [dynamicConducts, setDynamicConducts] = useState<any[]>([]);
+  const [dynamicGoals, setDynamicGoals] = useState<any[]>([]);
   const [isStaffLoading, setIsStaffLoading] = useState(false);
 
   // Form States - Inicializados vazios, preenchidos por fetchLastEvolution
@@ -87,13 +88,15 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     const loadInitialData = async () => {
       setIsStaffLoading(true);
       try {
-        const [staff, conducts] = await Promise.all([
+        const [staff, conducts, goals] = await Promise.all([
           fetchStaffCatalog(),
-          fetchConducts()
+          fetchConducts(),
+          fetchGoals()
         ]);
         setDoctorsList(staff.filter((s: any) => s.type === 'medico'));
         setNursesList(staff.filter((s: any) => s.type === 'enfermeiro'));
         setDynamicConducts(conducts);
+        setDynamicGoals(goals);
       } catch (err) {
         console.error("Erro ao carregar dados iniciais:", err);
       } finally {
@@ -290,7 +293,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
       fim_vm: fimVM === true, 
       motivo_fim_vm: motivoFimVM || null, 
       falha_extubacao: falhaExtubacao === true, 
-      data_falha_ext: null, // Removed dataFalhaExt as it was a placeholder
+      data_falha_ext: null, 
       motivo_falha_ext: motivoFalhaExt || null, 
       houve_aspiracao: houveAspiracao === true, 
       data_aspiracao: dataAspiracao || null,
@@ -419,6 +422,14 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   const finalRespConducts = dynamicConducts.filter(c => c.type === 'respiratoria').length > 0 
     ? dynamicConducts.filter(c => c.type === 'respiratoria').map(c => c.name)
     : CONDUTAS_RESPIRATORIAS;
+
+  const finalMotorGoals = dynamicGoals.filter(g => g.type === 'motora').length > 0
+    ? dynamicGoals.filter(g => g.type === 'motora').map(g => g.name)
+    : METAS_MOTORAS;
+
+  const finalRespGoals = dynamicGoals.filter(g => g.type === 'respiratoria').length > 0
+    ? dynamicGoals.filter(g => g.type === 'respiratoria').map(g => g.name)
+    : METAS_RESPIRATORIAS;
 
   const navItems = [
     { id: 'identificacao', label: 'Identificação', icon: 'fas fa-id-card' },
@@ -833,9 +844,37 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
           <div className="space-y-10 animate-slideUp">
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
               <h3 className="text-xl font-display font-bold text-emerald-600 dark:text-emerald-500 mb-10">Condutas Aplicadas</h3>
+              
+              {/* BLOCO DE METAS */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-12">
                 <div className="space-y-4">
-                  <h4 className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase px-4 py-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg w-fit">Fisioterapia Motora</h4>
+                  <h4 className="text-[10px] font-black text-amber-600 dark:text-amber-400 uppercase px-4 py-2 bg-amber-50 dark:bg-amber-900/30 rounded-lg w-fit">Metas Motoras</h4>
+                  <div className="space-y-2">
+                    {finalMotorGoals.map(m => (
+                      <label key={m} className={`flex items-center gap-3 p-4 rounded-xl border transition-all cursor-pointer ${metasMotoras.includes(m) ? 'bg-amber-50/50 dark:bg-amber-900/40 border-amber-400 dark:border-amber-600' : 'bg-slate-50 dark:bg-slate-900 border-transparent'}`}>
+                        <input type="checkbox" checked={metasMotoras.includes(m)} onChange={() => toggleItem(metasMotoras, setMetasMotoras, m)} className="w-5 h-5 rounded border-slate-300 dark:border-slate-600 text-amber-600" />
+                        <span className="text-sm font-bold text-slate-800 dark:text-slate-200">{m}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  <h4 className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase px-4 py-2 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg w-fit">Metas Respiratórias</h4>
+                  <div className="space-y-2">
+                    {finalRespGoals.map(m => (
+                      <label key={m} className={`flex items-center gap-3 p-4 rounded-xl border transition-all cursor-pointer ${metasResp.includes(m) ? 'bg-emerald-50/50 dark:bg-emerald-900/40 border-emerald-400 dark:border-emerald-600' : 'bg-slate-50 dark:bg-slate-900 border-transparent'}`}>
+                        <input type="checkbox" checked={metasResp.includes(m)} onChange={() => toggleItem(metasResp, setMetasResp, m)} className="w-5 h-5 rounded border-slate-300 dark:border-slate-600 text-emerald-600" />
+                        <span className="text-sm font-bold text-slate-800 dark:text-slate-200">{m}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* BLOCO DE CONDUTAS */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-12 pt-8 border-t border-slate-100 dark:border-slate-800">
+                <div className="space-y-4">
+                  <h4 className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase px-4 py-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg w-fit">Fisioterapia Motora Aplicada</h4>
                   <div className="space-y-2">
                     {finalMotorConducts.map(c => (
                       <label key={c} className={`flex items-center gap-3 p-4 rounded-xl border transition-all cursor-pointer ${recomendaMotoras.includes(c) ? 'bg-indigo-50/50 dark:bg-indigo-900/40 border-indigo-400 dark:border-indigo-600' : 'bg-slate-50 dark:bg-slate-900 border-transparent'}`}>
@@ -846,7 +885,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <h4 className="text-[10px] font-black text-cyan-600 dark:text-cyan-400 uppercase px-4 py-2 bg-cyan-50 dark:bg-cyan-900/30 rounded-lg w-fit">Fisioterapia Respiratória</h4>
+                  <h4 className="text-[10px] font-black text-cyan-600 dark:text-cyan-400 uppercase px-4 py-2 bg-cyan-50 dark:bg-cyan-900/30 rounded-lg w-fit">Fisioterapia Respiratória Aplicada</h4>
                   <div className="space-y-2">
                     {finalRespConducts.map(c => (
                       <label key={c} className={`flex items-center gap-3 p-4 rounded-xl border transition-all cursor-pointer ${recomendaResp.includes(c) ? 'bg-cyan-50/50 dark:bg-cyan-900/40 border-cyan-400 dark:border-cyan-600' : 'bg-slate-50 dark:bg-slate-900 border-transparent'}`}>
