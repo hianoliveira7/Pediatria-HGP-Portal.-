@@ -124,17 +124,29 @@ export const fetchGlobalRoster = async (monthYear: string): Promise<DutyShift[]>
 };
 
 export const saveGlobalRoster = async (monthYear: string, shifts: DutyShift[]) => {
-  await supabase.from('roster').delete().eq('month_year', monthYear);
+  // 1. Remove absolutamente todos os registros existentes para este mês antes de salvar o novo estado
+  const { error: deleteError } = await supabase
+    .from('roster')
+    .delete()
+    .eq('month_year', monthYear);
+    
+  if (deleteError) throw deleteError;
   
-  const payload = shifts.map(s => ({
+  // 2. Filtra turnos que não possuem profissionais escalados (exclusão lógica no front vira remoção física no back)
+  const activeShifts = shifts.filter(s => s.staff && s.staff.length > 0);
+  
+  // 3. Se após o filtro não houver turnos, encerramos aqui (o delete acima já limpou o banco)
+  if (activeShifts.length === 0) return [];
+  
+  const payload = activeShifts.map(s => ({
     month_year: monthYear,
     date: s.date,
     period: s.period,
     staff: s.staff
   }));
 
-  const { data, error } = await supabase.from('roster').insert(payload).select();
-  if (error) throw error;
+  const { data, error: insertError } = await supabase.from('roster').insert(payload).select();
+  if (insertError) throw insertError;
   return data;
 };
 
