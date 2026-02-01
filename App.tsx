@@ -67,7 +67,6 @@ const App: React.FC = () => {
   // Lógica para verificar se o perfil está incompleto (onboarding)
   const isProfileIncomplete = useMemo(() => {
     if (!isLoggedIn || userRole === 'guest' || !currentUser) return false;
-    // Verifica campos obrigatórios no primeiro acesso
     return !currentUser.professional_register || !currentUser.phone || !currentUser.avatar_url || !currentUser.specialty;
   }, [isLoggedIn, userRole, currentUser]);
 
@@ -75,16 +74,20 @@ const App: React.FC = () => {
     const handleInitialSession = async () => {
       try {
         const { data: { session }, error } = await supabase.auth.getSession();
+        
         if (error) {
-          if (error.message.includes("Refresh Token Not Found") || error.message.includes("Invalid Refresh Token")) {
-            await supabase.auth.signOut();
-            setIsLoggedIn(false);
-            return;
-          }
-          throw error;
+          // Correção específica para Invalid Refresh Token
+          console.warn("Sessão inválida detectada, limpando auth...", error.message);
+          await supabase.auth.signOut();
+          window.sessionStorage.clear(); // Limpa sessionStorage para garantir
+          setIsLoggedIn(false);
+          return;
         }
+
         if (session) {
           validateAndFetchProfile(session.user.id);
+        } else {
+          setIsLoggedIn(false);
         }
       } catch (err) {
         console.error("Auth initialization error:", err);
@@ -97,11 +100,13 @@ const App: React.FC = () => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session) {
         validateAndFetchProfile(session.user.id);
-      } else if (event === 'SIGNED_OUT') {
-        setIsLoggedIn(false);
-        setCurrentUser(null);
-        setUserRole('guest');
-        setActiveView('home');
+      } else if (event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+        if (event === 'SIGNED_OUT') {
+            setIsLoggedIn(false);
+            setCurrentUser(null);
+            setUserRole('guest');
+            setActiveView('home');
+        }
       }
     });
 
