@@ -1,11 +1,10 @@
-
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { saveAdmission, fetchAdmissions, updateAdmission } from '../services/api';
 
 interface Props {
   onBack: () => void;
-  userRole?: 'admin' | 'user' | 'guest';
+  userRole?: 'admin' | 'user';
   url?: string;
 }
 
@@ -61,7 +60,7 @@ const calculateAgeString = (birthDate: string): string => {
 };
 
 const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
-  const [activeTab, setActiveTab] = useState<'form' | 'search'>(userRole === 'guest' ? 'form' : 'form');
+  const [activeTab, setActiveTab] = useState<'form' | 'search'>('form');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -112,15 +111,10 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
   }, [posto]);
 
   useEffect(() => {
-    if (userRole === 'guest') {
-      setActiveTab('form');
-      return;
-    }
     if (activeTab === 'search') loadAdmissions();
-  }, [activeTab, searchQuery, userRole]);
+  }, [activeTab, searchQuery]);
 
   const loadAdmissions = async () => {
-    if (userRole === 'guest') return;
     setIsLoadingList(true);
     try {
       const data = await fetchAdmissions(searchQuery);
@@ -198,7 +192,6 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (userRole === 'guest') return;
     setIsSubmitting(true);
     setErrorMsg(null);
 
@@ -262,7 +255,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
   return (
     <div className="flex flex-col h-full animate-fadeIn">
       {/* Modal de Detalhes do Paciente */}
-      {selectedPatient && userRole !== 'guest' && createPortal(
+      {selectedPatient && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6">
           <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md transition-opacity" onClick={() => setSelectedPatient(null)}></div>
           <div className="relative bg-white dark:bg-slate-800 w-full max-w-2xl max-h-[85vh] flex flex-col rounded-[2.5rem] shadow-2xl animate-fadeIn border border-white/20 overflow-hidden z-10">
@@ -426,14 +419,12 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
           >
             <i className="fas fa-plus-circle"></i> Novo Registro
           </button>
-          {userRole !== 'guest' && (
-            <button 
-              onClick={() => setActiveTab('search')}
-              className={`flex-1 md:w-40 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${activeTab === 'search' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm' : 'text-slate-500'}`}
-            >
-              <i className="fas fa-search"></i> Buscar
-            </button>
-          )}
+          <button 
+            onClick={() => setActiveTab('search')}
+            className={`flex-1 md:w-40 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${activeTab === 'search' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm' : 'text-slate-500'}`}
+          >
+            <i className="fas fa-search"></i> Buscar
+          </button>
         </div>
       </div>
 

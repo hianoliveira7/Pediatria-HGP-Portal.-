@@ -1,10 +1,9 @@
-
 import React, { useState } from 'react';
 import FisioBot from './FisioBot';
 import { supabase } from '../lib/supabase';
 
 interface Props {
-  onLogin: (role: 'admin' | 'user' | 'guest', name: string, email?: string) => void;
+  onLogin: (role: 'admin' | 'user', name: string, email?: string) => void;
 }
 
 const LoginScreen: React.FC<Props> = ({ onLogin }) => {
@@ -92,10 +91,6 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleGuestLogin = () => {
-    onLogin('guest', 'Convidado');
   };
 
   return (
@@ -210,7 +205,7 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
               </div>
             )}
 
-            <div className="pt-4 space-y-4">
+            <div className="pt-4">
               <button 
                 type="submit" 
                 disabled={loading} 
@@ -219,21 +214,11 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
                 {loading ? <i className="fas fa-circle-notch fa-spin"></i> : <i className={`fas ${isRegistering ? 'fa-user-plus' : 'fa-sign-in-alt'}`}></i>}
                 {isRegistering ? 'Solicitar Acesso' : 'Entrar no Portal'}
               </button>
-              
-              {!isRegistering && (
-                <button 
-                  type="button" 
-                  onClick={handleGuestLogin} 
-                  className="w-full py-2 text-slate-400 dark:text-slate-500 font-bold text-[10px] uppercase tracking-[0.3em] hover:text-indigo-500 transition-colors"
-                >
-                  Modo Visitante
-                </button>
-              )}
             </div>
           </form>
         </div>
 
-        {/* Créditos de Desenvolvedor - Restaurado & Clean */}
+        {/* Créditos de Desenvolvedor */}
         <div className="mt-12 flex flex-col items-center gap-5">
           <div className="flex items-center gap-4 px-5 py-2.5 bg-white/40 dark:bg-slate-800/40 backdrop-blur-md rounded-2xl border border-white/20 dark:border-slate-700/50 shadow-sm transition-all hover:shadow-md group">
             <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Desenvolvido por</span>

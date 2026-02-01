@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { fetchAnnouncements, fetchUserProfile } from './services/api.ts';
 import { Announcement, ResourceItem, UserProfile } from './types.ts';
@@ -25,7 +24,7 @@ type ViewType = 'home' | 'admissions' | 'monitoring' | 'admin' | 'roster' | 'evo
 const App: React.FC = () => {
   const [darkMode, setDarkMode] = useState<boolean>(() => localStorage.getItem('theme') === 'dark');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userRole, setUserRole] = useState<'admin' | 'user' | 'guest'>('guest');
+  const [userRole, setUserRole] = useState<'admin' | 'user'>('user');
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -66,9 +65,9 @@ const App: React.FC = () => {
 
   // Lógica para verificar se o perfil está incompleto (onboarding)
   const isProfileIncomplete = useMemo(() => {
-    if (!isLoggedIn || userRole === 'guest' || !currentUser) return false;
+    if (!isLoggedIn || !currentUser) return false;
     return !currentUser.professional_register || !currentUser.phone || !currentUser.avatar_url || !currentUser.specialty;
-  }, [isLoggedIn, userRole, currentUser]);
+  }, [isLoggedIn, currentUser]);
 
   useEffect(() => {
     const handleInitialSession = async () => {
@@ -76,10 +75,9 @@ const App: React.FC = () => {
         const { data: { session }, error } = await supabase.auth.getSession();
         
         if (error) {
-          // Correção específica para Invalid Refresh Token
           console.warn("Sessão inválida detectada, limpando auth...", error.message);
           await supabase.auth.signOut();
-          window.sessionStorage.clear(); // Limpa sessionStorage para garantir
+          window.sessionStorage.clear(); 
           setIsLoggedIn(false);
           return;
         }
@@ -104,7 +102,7 @@ const App: React.FC = () => {
         if (event === 'SIGNED_OUT') {
             setIsLoggedIn(false);
             setCurrentUser(null);
-            setUserRole('guest');
+            setUserRole('user');
             setActiveView('home');
         }
       }
@@ -188,14 +186,10 @@ const App: React.FC = () => {
 
   const filteredResources = useMemo(() => {
     let items = allResources;
-    if (userRole === 'guest') {
-      const restricted = ["Admissões", "Monitorizações", "Posto A", "Posto B", "Controle Lado A", "Controle Lado B", "Censo Diário", "Drive Equipe", "Escala"];
-      items = items.filter(item => !restricted.includes(item.title));
-    }
     if (activeCategory !== 'tudo') items = items.filter(item => item.catType === activeCategory);
     if (searchTerm) items = items.filter(item => item.title.toLowerCase().includes(searchTerm.toLowerCase()));
     return items;
-  }, [allResources, activeCategory, searchTerm, userRole]);
+  }, [allResources, activeCategory, searchTerm]);
 
   const handleCardClick = (title: string, e: React.MouseEvent) => {
     if (title === "Admissões") { e.preventDefault(); setActiveView('admissions'); }
@@ -238,32 +232,24 @@ const App: React.FC = () => {
         <div className="flex-1 overflow-y-auto py-2 px-6 space-y-6">
           <div className="space-y-1">
              <button onClick={() => { setActiveView('home'); setSidebarOpen(false); }} className={navItemClass('home')}><i className="fas fa-home w-5"></i> Início</button>
-             {userRole !== 'guest' && (
-               <>
-                 <button onClick={() => setActiveView('admissions')} className={navItemClass('admissions')}><i className="fas fa-baby-carriage w-5"></i> Admissão</button>
-                 <button onClick={() => setActiveView('monitoring')} className={navItemClass('monitoring')}><i className="fas fa-heartbeat w-5"></i> Monitorização</button>
-                 <button onClick={() => setActiveView('calculators')} className={navItemClass('calculators')}><i className="fas fa-calculator w-5"></i> Calculadoras</button>
-                 <button onClick={() => setActiveView('hacor')} className={navItemClass('hacor')}><i className="fas fa-lungs w-5"></i> HACOR</button>
-                 <button onClick={() => setActiveView('roster')} className={navItemClass('roster')}><i className="fas fa-calendar-alt w-5"></i> Minha Escala</button>
-               </>
-             )}
+             <button onClick={() => setActiveView('admissions')} className={navItemClass('admissions')}><i className="fas fa-baby-carriage w-5"></i> Admissão</button>
+             <button onClick={() => setActiveView('monitoring')} className={navItemClass('monitoring')}><i className="fas fa-heartbeat w-5"></i> Monitorização</button>
+             <button onClick={() => setActiveView('calculators')} className={navItemClass('calculators')}><i className="fas fa-calculator w-5"></i> Calculadoras</button>
+             <button onClick={() => setActiveView('hacor')} className={navItemClass('hacor')}><i className="fas fa-lungs w-5"></i> HACOR</button>
+             <button onClick={() => setActiveView('roster')} className={navItemClass('roster')}><i className="fas fa-calendar-alt w-5"></i> Minha Escala</button>
           </div>
 
-          {userRole !== 'guest' && (
-            <>
-              <div className="space-y-1">
-                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-2">Evoluções</h3>
-                <button onClick={() => setActiveView('evolution_a')} className={navItemClass('evolution_a')}><i className="fas fa-notes-medical w-5 text-amber-500"></i> Posto A</button>
-                <button onClick={() => setActiveView('evolution_b')} className={navItemClass('evolution_b')}><i className="fas fa-notes-medical w-5 text-purple-500"></i> Posto B</button>
-              </div>
+          <div className="space-y-1">
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-2">Evoluções</h3>
+            <button onClick={() => setActiveView('evolution_a')} className={navItemClass('evolution_a')}><i className="fas fa-notes-medical w-5 text-amber-500"></i> Posto A</button>
+            <button onClick={() => setActiveView('evolution_b')} className={navItemClass('evolution_b')}><i className="fas fa-notes-medical w-5 text-purple-500"></i> Posto B</button>
+          </div>
 
-              <div className="space-y-1">
-                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-2">Biblioteca</h3>
-                <button onClick={() => setActiveView('protocols')} className={navItemClass('protocols')}><i className="fas fa-book-medical w-5"></i> Protocolos</button>
-                <button onClick={() => setActiveView('studies')} className={navItemClass('studies')}><i className="fas fa-graduation-cap w-5"></i> Estudos</button>
-              </div>
-            </>
-          )}
+          <div className="space-y-1">
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-2">Biblioteca</h3>
+            <button onClick={() => setActiveView('protocols')} className={navItemClass('protocols')}><i className="fas fa-book-medical w-5"></i> Protocolos</button>
+            <button onClick={() => setActiveView('studies')} className={navItemClass('studies')}><i className="fas fa-graduation-cap w-5"></i> Estudos</button>
+          </div>
 
           {userRole === 'admin' && (
             <div className="space-y-1">

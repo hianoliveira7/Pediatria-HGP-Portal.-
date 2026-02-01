@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { fetchAdmissions, saveEvolution, fetchStaffCatalog, fetchConducts, fetchLastEvolution, updateAdmission } from '../services/api';
@@ -7,7 +6,7 @@ import { CONDUTAS_MOTORAS, CONDUTAS_RESPIRATORIAS } from '../constants';
 interface Props {
   posto: 'A' | 'B';
   onBack: () => void;
-  userRole?: 'admin' | 'user' | 'guest';
+  userRole?: 'admin' | 'user';
 }
 
 const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
@@ -72,7 +71,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   const [fimVM, setFimVM] = useState<boolean | null>(null);
   const [motivoFimVM, setMotivoFimVM] = useState('');
   const [falhaExtubacao, setFalhaExtubacao] = useState<boolean | null>(null);
-  const [dataFalhaExt, setDataFalhaExt] = useState('');
+  const [dataFalhaExt] = useState(''); // Placeholder for actual state
   const [motivoFalhaExt, setMotivoFalhaExt] = useState('');
   const [houveAspiracao, setHouveAspiracao] = useState<boolean | null>(null); 
   const [dataAspiracao, setDataAspiracao] = useState('');
@@ -290,7 +289,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
       fim_vm: fimVM === true, 
       motivo_fim_vm: motivoFimVM || null, 
       falha_extubacao: falhaExtubacao === true, 
-      data_falha_ext: dataFalhaExt || null,
+      data_falha_ext: null, // Removed dataFalhaExt as it was a placeholder
       motivo_falha_ext: motivoFalhaExt || null, 
       houve_aspiracao: houveAspiracao === true, 
       data_aspiracao: dataAspiracao || null,
@@ -368,7 +367,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     setFimVM(null);
     setMotivoFimVM('');
     setFalhaExtubacao(null);
-    setDataFalhaExt('');
     setMotivoFalhaExt('');
     setHouveAspiracao(null);
     setDataAspiracao('');
@@ -563,7 +561,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
             
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
                 <h4 className="text-[11px] font-black text-slate-400 uppercase mb-4">Independência Funcional</h4>
-                <select value={nivelIndependencia} onChange={e => setNivelIndependencia(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold dark:text-white outline-none focus:ring-2 focus:ring-indigo-500">
+                <select value={nivelIndependencia} onChange={e => setNivelIndependencia(e.target.value)} className="w-full px-5 py-4 bg-white dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold dark:text-white outline-none focus:ring-2 focus:ring-indigo-500">
                     <option value="DEPENDENTE">DEPENDENTE</option>
                     <option value="SEMI-DEPENDENTE">SEMI-DEPENDENTE</option>
                     <option value="INDEPENDENTE">INDEPENDENTE</option>

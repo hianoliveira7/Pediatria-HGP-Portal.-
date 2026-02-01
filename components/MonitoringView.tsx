@@ -1,11 +1,10 @@
-
 import React, { useState } from 'react';
 import { fetchActivePatientByBed } from '../services/api';
 import MonitoringSheet from './MonitoringSheet';
 
 interface Props {
   onBack: () => void;
-  userRole?: 'admin' | 'user' | 'guest';
+  userRole?: 'admin' | 'user';
 }
 
 const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
@@ -13,35 +12,12 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
   const [printingPatient, setPrintingPatient] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  if (userRole === 'guest') {
-    return (
-      <div className="flex flex-col h-full animate-fadeIn pb-20">
-        <div className="flex items-center gap-4 mb-12 px-2">
-          <button onClick={onBack} className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500">
-            <i className="fas fa-arrow-left"></i>
-          </button>
-          <h2 className="text-3xl font-display font-bold text-slate-800 dark:text-white leading-none">Monitorizações</h2>
-        </div>
-        
-        <div className="flex flex-col items-center justify-center py-20 bg-white dark:bg-slate-800 rounded-[2.5rem] border border-slate-200 dark:border-slate-700 shadow-sm">
-          <div className="w-20 h-20 bg-amber-50 dark:bg-amber-900/20 text-amber-500 rounded-full flex items-center justify-center text-3xl mb-6">
-            <i className="fas fa-lock"></i>
-          </div>
-          <h3 className="text-xl font-display font-bold text-slate-800 dark:text-white mb-2">Acesso Restrito</h3>
-          <p className="text-slate-500 dark:text-slate-400 font-medium text-center px-8 max-w-md">
-            As fichas de monitorização contêm dados sensíveis dos pacientes e são restritas à equipe assistencial autenticada.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   const handleBedClick = async (bed: number) => {
     if (!selectedPosto) return;
     setIsLoading(true);
     setPrintingPatient(null);
     
-    // Leito formatado como string "01", "02", etc (ou "1", "2")
+    // Leito formatado como string "1", "2", etc
     const leitoStr = bed.toString();
     
     try {
@@ -49,7 +25,6 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
       
       if (patientData) {
         setPrintingPatient(patientData);
-        // Removido o window.print() automático. O usuário agora vê o preview.
       } else {
         alert("Nenhum paciente ativo encontrado neste leito.");
       }
@@ -79,7 +54,7 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
       {printingPatient && (
         <div className="fixed inset-0 z-[100] bg-slate-900/95 flex flex-col animate-fadeIn">
            
-           {/* Barra de Ferramentas (Não sai na impressão) */}
+           {/* Barra de Ferramentas */}
            <div className="flex justify-between items-center px-6 py-4 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shadow-md no-print">
               <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 flex items-center justify-center">
@@ -106,7 +81,7 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
               </div>
            </div>
            
-           {/* Área de Visualização (Scrollável) */}
+           {/* Área de Visualização */}
            <div className="flex-1 overflow-auto p-8 flex justify-center items-start bg-slate-200/50 dark:bg-black/50">
                <div className="bg-white shadow-2xl scale-[0.8] md:scale-[0.9] lg:scale-100 origin-top transition-transform duration-300">
                    <MonitoringSheet patient={printingPatient} />
@@ -143,7 +118,6 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
       </div>
 
       {!selectedPosto ? (
-        /* Seleção de Posto */
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-10 no-print">
           <button 
             onClick={() => setSelectedPosto('A')}
@@ -178,7 +152,6 @@ const MonitoringView: React.FC<Props> = ({ onBack, userRole }) => {
           </button>
         </div>
       ) : (
-        /* Grade de Leitos */
         <div className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm rounded-[3rem] p-8 border border-slate-200 dark:border-slate-700 shadow-inner no-print">
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6">
             {(selectedPosto === 'A' ? bedsA : bedsB).map((bed) => (
