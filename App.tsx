@@ -1,10 +1,12 @@
+
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { fetchAnnouncements, fetchUserProfile } from './services/api.ts';
-import { Announcement, ResourceItem, UserProfile } from './types.ts';
+import { fetchAnnouncements, fetchUserProfile, fetchMyPendingTasks, markTaskAsRead } from './services/api.ts';
+import { Announcement, ResourceItem, UserProfile, UserTask } from './types.ts';
 import { supabase } from './lib/supabase.ts';
 import QuickActionCard from './components/QuickActionCard.tsx';
 import AnnouncementsModal from './components/AnnouncementsModal.tsx';
 import UserProfileModal from './components/UserProfileModal.tsx';
+import SendPendencyModal from './components/SendPendencyModal.tsx';
 import FisioBot from './components/FisioBot.tsx';
 import SearchBar from './components/SearchBar.tsx';
 import AdmissionsView from './components/AdmissionsView.tsx';
@@ -29,6 +31,7 @@ const App: React.FC = () => {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isPendencyModalOpen, setIsPendencyModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [greeting, setGreeting] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -38,6 +41,7 @@ const App: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<Category>('tudo');
   
   const [instantAviso, setInstantAviso] = useState<Announcement | null>(null);
+  const [receivedTask, setReceivedTask] = useState<UserTask | null>(null);
 
   const validateAndFetchProfile = async (userId: string) => {
     try {
@@ -58,12 +62,24 @@ const App: React.FC = () => {
       setCurrentUser(profile as UserProfile);
       setUserRole(role === 'admin' ? 'admin' : 'user');
       setIsLoggedIn(true);
+
+      // Buscar pendências não lidas
+      const tasks = await fetchMyPendingTasks(userId);
+      if (tasks.length > 0) {
+        setReceivedTask(tasks[0]);
+      }
     } catch (err) { 
       setIsLoggedIn(false); 
     }
   };
 
-  // Lógica para verificar se o perfil está incompleto (onboarding)
+  const handleMarkTaskRead = async () => {
+    if (receivedTask) {
+      await markTaskAsRead(receivedTask.id);
+      setReceivedTask(null);
+    }
+  };
+
   const isProfileIncomplete = useMemo(() => {
     if (!isLoggedIn || !currentUser) return false;
     return !currentUser.professional_register || !currentUser.phone || !currentUser.avatar_url || !currentUser.specialty;
@@ -73,48 +89,37 @@ const App: React.FC = () => {
     const handleInitialSession = async () => {
       try {
         const { data: { session }, error } = await supabase.auth.getSession();
-        
         if (error) {
-          console.warn("Sessão inválida detectada, limpando auth...", error.message);
           await supabase.auth.signOut();
-          window.sessionStorage.clear(); 
           setIsLoggedIn(false);
           return;
         }
-
         if (session) {
           validateAndFetchProfile(session.user.id);
         } else {
           setIsLoggedIn(false);
         }
       } catch (err) {
-        console.error("Auth initialization error:", err);
         setIsLoggedIn(false);
       }
     };
-
     handleInitialSession();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session) {
         validateAndFetchProfile(session.user.id);
-      } else if (event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
-        if (event === 'SIGNED_OUT') {
-            setIsLoggedIn(false);
-            setCurrentUser(null);
-            setUserRole('user');
-            setActiveView('home');
-        }
+      } else if (event === 'SIGNED_OUT') {
+        setIsLoggedIn(false);
+        setCurrentUser(null);
+        setUserRole('user');
+        setActiveView('home');
       }
     });
-
     return () => subscription.unsubscribe();
   }, []);
 
-  // REALTIME SYNC ENGINE
   useEffect(() => {
     if (!isLoggedIn) return;
-
     const loadAnnouncements = async (showLoading = true) => {
       if (showLoading) setLoading(true);
       try {
@@ -126,37 +131,7 @@ const App: React.FC = () => {
         if (showLoading) setLoading(false);
       }
     };
-
     loadAnnouncements();
-
-    const channel = supabase
-      .channel('announcements_realtime')
-      .on(
-        'postgres_changes',
-        { event: '*', table: 'announcements' },
-        (payload) => {
-          if (payload.eventType === 'INSERT') {
-            const newItem = payload.new as any;
-            if (newItem.active) {
-              const formatted: Announcement = {
-                id: newItem.id,
-                titulo: newItem.title,
-                mensagem: newItem.message,
-                prioridade: newItem.priority,
-                ativo: newItem.active,
-                data: new Date(newItem.created_at).toLocaleDateString('pt-BR')
-              };
-              setInstantAviso(formatted);
-            }
-          }
-          loadAnnouncements(false);
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
   }, [isLoggedIn]);
 
   useEffect(() => {
@@ -204,17 +179,9 @@ const App: React.FC = () => {
   };
 
   if (!isLoggedIn) return <LoginScreen onLogin={() => {}} />;
-  if (activeView === 'admin' && userRole === 'admin') return <AdminDashboard onBack={() => setActiveView('home')} onLogout={() => supabase.auth.signOut()} darkMode={darkMode} setDarkMode={setDarkMode} />;
+  if (activeView === 'admin' && userRole === 'admin') return <AdminDashboard currentUser={currentUser} onBack={() => setActiveView('home')} onLogout={() => supabase.auth.signOut()} darkMode={darkMode} setDarkMode={setDarkMode} />;
 
   const navItemClass = (view: ViewType) => `w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === view ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`;
-
-  const categories: { id: Category; label: string; icon: string }[] = [
-    { id: 'tudo', label: 'Tudo', icon: 'fas fa-th-large' },
-    { id: 'rotina', label: 'Rotina', icon: 'fas fa-tasks' },
-    { id: 'diretrizes', label: 'Diretrizes', icon: 'fas fa-book-medical' },
-    { id: 'sistemas', label: 'Sistemas', icon: 'fas fa-laptop-medical' },
-    { id: 'gestao', label: 'Gestão', icon: 'fas fa-shield-alt' },
-  ];
 
   return (
     <div className="h-screen bg-slate-50 dark:bg-[#0B1120] transition-colors duration-300 flex overflow-hidden font-sans">
@@ -271,6 +238,9 @@ const App: React.FC = () => {
              <span className="hidden md:block text-slate-400 font-bold text-xs uppercase tracking-widest"><i className="far fa-calendar-alt text-indigo-500 mr-2"></i> {currentDate}</span>
           </div>
           <div className="flex items-center gap-3">
+             <button onClick={() => setIsPendencyModalOpen(true)} title="Enviar Pendência" className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-indigo-600 hover:text-indigo-700 flex items-center justify-center border border-slate-100 dark:border-slate-700 shadow-sm transition-all hover:scale-110 active:scale-95 animate-pulse-subtle">
+                <i className="fas fa-hand-holding-medical"></i>
+             </button>
              <button onClick={() => setIsModalOpen(true)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700"><i className="fas fa-bullhorn"></i></button>
              <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700">{darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}</button>
              <button onClick={() => setIsProfileModalOpen(true)} className="flex items-center gap-4 ml-2 hover:bg-white/50 dark:hover:bg-slate-800/50 p-2 pr-4 rounded-3xl transition-all group">
@@ -288,7 +258,7 @@ const App: React.FC = () => {
         <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 pt-6 pb-6">
             <div className="max-w-7xl mx-auto flex flex-col min-h-full">
                 <div className="flex-1">
-                  {activeView === 'admissions' ? <AdmissionsView onBack={() => setActiveView('home')} userRole={userRole} /> :
+                  {activeView === 'admissions' ? <AdmissionsView currentUser={currentUser} onBack={() => setActiveView('home')} userRole={userRole} /> :
                    activeView === 'monitoring' ? <MonitoringView onBack={() => setActiveView('home')} userRole={userRole} /> :
                    activeView === 'roster' ? <UserRosterView userName={currentUser?.full_name || ''} onBack={() => setActiveView('home')} userRole={userRole} /> :
                    activeView === 'calculators' ? <CalculatorsView onBack={() => setActiveView('home')} /> :
@@ -313,10 +283,8 @@ const App: React.FC = () => {
                           <SearchBar value={searchTerm} onChange={setSearchTerm} />
                           <div className="flex items-center justify-center">
                             <div className="inline-flex flex-wrap items-center justify-center p-1.5 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl border border-slate-200 dark:border-slate-700 rounded-3xl shadow-lg gap-1">
-                              {categories.map((cat) => (
-                                <button key={cat.id} onClick={() => setActiveCategory(cat.id)} className={`px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all ${activeCategory === cat.id ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
-                                  {cat.label}
-                                </button>
+                              {['tudo', 'rotina', 'diretrizes', 'sistemas', 'gestao'].map((cat) => (
+                                <button key={cat} onClick={() => setActiveCategory(cat as any)} className={`px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all ${activeCategory === cat ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>{cat}</button>
                               ))}
                             </div>
                           </div>
@@ -334,7 +302,40 @@ const App: React.FC = () => {
         </div>
       </main>
 
-      {/* POPUP INSTANTÂNEO */}
+      {/* POPUP DE PENDÊNCIA DIRECIONADA */}
+      {receivedTask && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
+            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-10 max-w-lg w-full shadow-2xl border-4 border-indigo-600 relative overflow-hidden">
+                <div className="absolute top-0 left-0 w-full h-2 bg-indigo-600"></div>
+                <div className="flex justify-between items-start mb-6">
+                    <div className="w-16 h-16 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center text-indigo-600 text-3xl shadow-inner">
+                        <i className="fas fa-hand-holding-medical"></i>
+                    </div>
+                    <button onClick={handleMarkTaskRead} className="text-slate-300 hover:text-rose-500 transition-colors">
+                        <i className="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <h3 className="text-[10px] font-black text-indigo-600 uppercase tracking-[0.2em] mb-1">Pendência Direcionada para Você</h3>
+                
+                {receivedTask.patient_name && (
+                   <div className="mb-4 inline-flex items-center gap-2 px-4 py-2 bg-indigo-50 dark:bg-indigo-900/40 border border-indigo-100 dark:border-indigo-800 rounded-xl">
+                      <i className="fas fa-user-injured text-indigo-600 text-xs"></i>
+                      <span className="text-xs font-black text-indigo-700 dark:text-indigo-300 uppercase tracking-tight">Paciente: {receivedTask.patient_name}</span>
+                   </div>
+                )}
+
+                <h2 className="text-2xl font-display font-bold text-slate-800 dark:text-white mb-6">De: {receivedTask.sender_name}</h2>
+                
+                <div className="bg-slate-50 dark:bg-slate-955 p-6 rounded-3xl border border-slate-100 dark:border-slate-800 mb-8">
+                    <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-bold italic">"{receivedTask.message}"</p>
+                    <p className="text-[9px] text-slate-400 font-bold uppercase mt-4">Enviado em: {new Date(receivedTask.created_at).toLocaleString('pt-BR')}</p>
+                </div>
+                <button onClick={handleMarkTaskRead} className="w-full py-5 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition-all active:scale-95">Recebido / Entendido</button>
+            </div>
+        </div>
+      )}
+
+      {/* POPUP INSTANTÂNEO (MURAL GERAL) */}
       {instantAviso && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 max-w-md w-full shadow-2xl border border-white/20 relative overflow-hidden">
@@ -364,7 +365,13 @@ const App: React.FC = () => {
 
       <AnnouncementsModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} announcements={announcements} loading={loading} />
       
-      {/* Modal de Perfil - Forçado se incompleto (Onboarding) */}
+      <SendPendencyModal 
+        isOpen={isPendencyModalOpen} 
+        onClose={() => setIsPendencyModalOpen(false)} 
+        currentUserId={currentUser?.id || ''} 
+        currentUserName={currentUser?.full_name || ''} 
+      />
+
       <UserProfileModal 
         isOpen={isProfileModalOpen || isProfileIncomplete} 
         onClose={() => setIsProfileModalOpen(false)} 
@@ -372,6 +379,16 @@ const App: React.FC = () => {
         onProfileUpdate={() => validateAndFetchProfile(currentUser?.id || '')} 
         mandatory={isProfileIncomplete}
       />
+
+      <style>{`
+        @keyframes pulse-subtle {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.85; transform: scale(0.98); }
+        }
+        .animate-pulse-subtle {
+          animation: pulse-subtle 3s ease-in-out infinite;
+        }
+      `}</style>
     </div>
   );
 };

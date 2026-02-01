@@ -1,10 +1,13 @@
+
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { saveAdmission, fetchAdmissions, updateAdmission } from '../services/api';
+import { UserProfile } from '../types';
 
 interface Props {
   onBack: () => void;
   userRole?: 'admin' | 'user';
+  currentUser?: UserProfile | null;
   url?: string;
 }
 
@@ -59,7 +62,7 @@ const calculateAgeString = (birthDate: string): string => {
   return `${days} dias`;
 };
 
-const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
+const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
   const [activeTab, setActiveTab] = useState<'form' | 'search'>('form');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -218,6 +221,8 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole }) => {
       vc_ideal_6ml: calculationResults?.ml6 || null,
       vc_ideal_7ml: calculationResults?.ml7 || null,
       vc_ideal_8ml: calculationResults?.ml8 || null,
+      created_by: currentUser?.id || null,
+      creator_name: currentUser?.full_name || 'Desconhecido',
       ...(editingId ? {} : { created_at: new Date().toISOString() })
     };
 

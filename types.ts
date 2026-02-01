@@ -16,6 +16,17 @@ export interface UserProfile {
   created_at?: string;
 }
 
+export interface UserTask {
+  id: string;
+  sender_id: string;
+  sender_name: string;
+  recipient_id: string;
+  patient_name?: string; // Nome do paciente relacionado à pendência
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}
+
 export interface ResourceItem {
   title: string;
   icon: string;
@@ -68,7 +79,6 @@ export interface ProtocolDocument {
   version: string;
 }
 
-// Fixed ClinicalMetrics to match the detailed mock data used in services/api.ts
 export interface ClinicalMetrics {
   admissionsVM: { month: string; value: number }[];
   avgTimeFirstTRE: number; // horas
@@ -112,13 +122,12 @@ export interface DashboardData {
   inventory: Ventilator[];
   roster: DutyShift[];
   protocols: ProtocolDocument[];
-  // Novos Campos
   mobilizationLighthouse: {
-    green: number; // Mobilizados
-    yellow: number; // Contraindicados/Sedados
-    red: number; // Não mobilizados (Oportunidade perdida)
+    green: number; 
+    yellow: number; 
+    red: number; 
   };
-  avgTimeEarlyMobility: string; // Dias até a primeira mobilização
+  avgTimeEarlyMobility: string; 
   extubationRiskMatrix: {
     mrc: number;
     daysVM: number;
@@ -126,33 +135,6 @@ export interface DashboardData {
   }[];
 }
 
-export interface DetailedPatientMetric {
-  id: string;
-  name: string;
-  type: 'admissao' | 'remanescente'; // Novo no mês ou veio do anterior
-  age: string;
-  gender: string;
-  diagnosis: string;
-  daysInHospital: number;
-  daysInVM: number;
-  daysToMob: number; // Dias até mobilizar
-  admissionMRC: number;
-  lastMRC: number;
-  admissionIMS: number;
-  lastIMS: number;
-  independence: string;
-  hemodynamics: string;
-  failedExtubation: boolean;
-  accidentalExtubation: boolean;
-  daysToFirstTRE: number | null;
-  alerts: {
-    longestStay: boolean;
-    longestVM: boolean;
-    slowestMob: boolean;
-  };
-}
-
-// Added DocumentItem interface to fix missing member error in DocumentLibraryView
 export interface DocumentItem {
   id: string;
   title: string;

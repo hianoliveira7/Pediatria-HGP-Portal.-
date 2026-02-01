@@ -19,7 +19,9 @@ import {
   deleteConduct,
   fetchDocuments,
   uploadDocument,
-  deleteDocument
+  deleteDocument,
+  fetchAuditedAdmissions,
+  sendUserTask
 } from '../services/api';
 import { Announcement, DutyShift, DocumentItem, UserProfile } from '../types';
 import ClinicalDashboard from './ClinicalDashboard';
@@ -30,16 +32,18 @@ interface Props {
   onLogout: () => void;
   darkMode: boolean;
   setDarkMode: (val: boolean) => void;
+  currentUser: UserProfile | null;
 }
 
-const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
-  const [currentTab, setCurrentTab] = useState<'dashboard' | 'mural' | 'roster' | 'usuarios' | 'biblioteca' | 'ajustes'>('dashboard');
+const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
+  const [currentTab, setCurrentTab] = useState<'dashboard' | 'auditoria' | 'mural' | 'roster' | 'usuarios' | 'biblioteca' | 'ajustes'>('dashboard');
   const [loading, setLoading] = useState(true);
   const [profiles, setProfiles] = useState<UserProfile[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [realAnalytics, setRealAnalytics] = useState<any>(null);
   const [staffCatalog, setStaffCatalog] = useState<any[]>([]);
   const [conductsList, setConductsList] = useState<any[]>([]);
+  const [auditedAdmissions, setAuditedAdmissions] = useState<any[]>([]);
   
   // Mural Form
   const [muralTitle, setMuralTitle] = useState('');
@@ -79,7 +83,8 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
         fetchGlobalRoster(monthYearRoster),
         fetchStaffCatalog(),
         fetchConducts(),
-        fetchDocuments()
+        fetchDocuments(),
+        fetchAuditedAdmissions()
       ]);
       
       if (results[0].status === 'fulfilled') setRealAnalytics(results[0].value);
@@ -89,6 +94,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
       if (results[4].status === 'fulfilled') setStaffCatalog(results[4].value as any[]);
       if (results[5].status === 'fulfilled') setConductsList(results[5].value as any[]);
       if (results[6].status === 'fulfilled') setDocuments(results[6].value as DocumentItem[]);
+      if (results[7].status === 'fulfilled') setAuditedAdmissions(results[7].value as any[]);
       
     } catch (err) {
       console.error("Erro ao carregar dados admin:", err);
@@ -98,6 +104,17 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
   };
 
   useEffect(() => { loadData(); }, [monthYearRoster, dashMonth, dashYear, currentTab]);
+
+  const handleNotifyUser = async (recipientId: string, patientName: string, missingFields: string[]) => {
+      if (!currentUser) return;
+      try {
+          const msg = `Auditoria de Admissão: Possui campos não preenchidos: ${missingFields.join(', ')}. Por favor, complete o registro para manter a qualidade dos dados.`;
+          await sendUserTask(currentUser.id, currentUser.full_name, recipientId, msg, patientName);
+          alert("Notificação enviada com sucesso!");
+      } catch (err) {
+          alert("Erro ao notificar usuário.");
+      }
+  };
 
   // Handlers Mural
   const handleCreateAnnouncement = async (e: React.FormEvent) => {
@@ -219,6 +236,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
          <nav className="flex-1 space-y-2">
             {[
               { id: 'dashboard', label: 'Indicadores', icon: 'fas fa-chart-bar' },
+              { id: 'auditoria', label: 'Auditoria de Dados', icon: 'fas fa-tasks' },
               { id: 'roster', label: 'Escala Mensal', icon: 'fas fa-calendar-alt' },
               { id: 'usuarios', label: 'Controle de Equipe', icon: 'fas fa-users-cog' },
               { id: 'biblioteca', label: 'Biblioteca', icon: 'fas fa-book-medical' },
@@ -260,6 +278,83 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
             </header>
             <ClinicalDashboard data={realAnalytics} periodLabel={`${monthName(dashMonth)} ${dashYear}`} />
           </div>
+        )}
+
+        {/* AUDITORIA DE DADOS */}
+        {currentTab === 'auditoria' && (
+            <div className="animate-fadeIn space-y-8">
+                <header className="mb-10">
+                    <h2 className="text-3xl font-display font-bold">Auditoria de Qualidade</h2>
+                    <p className="text-sm text-slate-400 font-bold uppercase tracking-widest mt-1">Status de preenchimento das admissões</p>
+                </header>
+                
+                <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border shadow-sm overflow-hidden">
+                    <table className="w-full text-left">
+                        <thead>
+                            <tr className="bg-slate-50 dark:bg-slate-950/50 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                <th className="px-6 py-5">Paciente</th>
+                                <th className="px-6 py-5">Responsável (Admissão)</th>
+                                <th className="px-6 py-5">Status / Campos Pendentes</th>
+                                <th className="px-6 py-5 text-right">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                            {auditedAdmissions.length > 0 ? auditedAdmissions.map((adm) => {
+                                const hasMissing = adm.missing_fields.length > 0;
+                                return (
+                                    <tr key={adm.id} className={`group transition-colors ${hasMissing ? 'bg-rose-50/20 dark:bg-rose-900/10' : 'hover:bg-slate-50/50'}`}>
+                                        <td className="px-6 py-5">
+                                            <div>
+                                                <p className="font-bold text-sm text-indigo-600 dark:text-indigo-400 uppercase tracking-tight">{adm.patient_name}</p>
+                                                <p className="text-[9px] text-slate-400 uppercase font-black">Posto {adm.posto} • Leito {adm.leito}</p>
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-5">
+                                            <div className="flex items-center gap-3">
+                                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-[10px] uppercase ${hasMissing ? 'bg-rose-100 text-rose-500' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-500'}`}>
+                                                    {adm.creator_name?.substring(0,2) || '??'}
+                                                </div>
+                                                <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{adm.creator_name || 'Desconhecido'}</span>
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-5">
+                                            {hasMissing ? (
+                                                <div className="flex flex-wrap gap-1">
+                                                    {adm.missing_fields.map((f: string) => (
+                                                        <span key={f} className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 text-[8px] font-black uppercase border border-rose-100">{f}</span>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <span className="flex items-center gap-2 text-emerald-500 text-[9px] font-black uppercase tracking-widest">
+                                                    <i className="fas fa-check-circle"></i> Registro Completo
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td className="px-6 py-5 text-right">
+                                            {hasMissing && (
+                                                <button 
+                                                    onClick={() => handleNotifyUser(adm.created_by, adm.patient_name, adm.missing_fields)}
+                                                    disabled={!adm.created_by}
+                                                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[9px] font-black uppercase tracking-widest shadow-md disabled:opacity-30 flex items-center gap-2 ml-auto transition-all active:scale-95"
+                                                >
+                                                    <i className="fas fa-bell"></i> Avisar Usuário
+                                                </button>
+                                            )}
+                                        </td>
+                                    </tr>
+                                );
+                            }) : (
+                                <tr>
+                                    <td colSpan={4} className="py-20 text-center text-slate-400 font-bold">
+                                        <i className="fas fa-database text-3xl mb-3 block opacity-20"></i>
+                                        Nenhuma admissão registrada no sistema.
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         )}
 
         {/* GESTÃO DE USUÁRIOS */}
@@ -310,7 +405,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
           </div>
         )}
 
-        {/* ESCALA GLOBAL - REFINAMENTO DO MODO MENSAL */}
+        {/* ESCALA GLOBAL */}
         {currentTab === 'roster' && (
           <div className="space-y-6 animate-fadeIn pb-20">
             <header className="flex flex-col xl:flex-row xl:items-center justify-between gap-6 bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm">
@@ -512,6 +607,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
           </div>
         )}
 
+        {/* BIBLIOTECA */}
         {currentTab === 'biblioteca' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 animate-fadeIn">
              <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm h-fit">
@@ -581,7 +677,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout }) => {
                    ))}
                 </div>
              </div>
-             <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm">
+             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm">
                 <h3 className="font-bold text-lg mb-6 text-emerald-600"><i className="fas fa-clipboard-check mr-2"></i> Condutas</h3>
                 <div className="flex gap-2 mb-6">
                    <input id="newCondName" placeholder="Frase..." className="flex-1 bg-slate-50 dark:bg-slate-950 p-4 rounded-xl text-sm" />

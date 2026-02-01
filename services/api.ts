@@ -1,5 +1,6 @@
 
-import { Announcement, DashboardData, DutyShift, ClinicalMetrics, DetailedPatientMetric, DocumentItem } from '../types';
+// Fix: Removed non-existent import DetailedPatientMetric from types.ts
+import { Announcement, DashboardData, DutyShift, ClinicalMetrics, DocumentItem, UserTask } from '../types';
 import { supabase } from '../lib/supabase';
 
 export const fetchProfiles = async () => {
@@ -26,6 +27,34 @@ export const updateUserProfile = async (
   const { data, error } = await supabase.from('profiles').update(updates).eq('id', userId).select();
   if (error) throw error;
   return data;
+};
+
+export const sendUserTask = async (senderId: string, senderName: string, recipientId: string, message: string, patientName?: string) => {
+  const { data, error } = await supabase.from('user_tasks').insert([{
+    sender_id: senderId,
+    sender_name: senderName,
+    recipient_id: recipientId,
+    message: message,
+    patient_name: patientName
+  }]).select();
+  if (error) throw error;
+  return data;
+};
+
+export const fetchMyPendingTasks = async (userId: string): Promise<UserTask[]> => {
+  const { data, error } = await supabase
+    .from('user_tasks')
+    .select('*')
+    .eq('recipient_id', userId)
+    .eq('is_read', false)
+    .order('created_at', { ascending: false });
+  if (error) return [];
+  return data || [];
+};
+
+export const markTaskAsRead = async (taskId: string) => {
+  const { error } = await supabase.from('user_tasks').update({ is_read: true }).eq('id', taskId);
+  if (error) throw error;
 };
 
 export const updateUserPassword = async (newPassword: string) => {
@@ -155,8 +184,6 @@ export const deleteDocument = async (id: string, filePath: string) => {
   if (error) throw error;
 };
 
-// --- ANALYTICS MELHORADO v2 ---
-
 export const fetchRealAnalytics = async (month: number, year: number, timeframe: 'mes' | 'trimestre' | 'ano' = 'mes') => {
   let startDate: Date;
   const endDate = new Date(year, month + 1, 0, 23, 59, 59);
@@ -182,7 +209,6 @@ export const fetchRealAnalytics = async (month: number, year: number, timeframe:
 
   if (activePatientsInRange.length === 0) return null;
 
-  // Variáveis de agregação
   let totalTimeToFirstTre = 0;
   let treCount = 0;
   let accidentalExtubations = 0;
@@ -203,12 +229,9 @@ export const fetchRealAnalytics = async (month: number, year: number, timeframe:
 
   const processedPatients = activePatientsInRange.map(adm => {
     const pEvos = evolutions.filter(e => e.admission_id === adm.id);
-    
-    // 1. Tempo em VM e Dias reais
     const vmDates = new Set(pEvos.filter(e => e.is_vm).map(e => e.created_at.split('T')[0]));
     const daysInVM = vmDates.size;
 
-    // 2. Tempo até 1º TRE
     if (adm.is_vm && adm.data_intubacao) {
       const firstTreEvo = pEvos.find(e => e.tre_elegivel);
       if (firstTreEvo && firstTreEvo.data_tre) {
@@ -220,7 +243,6 @@ export const fetchRealAnalytics = async (month: number, year: number, timeframe:
       }
     }
 
-    // 3. Extubação Acidental e Falhas
     pEvos.forEach(e => {
         if (e.houve_aspiracao) accidentalExtubations++;
         if (e.tre_elegivel === false && e.motivo_nao_tre) {
@@ -244,9 +266,8 @@ export const fetchRealAnalytics = async (month: number, year: number, timeframe:
     const initialFSS = adm.fss_score || 0;
     const finalFSS = lastEvo?.fss_score || initialFSS;
 
-    // Lógica de progresso funcional (Melhora se MRC sobe OU FSS desce)
     const mrcDiff = finalMRC - initialMRC;
-    const fssDiff = initialFSS - finalFSS; // Positivo se FSS diminuiu (melhora)
+    const fssDiff = initialFSS - finalFSS; 
 
     if (mrcDiff > 0 || fssDiff > 0) improvedFunc++;
     else if (mrcDiff < 0 || fssDiff < 0) worsenedFunc++;
@@ -332,6 +353,33 @@ export const fetchAdmissions = async (searchTerm?: string) => {
   const { data, error } = await query;
   if (error) throw error;
   return data;
+};
+
+export const fetchAuditedAdmissions = async () => {
+    const { data, error } = await supabase
+        .from('admissions')
+        .select('*')
+        .order('created_at', { ascending: false });
+    
+    if (error) throw error;
+
+    // Verificar campos faltantes em todas as admissões
+    const audited = data.map(adm => {
+        const missing = [];
+        if (!adm.birth_date) missing.push('Data Nasc.');
+        if (!adm.height_cm) missing.push('Estatura');
+        if (!adm.diagnostico) missing.push('Diagnóstico');
+        if (adm.fss_score === null || adm.fss_score === undefined) missing.push('Score FSS');
+        if (adm.mrc_score === null || adm.mrc_score === undefined) missing.push('Score MRC');
+        if (adm.is_vm === null || adm.is_vm === undefined) missing.push('Status VM');
+        
+        return {
+            ...adm,
+            missing_fields: missing
+        };
+    });
+
+    return audited;
 };
 
 export const fetchActivePatientByBed = async (posto: string, leito: string) => {
