@@ -1,3 +1,4 @@
+
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { updateUserProfile, updateUserPassword, uploadUserAvatar } from '../services/api';
@@ -8,9 +9,10 @@ interface Props {
   onClose: () => void;
   currentUser: UserProfile | null;
   onProfileUpdate: () => void;
+  mandatory?: boolean;
 }
 
-const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onProfileUpdate }) => {
+const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onProfileUpdate, mandatory = false }) => {
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('dados');
   
@@ -51,11 +53,7 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
     setLoading(true);
     
     try {
-      const objectUrl = URL.createObjectURL(file);
-      setAvatarUrl(objectUrl);
-
       const publicUrl = await uploadUserAvatar(currentUser.id, file);
-      
       await updateUserProfile(currentUser.id, { avatar_url: publicUrl });
       setAvatarUrl(publicUrl);
       onProfileUpdate();
@@ -69,6 +67,12 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) return;
+
+    if (mandatory && (!fullName || !phone || !registry || !avatarUrl || !specialty)) {
+      alert("Por favor, preencha todos os campos obrigatórios e adicione uma foto.");
+      return;
+    }
+
     setLoading(true);
     try {
       await updateUserProfile(currentUser.id, {
@@ -80,7 +84,7 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
         emergency_contact: emergencyContact
       });
       onProfileUpdate();
-      onClose();
+      if (!mandatory) onClose();
     } catch (error: any) {
       alert('Erro ao atualizar perfil: ' + error.message);
     } finally {
@@ -119,32 +123,44 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6">
       <div 
-        className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
-        onClick={onClose}
+        className="fixed inset-0 bg-slate-900/80 backdrop-blur-md transition-opacity" 
+        onClick={mandatory ? undefined : onClose}
       />
       
       <div className="relative bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-2xl w-full max-w-xl max-h-[90vh] overflow-hidden flex flex-col animate-fadeIn border border-white/20 z-10">
         
         {/* Header Decorativo Sutil */}
         <div className="relative h-20 bg-gradient-to-r from-indigo-600 to-purple-700 shrink-0">
-           <button 
-             onClick={onClose}
-             className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 text-white flex items-center justify-center transition-colors backdrop-blur-md z-20"
-           >
-             <i className="fas fa-times"></i>
-           </button>
+           {!mandatory && (
+             <button 
+               onClick={onClose}
+               className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 text-white flex items-center justify-center transition-colors backdrop-blur-md z-20"
+             >
+               <i className="fas fa-times"></i>
+             </button>
+           )}
         </div>
 
-        {/* Intro Section - Nome à esquerda, Avatar Grande à direita */}
+        {/* Intro Section */}
         <div className="px-10 py-8 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6 shrink-0 bg-white dark:bg-slate-800">
             <div className="flex-1 text-center sm:text-left mt-2">
-                <h2 className="text-3xl font-display font-black text-slate-800 dark:text-white leading-tight mb-2">{fullName}</h2>
-                <p className="text-base text-slate-500 dark:text-slate-400 font-bold mb-4">{currentUser?.email}</p>
+                {mandatory ? (
+                  <div className="mb-4">
+                    <h2 className="text-2xl font-display font-black text-indigo-600 leading-tight">Bem-vindo(a) ao Portal!</h2>
+                    <p className="text-sm text-slate-500 font-bold mt-1">Sua conta foi liberada. Complete seu perfil para acessar as ferramentas.</p>
+                  </div>
+                ) : (
+                  <>
+                    <h2 className="text-3xl font-display font-black text-slate-800 dark:text-white leading-tight mb-2">{fullName}</h2>
+                    <p className="text-base text-slate-500 dark:text-slate-400 font-bold mb-4">{currentUser?.email}</p>
+                  </>
+                )}
+                
                 <div className="flex flex-wrap justify-center sm:justify-start gap-2">
                     <span className="px-4 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 text-[11px] font-black uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
                         {currentUser?.role === 'admin' ? 'Administrador' : 'Fisioterapeuta'}
                     </span>
-                    {registry && (
+                    {registry && !mandatory && (
                       <span className="px-4 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 text-[11px] font-black uppercase tracking-widest border border-slate-100 dark:border-slate-700">
                           {registry}
                       </span>
@@ -154,12 +170,13 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
 
             {/* Avatar Grande à Direita */}
             <div className="relative group shrink-0">
-                <div className="w-32 h-32 rounded-[2rem] bg-slate-100 dark:bg-slate-700 p-1.5 shadow-2xl border-4 border-white dark:border-slate-800 overflow-hidden group-hover:scale-105 transition-transform duration-300">
+                <div className={`w-32 h-32 rounded-[2rem] bg-slate-100 dark:bg-slate-700 p-1.5 shadow-2xl border-4 ${mandatory && !avatarUrl ? 'border-rose-500 animate-pulse' : 'border-white dark:border-slate-800'} overflow-hidden group-hover:scale-105 transition-transform duration-300`}>
                     {avatarUrl ? (
                         <img src={avatarUrl} alt="Avatar" className="w-full h-full rounded-[1.5rem] object-cover" />
                     ) : (
-                        <div className="w-full h-full rounded-[1.5rem] bg-indigo-600 flex items-center justify-center text-white text-4xl font-black uppercase">
-                            {fullName?.substring(0, 2) || 'US'}
+                        <div className="w-full h-full rounded-[1.5rem] bg-slate-200 dark:bg-slate-600 flex flex-col items-center justify-center text-slate-400">
+                            <i className="fas fa-user text-3xl mb-1"></i>
+                            <span className="text-[8px] font-black uppercase tracking-tighter">Adicionar Foto</span>
                         </div>
                     )}
                 </div>
@@ -180,21 +197,23 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
             </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex px-10 border-b border-slate-100 dark:border-slate-700 shrink-0">
-            <button 
-              onClick={() => setActiveTab('dados')}
-              className={`pb-4 text-xs font-black uppercase tracking-widest transition-all border-b-4 ${activeTab === 'dados' ? 'text-indigo-600 border-indigo-600' : 'text-slate-400 border-transparent hover:text-slate-600'}`}
-            >
-                Dados Pessoais
-            </button>
-            <button 
-              onClick={() => setActiveTab('seguranca')}
-              className={`pb-4 text-xs font-black uppercase tracking-widest transition-all border-b-4 ml-10 ${activeTab === 'seguranca' ? 'text-indigo-600 border-indigo-600' : 'text-slate-400 border-transparent hover:text-slate-600'}`}
-            >
-                Segurança
-            </button>
-        </div>
+        {/* Tabs - Escondidas se obrigatório */}
+        {!mandatory && (
+          <div className="flex px-10 border-b border-slate-100 dark:border-slate-700 shrink-0">
+              <button 
+                onClick={() => setActiveTab('dados')}
+                className={`pb-4 text-xs font-black uppercase tracking-widest transition-all border-b-4 ${activeTab === 'dados' ? 'text-indigo-600 border-indigo-600' : 'text-slate-400 border-transparent hover:text-slate-600'}`}
+              >
+                  Dados Pessoais
+              </button>
+              <button 
+                onClick={() => setActiveTab('seguranca')}
+                className={`pb-4 text-xs font-black uppercase tracking-widest transition-all border-b-4 ml-10 ${activeTab === 'seguranca' ? 'text-indigo-600 border-indigo-600' : 'text-slate-400 border-transparent hover:text-slate-600'}`}
+              >
+                  Segurança
+              </button>
+          </div>
+        )}
 
         {/* Content */}
         <div className="p-10 bg-slate-50/50 dark:bg-slate-900/30 flex-1 overflow-y-auto">
@@ -203,6 +222,7 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
                     <div className="space-y-1.5">
                         <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Nome Completo</label>
                         <input 
+                            required
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
                             className="w-full px-5 py-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white transition-all shadow-sm"
@@ -213,6 +233,7 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Telefone / Celular</label>
                             <input 
+                                required
                                 value={phone}
                                 onChange={(e) => setPhone(e.target.value)}
                                 placeholder="(00) 00000-0000"
@@ -222,6 +243,7 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Registro (CREFITO)</label>
                             <input 
+                                required
                                 value={registry}
                                 onChange={(e) => setRegistry(e.target.value)}
                                 placeholder="123456-F"
@@ -234,6 +256,7 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Data Nascimento</label>
                             <input 
+                                required
                                 type="date"
                                 value={birthDate}
                                 onChange={(e) => setBirthDate(e.target.value)}
@@ -243,6 +266,7 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Especialidade</label>
                             <select 
+                                required
                                 value={specialty}
                                 onChange={(e) => setSpecialty(e.target.value)}
                                 className="w-full px-5 py-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white transition-all shadow-sm"
@@ -261,6 +285,7 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
                         <div className="relative">
                             <i className="fas fa-heartbeat absolute left-5 top-1/2 -translate-y-1/2 text-rose-400"></i>
                             <input 
+                                required
                                 value={emergencyContact}
                                 onChange={(e) => setEmergencyContact(e.target.value)}
                                 placeholder="Nome e Telefone"
@@ -270,20 +295,22 @@ const UserProfileModal: React.FC<Props> = ({ isOpen, onClose, currentUser, onPro
                     </div>
 
                     <div className="pt-6 flex justify-end gap-4">
-                        <button 
-                            type="button" 
-                            onClick={onClose}
-                            className="px-8 py-4 rounded-2xl text-xs font-black uppercase tracking-widest text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                        >
-                            Cancelar
-                        </button>
+                        {!mandatory && (
+                          <button 
+                              type="button" 
+                              onClick={onClose}
+                              className="px-8 py-4 rounded-2xl text-xs font-black uppercase tracking-widest text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                          >
+                              Cancelar
+                          </button>
+                        )}
                         <button 
                             type="submit" 
                             disabled={loading}
-                            className="px-10 py-4 rounded-2xl bg-indigo-600 text-white text-xs font-black uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition-all flex items-center gap-3 active:scale-95 disabled:opacity-50"
+                            className={`px-10 py-4 rounded-2xl bg-indigo-600 text-white text-xs font-black uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition-all flex items-center gap-3 active:scale-95 disabled:opacity-50 ${mandatory ? 'w-full justify-center' : ''}`}
                         >
                             {loading && <i className="fas fa-circle-notch fa-spin"></i>}
-                            Salvar Alterações
+                            {mandatory ? 'Concluir Meu Cadastro e Acessar' : 'Salvar Alterações'}
                         </button>
                     </div>
                 </form>

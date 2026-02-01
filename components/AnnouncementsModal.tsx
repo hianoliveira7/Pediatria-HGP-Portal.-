@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Announcement } from '../types';
 
@@ -11,7 +12,7 @@ interface Props {
 const AnnouncementsModal: React.FC<Props> = ({ isOpen, onClose, announcements, loading }) => {
   if (!isOpen) return null;
 
-  // Filtrar apenas avisos ativos para o usuário final
+  // Filtrar apenas avisos ativos (se for undefined ou null, assume ativo)
   const activeAnnouncements = announcements.filter(a => a.ativo !== false);
 
   const getPriorityColor = (priority: string) => {

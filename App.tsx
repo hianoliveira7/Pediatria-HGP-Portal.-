@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { fetchAnnouncements, fetchUserProfile } from './services/api.ts';
 import { Announcement, ResourceItem, UserProfile } from './types.ts';
 import { supabase } from './lib/supabase.ts';
@@ -64,6 +64,13 @@ const App: React.FC = () => {
     }
   };
 
+  // Lógica para verificar se o perfil está incompleto (onboarding)
+  const isProfileIncomplete = useMemo(() => {
+    if (!isLoggedIn || userRole === 'guest' || !currentUser) return false;
+    // Verifica campos obrigatórios no primeiro acesso
+    return !currentUser.professional_register || !currentUser.phone || !currentUser.avatar_url || !currentUser.specialty;
+  }, [isLoggedIn, userRole, currentUser]);
+
   useEffect(() => {
     const handleInitialSession = async () => {
       try {
@@ -101,43 +108,45 @@ const App: React.FC = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  // CARREGAR AVISOS E REALTIME
+  // REALTIME SYNC ENGINE
   useEffect(() => {
     if (!isLoggedIn) return;
 
-    const loadInitialAnnouncements = async () => {
-      setLoading(true);
+    const loadAnnouncements = async (showLoading = true) => {
+      if (showLoading) setLoading(true);
       try {
         const data = await fetchAnnouncements();
         setAnnouncements(data);
       } catch (err) {
         console.error("Erro ao carregar mural:", err);
       } finally {
-        setLoading(false);
+        if (showLoading) setLoading(false);
       }
     };
 
-    loadInitialAnnouncements();
+    loadAnnouncements();
 
     const channel = supabase
-      .channel('public:announcements')
+      .channel('announcements_realtime')
       .on(
         'postgres_changes',
-        { event: 'INSERT', table: 'announcements' },
+        { event: '*', table: 'announcements' },
         (payload) => {
-          const newItem = payload.new as any;
-          if (newItem.active) {
-            const formatted: Announcement = {
-              id: newItem.id,
-              titulo: newItem.title,
-              mensagem: newItem.message,
-              prioridade: newItem.priority,
-              ativo: newItem.active,
-              data: new Date(newItem.created_at).toLocaleDateString('pt-BR')
-            };
-            setInstantAviso(formatted);
-            setAnnouncements(prev => [formatted, ...prev]);
+          if (payload.eventType === 'INSERT') {
+            const newItem = payload.new as any;
+            if (newItem.active) {
+              const formatted: Announcement = {
+                id: newItem.id,
+                titulo: newItem.title,
+                mensagem: newItem.message,
+                prioridade: newItem.priority,
+                ativo: newItem.active,
+                data: new Date(newItem.created_at).toLocaleDateString('pt-BR')
+              };
+              setInstantAviso(formatted);
+            }
           }
+          loadAnnouncements(false);
         }
       )
       .subscribe();
@@ -363,7 +372,15 @@ const App: React.FC = () => {
       )}
 
       <AnnouncementsModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} announcements={announcements} loading={loading} />
-      <UserProfileModal isOpen={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} currentUser={currentUser} onProfileUpdate={() => validateAndFetchProfile(currentUser?.id || '')} />
+      
+      {/* Modal de Perfil - Forçado se incompleto (Onboarding) */}
+      <UserProfileModal 
+        isOpen={isProfileModalOpen || isProfileIncomplete} 
+        onClose={() => setIsProfileModalOpen(false)} 
+        currentUser={currentUser} 
+        onProfileUpdate={() => validateAndFetchProfile(currentUser?.id || '')} 
+        mandatory={isProfileIncomplete}
+      />
     </div>
   );
 };
