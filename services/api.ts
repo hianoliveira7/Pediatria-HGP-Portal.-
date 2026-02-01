@@ -30,20 +30,39 @@ export const updateUserProfile = async (
 };
 
 export const sendUserTask = async (senderId: string, senderName: string, recipientId: string, message: string, patientName?: string) => {
-  // Construção dinâmica do payload para evitar erros de colunas inexistentes ou valores undefined
+  // Payload base garantido
   const payload: any = {
     sender_id: senderId,
     sender_name: senderName,
     recipient_id: recipientId,
-    message: message
+    message: message,
+    is_read: false
   };
 
-  if (patientName) {
+  // Tenta incluir o nome do paciente se fornecido
+  if (patientName && patientName.trim() !== '') {
     payload.patient_name = patientName;
   }
 
-  const { data, error } = await supabase.from('user_tasks').insert([payload]).select();
-  if (error) throw error;
+  // Primeira tentativa: Envio completo
+  const { data, error } = await supabase.from('user_tasks').insert([payload]);
+  
+  if (error) {
+    // Caso o erro seja especificamente a falta da coluna 'patient_name' no banco do usuário
+    if (error.message.includes('patient_name') || error.code === '42703') {
+      const fallbackPayload = { ...payload };
+      delete fallbackPayload.patient_name; // Remove o campo problemático
+      
+      const { data: retryData, error: retryError } = await supabase
+        .from('user_tasks')
+        .insert([fallbackPayload]);
+        
+      if (retryError) throw retryError;
+      return retryData;
+    }
+    throw error;
+  }
+  
   return data;
 };
 

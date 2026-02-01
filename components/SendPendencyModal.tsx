@@ -27,6 +27,7 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [patients, setPatients] = useState<any[]>([]);
   const [selectedRecipient, setSelectedRecipient] = useState('');
+  const [selectedPosto, setSelectedPosto] = useState('');
   const [selectedPatientName, setSelectedPatientName] = useState('');
   const [selectedMessage, setSelectedMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -34,7 +35,6 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
 
   useEffect(() => {
     if (isOpen) {
-      // Carregar profissionais e pacientes simultaneamente
       Promise.all([
         fetchProfiles(),
         fetchAdmissions()
@@ -49,12 +49,12 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
     if (!selectedRecipient || !selectedMessage) return;
     setLoading(true);
     try {
-      // O 5º argumento agora envia o nome do paciente associado
       await sendUserTask(currentUserId, currentUserName, selectedRecipient, selectedMessage, selectedPatientName || undefined);
       setSuccess(true);
       setTimeout(() => {
         setSuccess(false);
         setSelectedRecipient('');
+        setSelectedPosto('');
         setSelectedPatientName('');
         setSelectedMessage('');
         onClose();
@@ -94,7 +94,6 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
           </div>
         ) : (
           <div className="space-y-5">
-            {/* Seletor de Destinatário */}
             <div className="space-y-2">
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Destinatário (Quem deve fazer)</label>
               <select 
@@ -109,22 +108,35 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
               </select>
             </div>
 
-            {/* NOVO: Seletor de Paciente */}
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Paciente Associado (Opcional)</label>
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Filtrar por Posto</label>
+              <select 
+                value={selectedPosto} 
+                onChange={e => { setSelectedPosto(e.target.value); setSelectedPatientName(''); }}
+                className="w-full p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border-none outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm"
+              >
+                <option value="">Todos os Postos</option>
+                <option value="A">Posto A</option>
+                <option value="B">Posto B</option>
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Paciente Associado</label>
               <select 
                 value={selectedPatientName} 
                 onChange={e => setSelectedPatientName(e.target.value)}
                 className="w-full p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border-none outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm"
               >
                 <option value="">Nenhum paciente específico</option>
-                {patients.map(p => (
-                  <option key={p.id} value={p.patient_name}>{p.patient_name} (Leito {p.leito})</option>
+                {patients
+                  .filter(p => !selectedPosto || p.posto === selectedPosto)
+                  .map(p => (
+                    <option key={p.id} value={p.patient_name}>{p.patient_name} (Leito {p.leito})</option>
                 ))}
               </select>
             </div>
 
-            {/* Seletor de Mensagem */}
             <div className="space-y-2">
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Tarefa / Pendência</label>
               <select 
