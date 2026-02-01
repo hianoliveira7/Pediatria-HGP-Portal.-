@@ -252,7 +252,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
           <i className="fas fa-check"></i>
         </div>
         <h2 className="text-3xl font-display font-bold text-slate-800 dark:text-white mb-2">{editingId ? 'Dados Atualizados!' : 'Admissão Concluída!'}</h2>
-        <p className="text-slate-500 dark:text-slate-400 font-medium">Registro salvo com sucesso no banco de dados.</p>
+        <p className="text-slate-600 dark:text-slate-300 font-medium">Registro salvo com sucesso no banco de dados.</p>
       </div>
     );
   }
@@ -271,10 +271,10 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
                 </div>
                 <div>
                   <h3 className="text-xl font-display font-bold text-slate-800 dark:text-white leading-tight">{selectedPatient.patient_name}</h3>
-                  <p className="text-[10px] font-black uppercase text-indigo-500 tracking-widest mt-1">Detalhes da Admissão</p>
+                  <p className="text-[10px] font-black uppercase text-indigo-500 dark:text-indigo-400 tracking-widest mt-1 font-sans">Detalhes da Admissão</p>
                 </div>
               </div>
-              <button onClick={() => setSelectedPatient(null)} className="w-10 h-10 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400 flex items-center justify-center transition-all">
+              <button onClick={() => setSelectedPatient(null)} className="w-10 h-10 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 flex items-center justify-center transition-all">
                 <i className="fas fa-times"></i>
               </button>
             </div>
@@ -282,25 +282,25 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
             <div className="flex-1 overflow-y-auto p-8 space-y-8 bg-white dark:bg-slate-800">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700">
-                  <p className="text-[9px] font-bold text-slate-400 uppercase mb-1">Leito</p>
-                  <p className="font-display font-bold text-slate-800 dark:text-white">Posto {selectedPatient.posto} - {selectedPatient.leito}</p>
+                  <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 font-sans">Leito</p>
+                  <p className="font-display font-bold text-slate-800 dark:text-slate-100">Posto {selectedPatient.posto} - {selectedPatient.leito}</p>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700">
-                  <p className="text-[9px] font-bold text-slate-400 uppercase mb-1">Idade</p>
-                  <p className="font-display font-bold text-slate-800 dark:text-white">{selectedPatient.age}</p>
+                  <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 font-sans">Idade</p>
+                  <p className="font-display font-bold text-slate-800 dark:text-slate-100">{selectedPatient.age}</p>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700">
-                  <p className="text-[9px] font-bold text-slate-400 uppercase mb-1">Estatura</p>
-                  <p className="font-display font-bold text-slate-800 dark:text-white">{selectedPatient.height_cm} cm</p>
+                  <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 font-sans">Estatura</p>
+                  <p className="font-display font-bold text-slate-800 dark:text-slate-100">{selectedPatient.height_cm} cm</p>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700">
-                  <p className="text-[9px] font-bold text-slate-400 uppercase mb-1">Peso Predito</p>
+                  <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 font-sans">Peso Predito</p>
                   <p className="font-display font-bold text-indigo-600 dark:text-indigo-400">{selectedPatient.peso_ideal_estimado} kg</p>
                 </div>
               </div>
 
               <div className="space-y-4">
-                <h4 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                <h4 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2 font-sans">
                   <i className="fas fa-lungs text-cyan-500"></i> Avaliação Respiratória
                 </h4>
                 <div className="p-6 rounded-3xl bg-cyan-50/30 dark:bg-cyan-900/10 border border-cyan-100 dark:border-cyan-800/50">
@@ -309,7 +309,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
                       <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${selectedPatient.is_vm ? 'bg-cyan-100 text-cyan-600' : 'bg-emerald-100 text-emerald-600'}`}>
                         {selectedPatient.is_vm ? 'Ventilação Mecânica' : 'Respiração Espontânea'}
                       </span>
-                      <div className="mt-3 text-slate-600 dark:text-slate-300 font-medium space-y-1">
+                      <div className="mt-3 text-slate-700 dark:text-slate-200 font-semibold space-y-1 font-sans">
                         {selectedPatient.is_vm ? (
                           <>
                             <p>Modo: {selectedPatient.modo_ventilatorio}</p>
@@ -323,13 +323,13 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
                     </div>
                     {selectedPatient.peso_ideal_estimado && (
                       <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-cyan-100 dark:border-cyan-800 flex flex-col justify-center text-center">
-                        <p className="text-[9px] font-bold text-slate-400 uppercase mb-1">VC Ideal (Protetivo)</p>
+                        <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 font-sans">VC Ideal (Protetivo)</p>
                         <div className="flex justify-around items-baseline">
-                          <div><span className="text-lg font-bold text-cyan-600">{selectedPatient.vc_ideal_6ml}</span><span className="text-[8px] ml-0.5">mL(6)</span></div>
+                          <div><span className="text-lg font-bold text-cyan-600">{selectedPatient.vc_ideal_6ml}</span><span className="text-[8px] ml-0.5 dark:text-slate-400">mL(6)</span></div>
                           <div className="h-4 w-px bg-slate-100 dark:bg-slate-800"></div>
-                          <div><span className="text-lg font-bold text-cyan-600">{selectedPatient.vc_ideal_7ml}</span><span className="text-[8px] ml-0.5">mL(7)</span></div>
+                          <div><span className="text-lg font-bold text-cyan-600">{selectedPatient.vc_ideal_7ml}</span><span className="text-[8px] ml-0.5 dark:text-slate-400">mL(7)</span></div>
                           <div className="h-4 w-px bg-slate-100 dark:bg-slate-800"></div>
-                          <div><span className="text-lg font-bold text-cyan-600">{selectedPatient.vc_ideal_8ml}</span><span className="text-[8px] ml-0.5">mL(8)</span></div>
+                          <div><span className="text-lg font-bold text-cyan-600">{selectedPatient.vc_ideal_8ml}</span><span className="text-[8px] ml-0.5 dark:text-slate-400">mL(8)</span></div>
                         </div>
                       </div>
                     )}
@@ -339,12 +339,12 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-4">
-                  <h4 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                  <h4 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2 font-sans">
                     <i className="fas fa-child text-emerald-500"></i> Funcionalidade (FSS)
                   </h4>
                   <div className="p-4 rounded-3xl bg-emerald-50/30 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800/50">
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">Score FSS</span>
+                      <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 font-sans">Score FSS</span>
                       <span className="text-xl font-display font-bold text-emerald-600">{selectedPatient.fss_score}/30</span>
                     </div>
                     <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -353,12 +353,12 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <h4 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                  <h4 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2 font-sans">
                     <i className="fas fa-dumbbell text-purple-500"></i> Força Muscular
                   </h4>
                   <div className="p-4 rounded-3xl bg-purple-50/30 dark:bg-purple-900/10 border border-purple-100 dark:border-purple-800/50">
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">MRC Score</span>
+                      <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 font-sans">MRC Score</span>
                       <span className="text-xl font-display font-bold text-purple-600">{selectedPatient.mrc_score}/60</span>
                     </div>
                     <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -369,20 +369,20 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
               </div>
 
               <div className="space-y-6">
-                <h4 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                <h4 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2 font-sans">
                   <i className="fas fa-history text-amber-500"></i> História Pregressa
                 </h4>
                 <div className="space-y-4">
                   <div className="p-5 rounded-3xl bg-amber-50/30 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-800/50">
-                    <p className="text-[10px] font-bold text-amber-600 uppercase mb-2">Hipótese Diagnóstica</p>
-                    <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-medium">{selectedPatient.diagnostico}</p>
+                    <p className="text-[10px] font-bold text-amber-600 dark:text-amber-500 uppercase mb-2 font-sans">Hipótese Diagnóstica</p>
+                    <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-bold font-sans">{selectedPatient.diagnostico}</p>
                   </div>
                 </div>
               </div>
             </div>
 
             <div className="shrink-0 p-6 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Registrado em: {new Date(selectedPatient.created_at).toLocaleString('pt-BR')}</span>
+              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase font-sans">Registrado em: {new Date(selectedPatient.created_at).toLocaleString('pt-BR')}</span>
               <div className="flex gap-3">
                   <button onClick={() => handleEditPatient(selectedPatient)} className="px-6 py-3 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-2xl font-bold text-sm shadow-sm transition-all flex items-center gap-2">
                     <i className="fas fa-edit"></i> Editar
@@ -403,7 +403,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
           <button 
             type="button"
             onClick={onBack}
-            className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:text-indigo-600"
+            className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 transition-colors"
           >
             <i className="fas fa-arrow-left"></i>
           </button>
@@ -411,7 +411,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
             <h2 className="text-3xl font-display font-bold text-slate-800 dark:text-white leading-none">
               {editingId ? 'Editar Admissão' : 'Admissão de Paciente'}
             </h2>
-            <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-2">
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-2 font-sans">
               {editingId ? 'Atualize os dados assistenciais' : 'Gestão de Avaliações Iniciais'}
             </p>
           </div>
@@ -420,13 +420,13 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
         <div className="flex bg-slate-200 dark:bg-slate-800 p-1.5 rounded-2xl w-full md:w-auto self-start md:self-center">
           <button 
             onClick={() => { setActiveTab('form'); resetForm(); }}
-            className={`flex-1 md:w-40 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${activeTab === 'form' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm' : 'text-slate-500'}`}
+            className={`flex-1 md:w-40 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${activeTab === 'form' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'}`}
           >
             <i className="fas fa-plus-circle"></i> Novo Registro
           </button>
           <button 
             onClick={() => setActiveTab('search')}
-            className={`flex-1 md:w-40 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${activeTab === 'search' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm' : 'text-slate-500'}`}
+            className={`flex-1 md:w-40 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${activeTab === 'search' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'}`}
           >
             <i className="fas fa-search"></i> Buscar
           </button>
@@ -434,30 +434,30 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
       </div>
 
       {activeTab === 'form' ? (
-        <form onSubmit={handleSubmit} className="space-y-8 pb-24">
+        <form onSubmit={handleSubmit} className="space-y-8 pb-24 font-sans">
           {/* IDENTIFICAÇÃO */}
-          <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 shadow-sm">
+          <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-500 flex items-center justify-center"><i className="fas fa-id-card"></i></div>
-              <h3 className="font-display font-bold text-xl">Identificação</h3>
+              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-500 dark:text-blue-400 flex items-center justify-center"><i className="fas fa-id-card"></i></div>
+              <h3 className="font-display font-bold text-xl text-slate-800 dark:text-white">Identificação</h3>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <div className="lg:col-span-2 space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">Nome Completo</label>
-                <input required value={patientName} onChange={e => setPatientName(e.target.value)} type="text" className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none" placeholder="Nome do paciente" />
+                <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Nome Completo</label>
+                <input required value={patientName} onChange={e => setPatientName(e.target.value)} type="text" className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-bold" placeholder="Nome do paciente" />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">Posto</label>
-                <select required value={posto} onChange={e => setPosto(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 outline-none">
+                <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Posto</label>
+                <select required value={posto} onChange={e => setPosto(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none text-slate-800 dark:text-slate-100 font-bold">
                   <option value="">Selecione...</option>
                   <option value="A">Posto A</option>
                   <option value="B">Posto B</option>
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">Leito</label>
-                <select required value={leito} onChange={e => setLeito(e.target.value)} disabled={!posto} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 outline-none disabled:opacity-50">
+                <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Leito</label>
+                <select required value={leito} onChange={e => setLeito(e.target.value)} disabled={!posto} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none text-slate-800 dark:text-slate-100 disabled:opacity-50 font-bold">
                   <option value="">Leito</option>
                   {posto === 'A' && Array.from({length: 10}, (_, i) => String(i + 1)).map(n => <option key={n} value={n}>{n}</option>)}
                   {posto === 'B' && Array.from({length: 10}, (_, i) => String(i + 11)).map(n => <option key={n} value={n}>{n}</option>)}
@@ -465,20 +465,20 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
               </div>
               
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">Data de Nascimento</label>
-                <input required type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 outline-none" />
+                <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Data de Nascimento</label>
+                <input required type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none text-slate-800 dark:text-slate-100 font-bold" />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-400 uppercase ml-1">Idade (Calculada)</label>
-                <input readOnly value={calculatedAge} className="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 text-slate-500 font-bold" placeholder="Auto..." />
+                <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase ml-1">Idade (Calculada)</label>
+                <input readOnly value={calculatedAge} className="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold" placeholder="Auto..." />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-indigo-500 uppercase ml-1">Altura Real (cm)</label>
-                <input required type="number" step="0.1" value={height} onChange={e => setHeight(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-indigo-50/50 dark:bg-slate-900 border border-indigo-200 focus:ring-2 focus:ring-indigo-500 outline-none font-bold" placeholder="Ex: 110" />
+                <label className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase ml-1">Altura Real (cm)</label>
+                <input required type="number" step="0.1" value={height} onChange={e => setHeight(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-indigo-50/50 dark:bg-slate-900 border border-indigo-200 dark:border-indigo-900 focus:ring-2 focus:ring-indigo-500 outline-none font-bold text-slate-800 dark:text-slate-100" placeholder="Ex: 110" />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">Gênero</label>
-                <select required value={gender} onChange={e => setGender(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 outline-none">
+                <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Gênero</label>
+                <select required value={gender} onChange={e => setGender(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none text-slate-800 dark:text-slate-100 font-bold">
                   <option value="">Selecione...</option>
                   <option value="M">Masculino</option>
                   <option value="F">Feminino</option>
@@ -509,26 +509,26 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
           </div>
 
           {/* AVALIAÇÃO MOTORA (FSS) */}
-          <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 shadow-sm">
+          <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-500 flex items-center justify-center"><i className="fas fa-child"></i></div>
-              <h3 className="font-display font-bold text-xl">Avaliação Funcional (FSS)</h3>
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-500 dark:text-emerald-400 flex items-center justify-center"><i className="fas fa-child"></i></div>
+              <h3 className="font-display font-bold text-xl text-slate-800 dark:text-white">Avaliação Funcional (FSS)</h3>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div className="space-y-3">
-                <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">Pediatric Functional Status Scale (FSS)</label>
-                <select required value={fssScore} onChange={e => setFssScore(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 outline-none focus:ring-2 focus:ring-emerald-500 font-bold">
+                <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Pediatric Functional Status Scale (FSS)</label>
+                <select required value={fssScore} onChange={e => setFssScore(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-emerald-500 font-bold text-slate-800 dark:text-slate-100">
                   <option value="">Selecione o Score Total (6-30)</option>
                   {Array.from({ length: 25 }, (_, i) => i + 6).map(val => (
                      <option key={val} value={val}>{val} pontos {val === 6 ? '(Normal)' : val >= 25 ? '(Disfunção Grave)' : ''}</option>
                   ))}
                 </select>
-                <p className="text-[10px] text-slate-400 italic">Domínios: Mental, Sensorial, Comunicação, Motora, Alimentação e Respiratória.</p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 italic">Domínios: Mental, Sensorial, Comunicação, Motora, Alimentação e Respiratória.</p>
               </div>
               <div className="space-y-3">
-                <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">Força Muscular (MRC Score)</label>
-                <select required value={mrcScore} onChange={e => setMrcScore(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 outline-none font-bold">
+                <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Força Muscular (MRC Score)</label>
+                <select required value={mrcScore} onChange={e => setMrcScore(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none font-bold text-slate-800 dark:text-slate-100">
                   <option value="">MRC (0-60)</option>
                   {Array.from({ length: 13 }, (_, i) => i * 5).map(val => <option key={val} value={val}>{val} pts</option>)}
                   <option value="60">60 pts (Normal)</option>
@@ -538,47 +538,47 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
           </div>
 
           {/* AVALIAÇÃO RESPIRATÓRIA */}
-          <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 shadow-sm">
+          <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-cyan-50 dark:bg-cyan-900/20 text-cyan-500 flex items-center justify-center"><i className="fas fa-lungs"></i></div>
-              <h3 className="font-display font-bold text-xl">Avaliação Respiratória</h3>
+              <div className="w-10 h-10 rounded-xl bg-cyan-50 dark:bg-cyan-900/20 text-cyan-500 dark:text-cyan-400 flex items-center justify-center"><i className="fas fa-lungs"></i></div>
+              <h3 className="font-display font-bold text-xl text-slate-800 dark:text-white">Avaliação Respiratória</h3>
             </div>
             
             <div className="space-y-8">
               <div className="space-y-4">
-                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase block">Está em Ventilação Mecânica?</label>
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase block">Está em Ventilação Mecânica?</label>
                 <div className="flex gap-4">
-                  <button type="button" onClick={() => setIsVM(true)} className={`flex-1 py-4 rounded-2xl font-bold border-2 transition-all ${isVM === true ? 'bg-cyan-600 border-cyan-600 text-white shadow-lg' : 'bg-slate-50 border-slate-200 text-slate-400'}`}>SIM</button>
-                  <button type="button" onClick={() => { setIsVM(false); setHasOtherDevice(null); }} className={`flex-1 py-4 rounded-2xl font-bold border-2 transition-all ${isVM === false ? 'bg-slate-800 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-400'}`}>NÃO</button>
+                  <button type="button" onClick={() => setIsVM(true)} className={`flex-1 py-4 rounded-2xl font-bold border-2 transition-all ${isVM === true ? 'bg-cyan-600 border-cyan-600 text-white shadow-lg' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'}`}>SIM</button>
+                  <button type="button" onClick={() => { setIsVM(false); setHasOtherDevice(null); }} className={`flex-1 py-4 rounded-2xl font-bold border-2 transition-all ${isVM === false ? 'bg-slate-800 border-slate-800 text-white' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'}`}>NÃO</button>
                 </div>
               </div>
 
               {isVM === true && (
-                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 p-8 bg-cyan-50/50 dark:bg-cyan-900/10 rounded-3xl border border-cyan-100 animate-fadeIn">
+                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 p-8 bg-cyan-50/50 dark:bg-cyan-900/10 rounded-3xl border border-cyan-100 dark:border-cyan-800 animate-fadeIn">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-cyan-600 uppercase ml-1">Modo</label>
-                    <select required value={modoVentilatorio} onChange={e => setModoVentilatorio(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-cyan-200 outline-none font-bold">
+                    <label className="text-[10px] font-bold text-cyan-700 dark:text-cyan-400 uppercase ml-1">Modo</label>
+                    <select required value={modoVentilatorio} onChange={e => setModoVentilatorio(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-cyan-200 dark:border-cyan-800 outline-none font-bold text-slate-800 dark:text-slate-100">
                       <option value="">...</option>
                       <option value="PCV">PCV</option><option value="VCV">VCV</option><option value="PSV">PSV</option><option value="SIMV">SIMV</option><option value="PRVC">PRVC</option>
                     </select>
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-cyan-600 uppercase ml-1">Data IOT</label>
-                    <input required value={dataIntubacao} onChange={e => setDataIntubacao(e.target.value)} type="date" className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-cyan-200 outline-none" />
+                    <label className="text-[10px] font-bold text-cyan-700 dark:text-cyan-400 uppercase ml-1">Data IOT</label>
+                    <input required value={dataIntubacao} onChange={e => setDataIntubacao(e.target.value)} type="date" className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-cyan-200 dark:border-cyan-800 outline-none text-slate-800 dark:text-slate-100" />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-cyan-600 uppercase ml-1">№ TOT</label>
-                    <input required value={ettNumber} onChange={e => setEttNumber(e.target.value)} type="number" step="0.5" className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-cyan-200 outline-none font-bold" placeholder="№" />
+                    <label className="text-[10px] font-bold text-cyan-700 dark:text-cyan-400 uppercase ml-1">№ TOT</label>
+                    <input required value={ettNumber} onChange={e => setEttNumber(e.target.value)} type="number" step="0.5" className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-cyan-200 dark:border-cyan-800 outline-none font-bold text-slate-800 dark:text-slate-100" placeholder="№" />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-cyan-600 uppercase ml-1">Rima (cm)</label>
-                    <input required value={rimaLabial} onChange={e => setRimaLabial(e.target.value)} type="number" step="0.5" className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-cyan-200 outline-none font-bold" placeholder="cm" />
+                    <label className="text-[10px] font-bold text-cyan-700 dark:text-cyan-400 uppercase ml-1">Rima (cm)</label>
+                    <input required value={rimaLabial} onChange={e => setRimaLabial(e.target.value)} type="number" step="0.5" className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-cyan-200 dark:border-cyan-800 outline-none font-bold text-slate-800 dark:text-slate-100" placeholder="cm" />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-cyan-600 uppercase ml-1">Cuff</label>
+                    <label className="text-[10px] font-bold text-cyan-700 dark:text-cyan-400 uppercase ml-1">Cuff</label>
                     <div className="flex gap-1">
-                      <button type="button" onClick={() => setHasCuff(true)} className={`flex-1 py-3 rounded-lg text-[9px] font-black border transition-all ${hasCuff === true ? 'bg-cyan-600 text-white' : 'bg-white text-slate-400'}`}>SIM</button>
-                      <button type="button" onClick={() => setHasCuff(false)} className={`flex-1 py-3 rounded-lg text-[9px] font-black border transition-all ${hasCuff === false ? 'bg-slate-800 text-white' : 'bg-white text-slate-400'}`}>NÃO</button>
+                      <button type="button" onClick={() => setHasCuff(true)} className={`flex-1 py-3 rounded-lg text-[9px] font-black border transition-all ${hasCuff === true ? 'bg-cyan-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>SIM</button>
+                      <button type="button" onClick={() => setHasCuff(false)} className={`flex-1 py-3 rounded-lg text-[9px] font-black border transition-all ${hasCuff === false ? 'bg-slate-800 dark:bg-slate-700 text-white' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>NÃO</button>
                     </div>
                   </div>
                 </div>
@@ -586,14 +586,14 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
 
               {isVM === false && (
                 <div className="space-y-6 animate-fadeIn">
-                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase block">Outro dispositivo de O2?</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase block">Outro dispositivo de O2?</label>
                   <div className="flex gap-4">
-                    <button type="button" onClick={() => setHasOtherDevice(true)} className={`flex-1 py-4 rounded-2xl font-bold border-2 transition-all ${hasOtherDevice === true ? 'bg-indigo-600 border-indigo-600 text-white shadow-md' : 'bg-slate-50 border-slate-200 text-slate-400'}`}>SIM</button>
-                    <button type="button" onClick={() => { setHasOtherDevice(false); setOutroDispositivo(''); }} className={`flex-1 py-4 rounded-2xl font-bold border-2 transition-all ${hasOtherDevice === false ? 'bg-emerald-600 border-emerald-600 text-white shadow-md' : 'bg-slate-50 border-slate-200 text-slate-400'}`}>NÃO (AA)</button>
+                    <button type="button" onClick={() => setHasOtherDevice(true)} className={`flex-1 py-4 rounded-2xl font-bold border-2 transition-all ${hasOtherDevice === true ? 'bg-indigo-600 border-indigo-600 text-white shadow-md' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'}`}>SIM</button>
+                    <button type="button" onClick={() => { setHasOtherDevice(false); setOutroDispositivo(''); }} className={`flex-1 py-4 rounded-2xl font-bold border-2 transition-all ${hasOtherDevice === false ? 'bg-emerald-600 border-emerald-600 text-white shadow-md' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'}`}>NÃO (AA)</button>
                   </div>
                   {hasOtherDevice === true && (
-                    <div className="p-6 bg-indigo-50/50 dark:bg-indigo-900/10 rounded-3xl border border-indigo-100 animate-fadeIn">
-                      <select required value={outroDispositivo} onChange={e => setOutroDispositivo(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 outline-none">
+                    <div className="p-6 bg-indigo-50/50 dark:bg-indigo-900/10 rounded-3xl border border-indigo-100 dark:border-indigo-800 animate-fadeIn">
+                      <select required value={outroDispositivo} onChange={e => setOutroDispositivo(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 outline-none text-slate-800 dark:text-slate-100 font-bold">
                         <option value="">Selecione...</option>
                         <option value="Cateter Nasal">Cateter Nasal</option><option value="Máscara Facial">Máscara Facial</option><option value="VNI">VNI</option><option value="CAFN">CAFN</option><option value="TQT (O2)">TQT com O2</option>
                       </select>
@@ -604,43 +604,43 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 shadow-sm">
+          <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-500 flex items-center justify-center"><i className="fas fa-history"></i></div>
-              <h3 className="font-display font-bold text-xl">História Clínica</h3>
+              <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-500 dark:text-amber-400 flex items-center justify-center"><i className="fas fa-history"></i></div>
+              <h3 className="font-display font-bold text-xl text-slate-800 dark:text-white">História Clínica</h3>
             </div>
             <div className="space-y-6">
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">Hipótese Diagnóstica</label>
-                <textarea required value={diagnostico} onChange={e => setDiagnostico(e.target.value)} rows={3} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 outline-none resize-none" placeholder="Motivo da internação..." />
+                <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Hipótese Diagnóstica</label>
+                <textarea required value={diagnostico} onChange={e => setDiagnostico(e.target.value)} rows={3} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none resize-none text-slate-800 dark:text-slate-100 font-bold placeholder:text-slate-400 dark:placeholder:text-slate-500" placeholder="Motivo da internação..." />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-500 uppercase ml-1">Comorbidades</label>
-                <textarea value={comorbidades} onChange={e => setComorbidades(e.target.value)} rows={2} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 outline-none resize-none" placeholder="Antecedentes..." />
+                <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Comorbidades</label>
+                <textarea value={comorbidades} onChange={e => setComorbidades(e.target.value)} rows={2} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none resize-none text-slate-800 dark:text-slate-100 font-bold placeholder:text-slate-400 dark:placeholder:text-slate-500" placeholder="Antecedentes..." />
               </div>
             </div>
           </div>
 
-          {errorMsg && <div className="p-4 bg-red-50 text-red-600 rounded-2xl font-bold flex items-center gap-3 animate-wiggle"><i className="fas fa-exclamation-triangle"></i>{errorMsg}</div>}
+          {errorMsg && <div className="p-4 bg-red-50 dark:bg-rose-900/20 text-red-600 dark:text-rose-400 rounded-2xl font-bold flex items-center gap-3 animate-wiggle border border-red-100 dark:border-rose-900/50"><i className="fas fa-exclamation-triangle"></i>{errorMsg}</div>}
 
           <div className="flex items-center justify-end gap-4">
-            <button type="button" onClick={onBack} className="px-8 py-4 rounded-2xl font-bold text-slate-500 hover:bg-slate-100 transition-all">Descartar</button>
-            <button type="submit" disabled={isSubmitting || isVM === null} className="px-12 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold shadow-xl flex items-center gap-3 transition-all disabled:opacity-30">
+            <button type="button" onClick={onBack} className="px-8 py-4 rounded-2xl font-bold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all uppercase text-xs">Descartar</button>
+            <button type="submit" disabled={isSubmitting || isVM === null} className="px-12 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold shadow-xl flex items-center gap-3 transition-all disabled:opacity-30 uppercase text-xs tracking-widest">
               {isSubmitting ? <><i className="fas fa-circle-notch fa-spin"></i> Salvando...</> : <><i className="fas fa-save"></i> {editingId ? 'Atualizar' : 'Finalizar Admissão'}</>}
             </button>
           </div>
         </form>
       ) : (
-        <div className="space-y-6 pb-24 animate-fadeIn">
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-slate-200 shadow-sm">
+        <div className="space-y-6 pb-24 animate-fadeIn font-sans">
+          <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-700 shadow-sm">
             <div className="relative mb-8">
-              <i className="fas fa-search absolute left-5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-              <input type="text" placeholder="Buscar paciente..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="w-full pl-14 pr-6 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500 transition-all" />
+              <i className="fas fa-search absolute left-5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400"></i>
+              <input type="text" placeholder="Buscar paciente..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="w-full pl-14 pr-6 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-slate-800 dark:text-slate-100 font-bold" />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
-                  <tr className="text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-700">
+                  <tr className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-700">
                     <th className="px-4 py-4">Paciente</th>
                     <th className="px-4 py-4">Posto / Leito</th>
                     <th className="px-4 py-4">Suporte</th>
@@ -651,16 +651,23 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
                   {isLoadingList ? <tr><td colSpan={4} className="py-20 text-center"><i className="fas fa-circle-notch fa-spin text-3xl text-indigo-500"></i></td></tr> :
                    admissionsList.length > 0 ? admissionsList.map((adm) => (
                     <tr key={adm.id} className="group hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
-                      <td className="px-4 py-4"><p className="font-bold text-base dark:text-white leading-tight">{adm.patient_name}</p><p className="text-[10px] text-slate-400 font-bold uppercase">{adm.age} | {adm.gender}</p></td>
-                      <td className="px-4 py-4"><span className="text-xs font-bold text-slate-600 dark:text-slate-300">P-{adm.posto} L-{adm.leito}</span></td>
+                      <td className="px-4 py-4">
+                        <p className="font-bold text-base text-slate-800 dark:text-slate-100 leading-tight">{adm.patient_name}</p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">{adm.age} | {adm.gender}</p>
+                      </td>
+                      <td className="px-4 py-4"><span className="text-xs font-bold text-slate-700 dark:text-slate-200">P-{adm.posto} L-{adm.leito}</span></td>
                       <td className="px-4 py-4">
                         <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${adm.is_vm ? 'bg-cyan-100 text-cyan-600' : 'bg-emerald-100 text-emerald-600'}`}>
                           {adm.is_vm ? (adm.modo_ventilatorio || 'VM') : (adm.other_device || 'AA')}
                         </span>
                       </td>
-                      <td className="px-4 py-4 text-right"><button onClick={() => setSelectedPatient(adm)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-100 text-slate-400 hover:text-indigo-500"><i className="fas fa-eye"></i></button></td>
+                      <td className="px-4 py-4 text-right">
+                        <button onClick={() => setSelectedPatient(adm)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:shadow-md transition-all">
+                          <i className="fas fa-eye"></i>
+                        </button>
+                      </td>
                     </tr>
-                  )) : <tr><td colSpan={4} className="py-20 text-center text-slate-400 italic">Nenhum registro encontrado.</td></tr>}
+                  )) : <tr><td colSpan={4} className="py-20 text-center text-slate-500 dark:text-slate-400 italic font-bold">Nenhum registro encontrado.</td></tr>}
                 </tbody>
               </table>
             </div>

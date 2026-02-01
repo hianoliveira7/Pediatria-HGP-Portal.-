@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { fetchAdmissions, saveEvolution, fetchStaffCatalog, fetchConducts, fetchLastEvolution, updateAdmission } from '../services/api';
@@ -386,22 +387,22 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
         <div className="max-w-3xl mx-auto w-full space-y-8">
           <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-2xl relative overflow-hidden">
             <div className="flex items-center justify-between mb-8">
-              <div><h2 className="text-2xl font-display font-bold text-slate-800 dark:text-white">Relatório Gerado</h2><p className="text-xs text-slate-400 font-bold mt-2 uppercase tracking-widest">SBAR Pronto para Cópia</p></div>
-              <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center text-2xl"><i className="fas fa-clipboard-check"></i></div>
+              <div><h2 className="text-2xl font-display font-bold text-slate-800 dark:text-white">Relatório Gerado</h2><p className="text-xs text-slate-500 dark:text-slate-400 font-bold mt-2 uppercase tracking-widest font-sans">SBAR Pronto para Cópia</p></div>
+              <div className="w-14 h-14 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-2xl flex items-center justify-center text-2xl"><i className="fas fa-clipboard-check"></i></div>
             </div>
             <div className="relative group">
-              <pre className="w-full p-8 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-3xl text-[13px] font-mono leading-relaxed text-slate-700 dark:text-slate-300 overflow-x-auto whitespace-pre-wrap max-h-[600px]">{reportText}</pre>
-              <button onClick={() => { navigator.clipboard.writeText(reportText); setCopied(true); setTimeout(() => setCopied(false), 2000); }} className={`absolute top-4 right-4 px-6 py-3 rounded-xl font-bold text-xs uppercase transition-all shadow-lg ${copied ? 'bg-emerald-50 text-white' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}>{copied ? <><i className="fas fa-check mr-2"></i> Copiado!</> : <><i className="fas fa-copy mr-2"></i> Copiar SBAR</>}</button>
+              <pre className="w-full p-8 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-3xl text-[13px] font-mono leading-relaxed text-slate-800 dark:text-slate-200 overflow-x-auto whitespace-pre-wrap max-h-[600px]">{reportText}</pre>
+              <button onClick={() => { navigator.clipboard.writeText(reportText); setCopied(true); setTimeout(() => setCopied(false), 2000); }} className={`absolute top-4 right-4 px-6 py-3 rounded-xl font-bold text-xs uppercase transition-all shadow-lg ${copied ? 'bg-emerald-500 text-white' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}>{copied ? <><i className="fas fa-check mr-2"></i> Copiado!</> : <><i className="fas fa-copy mr-2"></i> Copiar SBAR</>}</button>
             </div>
             
             <div className="flex flex-col sm:flex-row gap-4 mt-8">
-              <button onClick={handleNewEvolution} className="flex-1 py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase hover:bg-indigo-700 transition-all shadow-lg order-1 sm:order-3">
+              <button onClick={handleNewEvolution} className="flex-1 py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase hover:bg-indigo-700 transition-all shadow-lg order-1 sm:order-3 font-sans">
                  <i className="fas fa-plus-circle mr-2"></i> Nova Evolução
               </button>
-              <button onClick={() => setShowReport(false)} className="flex-1 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-bold text-xs uppercase hover:bg-slate-50 transition-all order-2 sm:order-2">
+              <button onClick={() => setShowReport(false)} className="flex-1 py-4 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-white rounded-2xl font-bold text-xs uppercase hover:bg-slate-50 dark:hover:bg-slate-600 transition-all order-2 sm:order-2 font-sans">
                  <i className="fas fa-pen mr-2"></i> Editar
               </button>
-              <button onClick={onBack} className="flex-1 py-4 bg-slate-900 text-white rounded-2xl font-bold text-xs uppercase hover:bg-slate-800 transition-all order-3 sm:order-1">
+              <button onClick={onBack} className="flex-1 py-4 bg-slate-900 dark:bg-black text-white rounded-2xl font-bold text-xs uppercase hover:bg-slate-800 transition-all order-3 sm:order-1 font-sans">
                  <i className="fas fa-home mr-2"></i> Menu Principal
               </button>
             </div>
@@ -411,7 +412,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     );
   }
 
-  // Lista final de condutas
   const finalMotorConducts = dynamicConducts.filter(c => c.type === 'motora').length > 0 
     ? dynamicConducts.filter(c => c.type === 'motora').map(c => c.name)
     : CONDUTAS_MOTORAS;
@@ -431,10 +431,10 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
   ];
 
   return (
-    <div className="flex flex-col h-full animate-fadeIn pb-24 relative">
+    <div className="flex flex-col h-full animate-fadeIn pb-24 relative font-sans">
       <div className="flex flex-wrap gap-2 mb-8 bg-white/40 dark:bg-slate-900/40 p-2 rounded-2xl border border-white/20 sticky top-0 z-40 backdrop-blur-md">
         {navItems.map(item => (
-          <button key={item.id} type="button" onClick={() => setActiveSection(item.id)} className={`flex-1 min-w-[100px] py-3 px-3 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 border-2 ${activeSection === item.id ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg scale-[1.02]' : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700 text-slate-400 hover:border-indigo-200'}`}>
+          <button key={item.id} type="button" onClick={() => setActiveSection(item.id)} className={`flex-1 min-w-[100px] py-3 px-3 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 border-2 ${activeSection === item.id ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg scale-[1.02]' : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-indigo-200'}`}>
             <i className={item.icon}></i> <span className="hidden sm:inline">{item.label}</span>
           </button>
         ))}
@@ -444,17 +444,17 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
         {activeSection === 'identificacao' && (
           <div className="space-y-6 animate-slideUp">
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
-              <h3 className="text-xl font-display font-bold text-indigo-600 mb-8 flex items-center gap-3">Identificação e Equipe</h3>
+              <h3 className="text-xl font-display font-bold text-indigo-600 dark:text-indigo-400 mb-8 flex items-center gap-3">Identificação e Equipe</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
                 <div className="relative">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 block">Buscar Paciente</label>
+                  <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-2 block">Buscar Paciente</label>
                   {!selectedPatient ? (
                     <div className="relative">
-                      <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Nome do paciente..." />
+                      <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 font-bold" placeholder="Nome do paciente..." />
                       {showSuggestions && suggestions.length > 0 && (
-                        <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-800 border border-slate-100 rounded-2xl shadow-2xl z-50 overflow-hidden">
+                        <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl shadow-2xl z-50 overflow-hidden">
                           {suggestions.map(p => (
-                            <button key={p.id} type="button" onClick={() => setSelectedPatient(p)} className="w-full px-5 py-4 text-left hover:bg-indigo-50 dark:hover:bg-indigo-900/20 border-b last:border-0 font-bold text-sm dark:text-white">{p.patient_name} (Leito {p.leito})</button>
+                            <button key={p.id} type="button" onClick={() => setSelectedPatient(p)} className="w-full px-5 py-4 text-left hover:bg-indigo-50 dark:hover:bg-indigo-900/40 border-b dark:border-slate-700 last:border-0 font-bold text-sm text-slate-800 dark:text-white">{p.patient_name} (Leito {p.leito})</button>
                           ))}
                         </div>
                       )}
@@ -464,7 +464,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                       <div className="flex items-center justify-between">
                         <div>
                           <span className="font-bold text-slate-800 dark:text-white text-lg leading-tight block">{selectedPatient.patient_name}</span>
-                          <p className="text-[10px] font-black text-indigo-600 uppercase tracking-widest mt-0.5">Leito {selectedPatient.leito} • Posto {selectedPatient.posto}</p>
+                          <p className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mt-0.5">Leito {selectedPatient.leito} • Posto {selectedPatient.posto}</p>
                         </div>
                         <button type="button" onClick={() => setSelectedPatient(null)} className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-rose-500 hover:bg-rose-50 transition-all">
                           <i className="fas fa-times"></i>
@@ -475,7 +475,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                            <i className="fas fa-file-medical-alt text-indigo-400 mt-1 shrink-0"></i>
                            <div>
                               <p className="text-[9px] font-black text-indigo-400 uppercase tracking-tighter mb-0.5">Diagnóstico de Admissão</p>
-                              <p className="text-xs font-bold text-slate-600 dark:text-slate-300 leading-relaxed italic line-clamp-3">{selectedPatient.diagnostico || 'Não informado.'}</p>
+                              <p className="text-xs font-bold text-slate-700 dark:text-slate-200 leading-relaxed italic line-clamp-3">{selectedPatient.diagnostico || 'Não informado.'}</p>
                            </div>
                         </div>
                       </div>
@@ -483,10 +483,10 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                   )}
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 block">Turno da Evolução</label>
-                  <div className="flex gap-2 bg-slate-100 dark:bg-slate-900 p-1.5 rounded-2xl">
+                  <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-2 block">Turno da Evolução</label>
+                  <div className="flex gap-2 bg-slate-100 dark:bg-slate-950 p-1.5 rounded-2xl">
                      {['Dia', 'Noite'].map(t => (
-                        <button key={t} type="button" onClick={() => setTurno(t)} className={`flex-1 py-3 rounded-xl font-bold text-xs uppercase transition-all ${turno === t ? 'bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-white' : 'text-slate-400 hover:text-slate-600'}`}>{t}</button>
+                        <button key={t} type="button" onClick={() => setTurno(t)} className={`flex-1 py-3 rounded-xl font-bold text-xs uppercase transition-all ${turno === t ? 'bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700'}`}>{t}</button>
                      ))}
                   </div>
                 </div>
@@ -495,15 +495,15 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                 <div className="space-y-8 animate-fadeIn">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-slate-100 dark:border-slate-700">
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Médico Responsável</label>
-                      <select value={medico} onChange={e => setMedico(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-950 border border-slate-100 rounded-2xl text-sm font-bold outline-none dark:text-white">
+                      <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest ml-1">Médico Responsável</label>
+                      <select value={medico} onChange={e => setMedico(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-2xl text-sm font-bold outline-none text-slate-800 dark:text-slate-100">
                         <option value="">{isStaffLoading ? "Carregando..." : doctorsList.length === 0 ? "Nenhum médico cadastrado (Vá em ADM)" : "Selecione um médico..."}</option>
                         {doctorsList.map(doc => <option key={doc.id} value={doc.name}>{doc.name}</option>)}
                       </select>
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Enfermeiro Responsável</label>
-                      <select value={enfermeiro} onChange={e => setEnfermeiro(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-955 border border-slate-100 rounded-2xl text-sm font-bold outline-none dark:text-white">
+                      <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest ml-1">Enfermeiro Responsável</label>
+                      <select value={enfermeiro} onChange={e => setEnfermeiro(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-2xl text-sm font-bold outline-none text-slate-800 dark:text-slate-100">
                         <option value="">{isStaffLoading ? "Carregando..." : nursesList.length === 0 ? "Nenhum enfermeiro cadastrado (Vá em ADM)" : "Selecione um enfermeiro..."}</option>
                         {nursesList.map(nur => <option key={nur.id} value={nur.name}>{nur.name}</option>)}
                       </select>
@@ -511,7 +511,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                   </div>
                 </div>
               )}
-              <button type="button" onClick={() => setActiveSection('avaliacao')} className="mt-12 w-full py-4 bg-slate-900 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-slate-800 transition-all disabled:opacity-30" disabled={!selectedPatient || !turno}>Próxima Etapa</button>
+              <button type="button" onClick={() => setActiveSection('avaliacao')} className="mt-12 w-full py-4 bg-slate-900 dark:bg-black text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-slate-800 transition-all disabled:opacity-30 tracking-widest" disabled={!selectedPatient || !turno}>Próxima Etapa</button>
             </div>
           </div>
         )}
@@ -519,20 +519,20 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
         {activeSection === 'avaliacao' && (
           <div className="space-y-8 animate-slideUp">
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
-              <h4 className="text-[11px] font-black text-indigo-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-brain"></i> Avaliação Neurológica</h4>
+              <h4 className="text-[11px] font-black text-indigo-500 dark:text-indigo-400 uppercase mb-8 flex items-center gap-2"><i className="fas fa-brain"></i> Avaliação Neurológica</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div>
-                   <label className="text-[10px] font-bold text-slate-400 uppercase block mb-4">Paciente Sedado?</label>
+                   <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-4">Paciente Sedado?</label>
                    <div className="flex gap-4">
-                       <button type="button" onClick={() => setIsSedated(true)} className={`flex-1 py-4 rounded-xl font-bold border-2 transition-all ${isSedated ? 'bg-indigo-600 border-indigo-600 text-white shadow-md' : 'border-slate-200 text-slate-400'}`}>SIM</button>
-                       <button type="button" onClick={() => setIsSedated(false)} className={`flex-1 py-4 rounded-xl font-bold border-2 transition-all ${!isSedated ? 'bg-indigo-600 border-indigo-600 text-white shadow-md' : 'border-slate-200 text-slate-400'}`}>NÃO</button>
+                       <button type="button" onClick={() => setIsSedated(true)} className={`flex-1 py-4 rounded-xl font-bold border-2 transition-all ${isSedated ? 'bg-indigo-600 border-indigo-600 text-white shadow-md' : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'}`}>SIM</button>
+                       <button type="button" onClick={() => setIsSedated(false)} className={`flex-1 py-4 rounded-xl font-bold border-2 transition-all ${!isSedated ? 'bg-indigo-600 border-indigo-600 text-white shadow-md' : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'}`}>NÃO</button>
                    </div>
                 </div>
                 <div>
                    {isSedated ? (
                       <div className="space-y-2 animate-fadeIn">
-                         <label className="text-[10px] font-bold text-indigo-50 uppercase">Escala de Sedação (RASS)</label>
-                         <select value={rass} onChange={e => setRass(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold outline-none dark:text-white">
+                         <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase">Escala de Sedação (RASS)</label>
+                         <select value={rass} onChange={e => setRass(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-2xl font-bold outline-none text-slate-800 dark:text-slate-100">
                             <option value="">Selecione...</option>
                             <option value="+4 Combativo">+4 Combativo</option>
                             <option value="+3 Muito Agitado">+3 Muito Agitado</option>
@@ -548,8 +548,8 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                       </div>
                    ) : (
                       <div className="space-y-2 animate-fadeIn">
-                         <label className="text-[10px] font-bold text-indigo-50 uppercase">Escala de Glasgow</label>
-                         <select value={glasgow} onChange={e => setGlasgow(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold outline-none dark:text-white">
+                         <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase">Escala de Glasgow</label>
+                         <select value={glasgow} onChange={e => setGlasgow(e.target.value)} className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-2xl font-bold outline-none text-slate-800 dark:text-slate-100">
                             <option value="">Selecione...</option>
                             {Array.from({length: 13}, (_, i) => 15 - i).map(v => <option key={v} value={`${v}`}>{v} pontos</option>)}
                          </select>
@@ -560,8 +560,8 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
             </div>
             
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
-                <h4 className="text-[11px] font-black text-slate-400 uppercase mb-4">Independência Funcional</h4>
-                <select value={nivelIndependencia} onChange={e => setNivelIndependencia(e.target.value)} className="w-full px-5 py-4 bg-white dark:bg-slate-900 border border-slate-100 rounded-2xl font-bold dark:text-white outline-none focus:ring-2 focus:ring-indigo-500">
+                <h4 className="text-[11px] font-black text-slate-600 dark:text-slate-400 uppercase mb-4">Independência Funcional</h4>
+                <select value={nivelIndependencia} onChange={e => setNivelIndependencia(e.target.value)} className="w-full px-5 py-4 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-indigo-500">
                     <option value="DEPENDENTE">DEPENDENTE</option>
                     <option value="SEMI-DEPENDENTE">SEMI-DEPENDENTE</option>
                     <option value="INDEPENDENTE">INDEPENDENTE</option>
@@ -569,11 +569,11 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
             </div>
 
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
-              <h4 className="text-[11px] font-black text-rose-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-heartbeat"></i> Avaliação Cardiovascular</h4>
+              <h4 className="text-[11px] font-black text-rose-500 dark:text-rose-400 uppercase mb-8 flex items-center gap-2"><i className="fas fa-heartbeat"></i> Avaliação Cardiovascular</h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">Ritmo Cardíaco</label>
-                  <select value={ritmoCardiaco} onChange={e => setRitmoCardiaco(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-xl font-bold dark:text-white">
+                  <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-2">Ritmo Cardíaco</label>
+                  <select value={ritmoCardiaco} onChange={e => setRitmoCardiaco(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl font-bold text-slate-800 dark:text-slate-100">
                     <option value="SINUSAL">SINUSAL</option>
                     <option value="TAQUICARDIA SINUSAL">TAQUICARDIA SINUSAL</option>
                     <option value="BRADICARDIA SINUSAL">BRADICARDIA SINUSAL</option>
@@ -583,15 +583,15 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">Hemodinâmica</label>
-                  <select value={hemodinamica} onChange={e => setHemodinamica(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-xl font-bold dark:text-white">
+                  <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-2">Hemodinâmica</label>
+                  <select value={hemodinamica} onChange={e => setHemodinamica(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl font-bold text-slate-800 dark:text-slate-100">
                     <option value="ESTÁVEL">ESTÁVEL</option>
                     <option value="INSTÁVEL">INSTÁVEL</option>
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">Uso de DVA</label>
-                  <select value={dvas} onChange={e => setDvas(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 rounded-xl font-bold dark:text-white">
+                  <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-2">Uso de DVA</label>
+                  <select value={dvas} onChange={e => setDvas(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl font-bold text-slate-800 dark:text-slate-100">
                     <option value="SEM USO DE DVA">SEM USO DE DVA</option>
                     <option value="NORADRENALINA">NORADRENALINA</option>
                     <option value="DOBUTAMINA">DOBUTAMINA</option>
@@ -604,22 +604,22 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
             </div>
 
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
-              <h4 className="text-[11px] font-black text-cyan-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-lungs"></i> Avaliação Respiratória</h4>
+              <h4 className="text-[11px] font-black text-cyan-600 dark:text-cyan-400 uppercase mb-8 flex items-center gap-2"><i className="fas fa-lungs"></i> Avaliação Respiratória</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
                 <div>
-                  <p className="text-sm font-bold dark:text-white mb-4">Suporte Ventilatório</p>
+                  <p className="text-sm font-bold text-slate-800 dark:text-white mb-4">Suporte Ventilatório</p>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => setIsVM(true)} className={`px-6 py-3 rounded-xl border-2 transition-all font-bold text-xs ${isVM === true ? 'bg-cyan-600 border-cyan-600 text-white shadow-md' : 'border-slate-100 text-slate-400'}`}>Em VM</button>
-                    <button type="button" onClick={() => {setIsVM(false); setHasOutroDisp(true);}} className={`px-6 py-3 rounded-xl border-2 transition-all font-bold text-xs ${isVM === false && hasOutroDisp ? 'bg-indigo-600 border-indigo-600 text-white shadow-md' : 'border-slate-100 text-slate-400'}`}>Oxigenioterapia</button>
-                    <button type="button" onClick={() => {setIsVM(false); setHasOutroDisp(false);}} className={`px-6 py-3 rounded-xl border-2 transition-all font-bold text-xs ${isVM === false && !hasOutroDisp ? 'bg-emerald-600 border-emerald-600 text-white shadow-md' : 'border-slate-100 text-slate-400'}`}>Ar Ambiente</button>
+                    <button type="button" onClick={() => setIsVM(true)} className={`px-6 py-3 rounded-xl border-2 transition-all font-bold text-xs ${isVM === true ? 'bg-cyan-600 border-cyan-600 text-white shadow-md' : 'border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400'}`}>Em VM</button>
+                    <button type="button" onClick={() => {setIsVM(false); setHasOutroDisp(true);}} className={`px-6 py-3 rounded-xl border-2 transition-all font-bold text-xs ${isVM === false && hasOutroDisp ? 'bg-indigo-600 border-indigo-600 text-white shadow-md' : 'border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400'}`}>Oxigenioterapia</button>
+                    <button type="button" onClick={() => {setIsVM(false); setHasOutroDisp(false);}} className={`px-6 py-3 rounded-xl border-2 transition-all font-bold text-xs ${isVM === false && !hasOutroDisp ? 'bg-emerald-600 border-emerald-600 text-white shadow-md' : 'border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400'}`}>Ar Ambiente</button>
                   </div>
                 </div>
                 <div className="space-y-4">
                   {isVM && (
                     <div className="space-y-3 animate-fadeIn">
-                       <label className="text-[10px] font-bold text-slate-400 uppercase">Modo & Parâmetros</label>
+                       <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase">Modo & Parâmetros</label>
                        <div className="grid grid-cols-2 gap-4">
-                        <select value={modoVM} onChange={e => setModoVM(e.target.value)} className="p-4 border border-slate-100 rounded-xl bg-slate-50 font-bold text-xs outline-none">
+                        <select value={modoVM} onChange={e => setModoVM(e.target.value)} className="p-4 border border-slate-100 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900 font-bold text-xs outline-none text-slate-800 dark:text-slate-100">
                             <option value="PCV">PCV</option>
                             <option value="VCV">VCV</option>
                             <option value="PSV">PSV</option>
@@ -627,14 +627,14 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                             <option value="PRVC">PRVC</option>
                             <option value="HFOV">HFOV</option>
                         </select>
-                        <input value={parametrosVM} onChange={e => setParametrosVM(e.target.value)} placeholder="Parâmetros..." className="p-4 border border-slate-100 rounded-xl bg-slate-50 text-xs outline-none" />
+                        <input value={parametrosVM} onChange={e => setParametrosVM(e.target.value)} placeholder="Parâmetros..." className="p-4 border border-slate-100 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900 text-xs outline-none text-slate-800 dark:text-slate-100 font-bold" />
                       </div>
                     </div>
                   )}
                   {hasOutroDisp && !isVM && (
                     <div className="space-y-3 animate-fadeIn">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase">Dispositivo</label>
-                        <select value={qualDisp} onChange={e => setQualDisp(e.target.value)} className="w-full p-4 border border-slate-100 rounded-xl bg-slate-50 font-bold text-xs outline-none">
+                        <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase">Dispositivo</label>
+                        <select value={qualDisp} onChange={e => setQualDisp(e.target.value)} className="w-full p-4 border border-slate-100 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900 font-bold text-xs outline-none text-slate-800 dark:text-slate-100">
                             <option value="Cateter Nasal">Cateter Nasal</option>
                             <option value="Máscara de Reservatório">Máscara de Reservatório</option>
                             <option value="Máscara de Venturi">Máscara de Venturi</option>
@@ -650,36 +650,36 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">SpO2 (%)</label>
-                    <select value={spo2} onChange={e => setSpo2(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none">
+                    <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase mb-2 block">SpO2 (%)</label>
+                    <select value={spo2} onChange={e => setSpo2(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl font-bold text-xs text-slate-800 dark:text-white outline-none">
                         <option value="> 95%">Acima de 95%</option>
                         <option value="92-95%">92% a 95%</option>
                         <option value="90-92%">90% a 92%</option>
                         <option value="< 90%">Abaixo de 90%</option>
                     </select>
                 </div>
-                <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Esforço</label><select value={esforcoResp} onChange={e => setEsforcoResp(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none"><option value="AUSENTE">AUSENTE</option><option value="LEVE">LEVE</option><option value="MODERADO">MODERADO</option><option value="GRAVE">GRAVE</option></select></div>
-                <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Padrão</label><select value={padraoResp} onChange={e => setPadraoResp(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none"><option value="EUPNEIA">EUPNEIA</option><option value="TAQUIPNEIA">TAQUIPNEIA</option><option value="BRADIPNEIA">BRADIPNEIA</option><option value="DISPNEIA">DISPNEIA</option></select></div>
+                <div><label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase mb-2 block">Esforço</label><select value={esforcoResp} onChange={e => setEsforcoResp(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl font-bold text-xs text-slate-800 dark:text-white outline-none"><option value="AUSENTE">AUSENTE</option><option value="LEVE">LEVE</option><option value="MODERADO">MODERADO</option><option value="GRAVE">GRAVE</option></select></div>
+                <div><label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase mb-2 block">Padrão</label><select value={padraoResp} onChange={e => setPadraoResp(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl font-bold text-xs text-slate-800 dark:text-white outline-none"><option value="EUPNEIA">EUPNEIA</option><option value="TAQUIPNEIA">TAQUIPNEIA</option><option value="BRADIPNEIA">BRADIPNEIA</option><option value="DISPNEIA">DISPNEIA</option></select></div>
               </div>
               <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Ausculta</label><textarea value={auscultaPulmonar} onChange={e => setAuscultaPulmonar(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl text-xs dark:text-white" rows={2} placeholder="MV+ s/ RA..." /></div>
-                <div><label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Marcadores</label><select value={marcadoresResp} onChange={e => setMarcadoresResp(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none"><option value="ESTÁVEIS">ESTÁVEIS</option><option value="INSTÁVEL">INSTÁVEL</option><option value="PIORA CLÍNICA">PIORA CLÍNICA</option><option value="MELHORA">MELHORA</option></select></div>
+                <div><label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase mb-2 block">Ausculta</label><textarea value={auscultaPulmonar} onChange={e => setAuscultaPulmonar(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-white font-bold" rows={2} placeholder="MV+ s/ RA..." /></div>
+                <div><label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase mb-2 block">Marcadores</label><select value={marcadoresResp} onChange={e => setMarcadoresResp(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl font-bold text-xs text-slate-800 dark:text-white outline-none"><option value="ESTÁVEIS">ESTÁVEIS</option><option value="INSTÁVEL">INSTÁVEL</option><option value="PIORA CLÍNICA">PIORA CLÍNICA</option><option value="MELHORA">MELHORA</option></select></div>
               </div>
             </div>
             
-            <button type="button" onClick={() => setActiveSection('imagens')} className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all">Próxima Etapa</button>
+            <button type="button" onClick={() => setActiveSection('imagens')} className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all tracking-widest">Próxima Etapa</button>
           </div>
         )}
         
         {activeSection === 'imagens' && (
            <div className="space-y-8 animate-slideUp">
              <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
-                <h4 className="text-[11px] font-black text-slate-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-x-ray"></i> Exames de Imagem</h4>
+                <h4 className="text-[11px] font-black text-slate-600 dark:text-slate-400 uppercase mb-8 flex items-center gap-2"><i className="fas fa-x-ray"></i> Exames de Imagem</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div><label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">Raio X de Tórax</label><textarea value={raioX} onChange={e => setRaioX(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl text-xs dark:text-white outline-none focus:ring-2 focus:ring-indigo-500" rows={5} placeholder="Descreva os achados..." /></div>
-                    <div><label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">Outros Exames (TC/USG)</label><textarea value={examesImagem} onChange={e => setExamesImagem(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl text-xs dark:text-white outline-none focus:ring-2 focus:ring-indigo-500" rows={5} placeholder="Descreva outros exames relevantes..." /></div>
+                    <div><label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-2">Raio X de Tórax</label><textarea value={raioX} onChange={e => setRaioX(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-white font-bold outline-none focus:ring-2 focus:ring-indigo-500" rows={5} placeholder="Descreva os achados..." /></div>
+                    <div><label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-2">Outros Exames (TC/USG)</label><textarea value={examesImagem} onChange={e => setExamesImagem(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-white font-bold outline-none focus:ring-2 focus:ring-indigo-500" rows={5} placeholder="Descreva outros exames relevantes..." /></div>
                 </div>
-                <button type="button" onClick={() => setActiveSection('funcionalidade')} className="mt-8 w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all">Próxima Etapa</button>
+                <button type="button" onClick={() => setActiveSection('funcionalidade')} className="mt-8 w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all tracking-widest">Próxima Etapa</button>
              </div>
            </div>
         )}
@@ -687,21 +687,21 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
         {activeSection === 'funcionalidade' && (
            <div className="space-y-8 animate-slideUp">
              <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
-                <h4 className="text-[11px] font-black text-amber-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-running"></i> Funcionalidade</h4>
+                <h4 className="text-[11px] font-black text-amber-600 dark:text-amber-500 uppercase mb-8 flex items-center gap-2"><i className="fas fa-running"></i> Funcionalidade</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div>
-                        <label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">FSS Atual (6-30)</label>
-                        <select value={currentFss} onChange={e => setCurrentFss(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none focus:ring-2 focus:ring-amber-500">
+                        <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-2">FSS Atual (6-30)</label>
+                        <select value={currentFss} onChange={e => setCurrentFss(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl font-bold text-xs text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-amber-500">
                            <option value="">Selecione o score total...</option>
                            {Array.from({length: 25}, (_, i) => i + 6).map(v => (
                              <option key={v} value={v.toString()}>{v} pontos {v === 6 ? '(Normal)' : v >= 25 ? '(Disfunção Grave)' : ''}</option>
                            ))}
                         </select>
-                        <p className="text-[10px] text-slate-400 italic mt-2">Pediatric Functional Status Scale</p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 italic mt-2">Pediatric Functional Status Scale</p>
                     </div>
                     <div>
-                        <label className="text-[10px] font-bold text-slate-400 uppercase block mb-2">Força Muscular (MRC 0-60)</label>
-                        <select value={mrcScore} onChange={e => setMrcScore(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-xl font-bold text-xs dark:text-white outline-none focus:ring-2 focus:ring-amber-500">
+                        <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-2">Força Muscular (MRC 0-60)</label>
+                        <select value={mrcScore} onChange={e => setMrcScore(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl font-bold text-xs text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-amber-500">
                             <option value="">Selecione a pontuação total...</option>
                             {Array.from({ length: 13 }, (_, i) => i * 5).map(val => (
                                <option key={val} value={val.toString()}>{val} pontos</option>
@@ -710,7 +710,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                         </select>
                     </div>
                 </div>
-                <button type="button" onClick={() => setActiveSection('ocorrencias')} className="mt-8 w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all">Próxima Etapa</button>
+                <button type="button" onClick={() => setActiveSection('ocorrencias')} className="mt-8 w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all tracking-widest">Próxima Etapa</button>
              </div>
            </div>
         )}
@@ -718,20 +718,20 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
         {activeSection === 'ocorrencias' && (
            <div className="space-y-8 animate-slideUp">
              <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
-                <h3 className="text-xl font-display font-bold text-rose-600 mb-10">Ocorrências e Desfechos</h3>
+                <h3 className="text-xl font-display font-bold text-rose-600 dark:text-rose-500 mb-10">Ocorrências e Desfechos</h3>
                 
                 <div className="space-y-6">
                     {/* Grupo VM */}
                     {isVM && (
                       <>
-                        <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800 animate-fadeIn">
-                            <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">TRE Realizado?</p>
+                        <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-700 animate-fadeIn">
+                            <p className="font-bold text-xs uppercase mb-4 text-slate-700 dark:text-slate-200">TRE Realizado?</p>
                             <div className="flex gap-4 mb-4">
-                                <button type="button" onClick={() => { setTreElegivel(true); setDataTre(new Date().toISOString().split('T')[0]); setMotivoNaoTre(''); }} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${treElegivel === true ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>SIM</button>
-                                <button type="button" onClick={() => { setTreElegivel(false); setDataTre(''); }} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${treElegivel === false ? 'bg-rose-100 border-rose-500 text-rose-700' : 'bg-white text-slate-400'}`}>NÃO</button>
+                                <button type="button" onClick={() => { setTreElegivel(true); setDataTre(new Date().toISOString().split('T')[0]); setMotivoNaoTre(''); }} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${treElegivel === true ? 'bg-emerald-100 dark:bg-emerald-900/40 border-emerald-500 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>SIM</button>
+                                <button type="button" onClick={() => { setTreElegivel(false); setDataTre(''); }} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${treElegivel === false ? 'bg-rose-100 dark:bg-rose-900/40 border-rose-500 text-rose-700 dark:text-rose-400 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>NÃO</button>
                             </div>
                             {treElegivel === false && (
-                                <select value={motivoNaoTre} onChange={e => setMotivoNaoTre(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 text-xs font-bold outline-none">
+                                <select value={motivoNaoTre} onChange={e => setMotivoNaoTre(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none">
                                     <option value="">Selecione o motivo da não realização...</option>
                                     <option value="Instabilidade Hemodinâmica">Instabilidade Hemodinâmica</option>
                                     <option value="Sedação Profunda (RASS &lt; -3)">Sedação Profunda (RASS &lt; -3)</option>
@@ -743,18 +743,18 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                                 </select>
                             )}
                             {treElegivel === true && (
-                                <input type="date" value={dataTre} onChange={e => setDataTre(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 text-xs" />
+                                <input type="date" value={dataTre} onChange={e => setDataTre(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-xs font-bold" />
                             )}
                         </div>
 
-                        <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800 animate-fadeIn">
-                            <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Houve Extubação/Fim de VM?</p>
+                        <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-700 animate-fadeIn">
+                            <p className="font-bold text-xs uppercase mb-4 text-slate-700 dark:text-slate-200">Houve Extubação/Fim de VM?</p>
                             <div className="flex gap-4 mb-4">
-                                <button type="button" onClick={() => setFimVM(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${fimVM === true ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>SIM</button>
-                                <button type="button" onClick={() => setFimVM(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${fimVM === false ? 'bg-slate-100 border-slate-300 text-slate-500' : 'bg-white text-slate-400'}`}>NÃO</button>
+                                <button type="button" onClick={() => setFimVM(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${fimVM === true ? 'bg-emerald-100 dark:bg-emerald-900/40 border-emerald-500 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>SIM</button>
+                                <button type="button" onClick={() => setFimVM(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${fimVM === false ? 'bg-slate-100 dark:bg-slate-700 border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>NÃO</button>
                             </div>
                             {fimVM === true && (
-                                <select value={motivoFimVM} onChange={e => setMotivoFimVM(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 text-xs font-bold outline-none">
+                                <select value={motivoFimVM} onChange={e => setMotivoFimVM(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none">
                                     <option value="">Selecione o motivo...</option>
                                     <option value="Sucesso no Desmame">Sucesso no Desmame</option>
                                     <option value="Extubação Paliativa">Extubação Paliativa</option>
@@ -764,25 +764,25 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                             )}
                         </div>
 
-                        <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800 animate-fadeIn">
-                            <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Extubação Acidental?</p>
+                        <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-700 animate-fadeIn">
+                            <p className="font-bold text-xs uppercase mb-4 text-slate-700 dark:text-slate-200">Extubação Acidental?</p>
                             <div className="flex gap-4">
-                                <button type="button" onClick={() => setHouveAspiracao(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${houveAspiracao === true ? 'bg-rose-100 border-rose-500 text-rose-700' : 'bg-white text-slate-400'}`}>SIM</button>
-                                <button type="button" onClick={() => setHouveAspiracao(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${houveAspiracao === false ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>NÃO</button>
+                                <button type="button" onClick={() => setHouveAspiracao(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${houveAspiracao === true ? 'bg-rose-100 dark:bg-rose-900/40 border-rose-500 text-rose-700 dark:text-rose-400 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>SIM</button>
+                                <button type="button" onClick={() => setHouveAspiracao(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${houveAspiracao === false ? 'bg-emerald-100 dark:bg-emerald-900/40 border-emerald-500 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>NÃO</button>
                             </div>
                         </div>
                       </>
                     )}
 
                     {!isVM && (
-                      <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800 animate-fadeIn">
-                          <p className="font-bold text-xs uppercase mb-4 text-slate-600 dark:text-slate-300">Falha de Extubação?</p>
+                      <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-700 animate-fadeIn">
+                          <p className="font-bold text-xs uppercase mb-4 text-slate-700 dark:text-slate-200">Falha de Extubação?</p>
                           <div className="flex gap-4 mb-4">
-                              <button type="button" onClick={() => setFalhaExtubacao(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${falhaExtubacao === true ? 'bg-rose-100 border-rose-500 text-rose-700' : 'bg-white text-slate-400'}`}>SIM</button>
-                              <button type="button" onClick={() => setFalhaExtubacao(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${falhaExtubacao === false ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-white text-slate-400'}`}>NÃO</button>
+                              <button type="button" onClick={() => setFalhaExtubacao(true)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${falhaExtubacao === true ? 'bg-rose-100 dark:bg-rose-900/40 border-rose-500 text-rose-700 dark:text-rose-400 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>SIM</button>
+                              <button type="button" onClick={() => setFalhaExtubacao(false)} className={`flex-1 py-3 rounded-xl font-bold text-xs border transition-all ${falhaExtubacao === false ? 'bg-emerald-100 dark:bg-emerald-900/40 border-emerald-500 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>NÃO</button>
                           </div>
                           {falhaExtubacao === true && (
-                              <select value={motivoFalhaExt} onChange={e => setMotivoFalhaExt(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 text-xs font-bold outline-none">
+                              <select value={motivoFalhaExt} onChange={e => setMotivoFalhaExt(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none">
                                   <option value="">Selecione o motivo da falha...</option>
                                   <option value="Obstrução VAS (Estridor/Edema)">Obstrução VAS (Estridor/Edema)</option>
                                   <option value="Excesso de Secreção">Excesso de Secreção</option>
@@ -801,13 +801,13 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                           <p className="font-bold text-sm uppercase tracking-widest text-slate-700 dark:text-slate-200 mb-4">Desfecho Geral do Plantão</p>
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                               {(['Nenhum', 'Alta', 'Evasão', 'Óbito'] as const).map(d => (
-                              <button key={d} type="button" onClick={() => {setDesfechoPlantao(d); setDataDesfecho(new Date().toLocaleString('pt-BR'));}} className={`py-4 rounded-2xl font-black text-[10px] uppercase border-2 transition-all ${desfechoPlantao === d ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg' : 'bg-white dark:bg-slate-900 text-slate-400'}`}>{d === 'Nenhum' ? 'CONTINUANTE' : d}</button>
+                              <button key={d} type="button" onClick={() => {setDesfechoPlantao(d); setDataDesfecho(new Date().toLocaleString('pt-BR'));}} className={`py-4 rounded-2xl font-black text-[10px] uppercase border-2 transition-all ${desfechoPlantao === d ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg' : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>{d === 'Nenhum' ? 'CONTINUANTE' : d}</button>
                               ))}
                           </div>
                       </div>
                     )}
                 </div>
-                <button type="button" onClick={() => setActiveSection('periodo')} className="mt-12 w-full py-4 bg-rose-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-rose-700 transition-all">Próxima Etapa</button>
+                <button type="button" onClick={() => setActiveSection('periodo')} className="mt-12 w-full py-4 bg-rose-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-rose-700 transition-all tracking-widest">Próxima Etapa</button>
              </div>
            </div>
         )}
@@ -816,15 +816,15 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
           <div className="space-y-8 animate-slideUp">
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
               <div className="flex items-center justify-between mb-8">
-                <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Relatório por Turno</h4>
+                <h4 className="text-[10px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest">Relatório por Turno</h4>
                 <div className="flex gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl">
                   {(['Dia', 'Noite'] as const).map(t => (
-                    <button key={t} type="button" onClick={() => setObsTab(t)} className={`px-8 py-2 rounded-lg text-[10px] font-black uppercase transition-all ${obsTab === t ? 'bg-white dark:bg-slate-800 shadow-sm text-indigo-600' : 'text-slate-400'}`}>{t}</button>
+                    <button key={t} type="button" onClick={() => setObsTab(t)} className={`px-8 py-2 rounded-lg text-[10px] font-black uppercase transition-all ${obsTab === t ? 'bg-white dark:bg-slate-800 shadow-sm text-indigo-600 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}>{t}</button>
                   ))}
                 </div>
               </div>
-              <textarea value={obs[obsTab]} onChange={e => setObs({...obs, [obsTab]: e.target.value})} rows={12} className="w-full p-8 bg-slate-50 dark:bg-slate-955 border border-slate-100 dark:border-slate-900 rounded-[2rem] text-sm outline-none resize-none dark:text-white" placeholder={`Ocorrências detalhadas do plantão ${obsTab.toLowerCase()}...`} />
-              <button type="button" onClick={() => setActiveSection('recomendacoes')} className="mt-8 w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all">Próxima Etapa</button>
+              <textarea value={obs[obsTab]} onChange={e => setObs({...obs, [obsTab]: e.target.value})} rows={12} className="w-full p-8 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-[2rem] text-sm outline-none resize-none text-slate-800 dark:text-slate-100 font-bold placeholder:text-slate-400 dark:placeholder:text-slate-500" placeholder={`Ocorrências detalhadas do plantão ${obsTab.toLowerCase()}...`} />
+              <button type="button" onClick={() => setActiveSection('recomendacoes')} className="mt-8 w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase shadow-lg hover:bg-indigo-700 transition-all tracking-widest">Próxima Etapa</button>
             </div>
           </div>
         )}
@@ -832,34 +832,34 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
         {activeSection === 'recomendacoes' && (
           <div className="space-y-10 animate-slideUp">
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
-              <h3 className="text-xl font-display font-bold text-emerald-600 mb-10">Condutas</h3>
+              <h3 className="text-xl font-display font-bold text-emerald-600 dark:text-emerald-500 mb-10">Condutas Aplicadas</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-12">
                 <div className="space-y-4">
-                  <h4 className="text-[10px] font-black text-indigo-500 uppercase px-4 py-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg w-fit">Fisioterapia Motora</h4>
+                  <h4 className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase px-4 py-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg w-fit">Fisioterapia Motora</h4>
                   <div className="space-y-2">
                     {finalMotorConducts.map(c => (
-                      <label key={c} className={`flex items-center gap-3 p-4 rounded-xl border transition-all cursor-pointer ${recomendaMotoras.includes(c) ? 'bg-indigo-50/50 border-indigo-400' : 'bg-slate-50 dark:bg-slate-900 border-transparent'}`}>
-                        <input type="checkbox" checked={recomendaMotoras.includes(c)} onChange={() => toggleItem(recomendaMotoras, setRecomendaMotoras, c)} className="w-5 h-5 rounded border-slate-300 text-indigo-600" />
-                        <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{c}</span>
+                      <label key={c} className={`flex items-center gap-3 p-4 rounded-xl border transition-all cursor-pointer ${recomendaMotoras.includes(c) ? 'bg-indigo-50/50 dark:bg-indigo-900/40 border-indigo-400 dark:border-indigo-600' : 'bg-slate-50 dark:bg-slate-900 border-transparent'}`}>
+                        <input type="checkbox" checked={recomendaMotoras.includes(c)} onChange={() => toggleItem(recomendaMotoras, setRecomendaMotoras, c)} className="w-5 h-5 rounded border-slate-300 dark:border-slate-600 text-indigo-600" />
+                        <span className="text-sm font-bold text-slate-800 dark:text-slate-200">{c}</span>
                       </label>
                     ))}
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <h4 className="text-[10px] font-black text-cyan-500 uppercase px-4 py-2 bg-cyan-50 dark:bg-cyan-900/30 rounded-lg w-fit">Fisioterapia Respiratória</h4>
+                  <h4 className="text-[10px] font-black text-cyan-600 dark:text-cyan-400 uppercase px-4 py-2 bg-cyan-50 dark:bg-cyan-900/30 rounded-lg w-fit">Fisioterapia Respiratória</h4>
                   <div className="space-y-2">
                     {finalRespConducts.map(c => (
-                      <label key={c} className={`flex items-center gap-3 p-4 rounded-xl border transition-all cursor-pointer ${recomendaResp.includes(c) ? 'bg-cyan-50/50 border-cyan-400' : 'bg-slate-50 dark:bg-slate-900 border-transparent'}`}>
-                        <input type="checkbox" checked={recomendaResp.includes(c)} onChange={() => toggleItem(recomendaResp, setRecomendaResp, c)} className="w-5 h-5 rounded border-slate-300 text-cyan-600" />
-                        <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{c}</span>
+                      <label key={c} className={`flex items-center gap-3 p-4 rounded-xl border transition-all cursor-pointer ${recomendaResp.includes(c) ? 'bg-cyan-50/50 dark:bg-cyan-900/40 border-cyan-400 dark:border-cyan-600' : 'bg-slate-50 dark:bg-slate-900 border-transparent'}`}>
+                        <input type="checkbox" checked={recomendaResp.includes(c)} onChange={() => toggleItem(recomendaResp, setRecomendaResp, c)} className="w-5 h-5 rounded border-slate-300 dark:border-slate-600 text-cyan-600" />
+                        <span className="text-sm font-bold text-slate-800 dark:text-slate-200">{c}</span>
                       </label>
                     ))}
                   </div>
                 </div>
               </div>
-              {errorMsg && <div className="p-4 bg-rose-50 text-rose-600 rounded-xl font-bold text-center mb-4">{errorMsg}</div>}
-              <div className="flex items-center justify-end gap-6 mt-12 pt-8 border-t border-slate-100 dark:border-slate-800">
-                <button type="button" onClick={onBack} className="px-10 py-4 text-slate-400 font-bold text-xs uppercase hover:bg-slate-100 rounded-2xl transition-all">Descartar</button>
+              {errorMsg && <div className="p-4 bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 rounded-xl font-bold text-center mb-4 border border-rose-100 dark:border-rose-900">{errorMsg}</div>}
+              <div className="flex items-center justify-end gap-6 mt-12 pt-8 border-t border-slate-100 dark:border-slate-700">
+                <button type="button" onClick={onBack} className="px-10 py-4 text-slate-500 dark:text-slate-400 font-bold text-xs uppercase hover:bg-slate-100 dark:hover:bg-slate-700 rounded-2xl transition-all">Descartar</button>
                 <button type="submit" disabled={isSubmitting || !selectedPatient || !turno} className="px-16 py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-bold text-xs uppercase tracking-[0.2em] shadow-xl flex items-center gap-4 active:scale-95 disabled:opacity-30 transition-all">
                   {isSubmitting ? <i className="fas fa-circle-notch fa-spin"></i> : <i className="fas fa-cloud-upload-alt"></i>} Finalizar e Gerar SBAR
                 </button>

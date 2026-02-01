@@ -181,7 +181,7 @@ const App: React.FC = () => {
   if (!isLoggedIn) return <LoginScreen onLogin={() => {}} />;
   if (activeView === 'admin' && userRole === 'admin') return <AdminDashboard currentUser={currentUser} onBack={() => setActiveView('home')} onLogout={() => supabase.auth.signOut()} darkMode={darkMode} setDarkMode={setDarkMode} />;
 
-  const navItemClass = (view: ViewType) => `w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === view ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`;
+  const navItemClass = (view: ViewType) => `w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all font-bold text-sm ${activeView === view ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`;
 
   return (
     <div className="h-screen bg-slate-50 dark:bg-[#0B1120] transition-colors duration-300 flex overflow-hidden font-sans">
@@ -192,42 +192,42 @@ const App: React.FC = () => {
             <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg shadow-lg"><i className="fas fa-heartbeat"></i></div>
             <div className="ml-3">
               <h1 className="font-display font-bold text-lg text-slate-800 dark:text-white leading-none">Portal UTI</h1>
-              <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-widest mt-1">Pediátrica HGP</p>
+              <p className="text-[10px] text-indigo-600 font-bold uppercase tracking-widest mt-1">Pediátrica HGP</p>
             </div>
         </div>
 
         <div className="flex-1 overflow-y-auto py-2 px-6 space-y-6">
           <div className="space-y-1">
-             <button onClick={() => { setActiveView('home'); setSidebarOpen(false); }} className={navItemClass('home')}><i className="fas fa-home w-5"></i> Início</button>
-             <button onClick={() => setActiveView('admissions')} className={navItemClass('admissions')}><i className="fas fa-baby-carriage w-5"></i> Admissão</button>
-             <button onClick={() => setActiveView('monitoring')} className={navItemClass('monitoring')}><i className="fas fa-heartbeat w-5"></i> Monitorização</button>
-             <button onClick={() => setActiveView('calculators')} className={navItemClass('calculators')}><i className="fas fa-calculator w-5"></i> Calculadoras</button>
-             <button onClick={() => setActiveView('hacor')} className={navItemClass('hacor')}><i className="fas fa-lungs w-5"></i> HACOR</button>
-             <button onClick={() => setActiveView('roster')} className={navItemClass('roster')}><i className="fas fa-calendar-alt w-5"></i> Minha Escala</button>
+             <button onClick={() => { setActiveView('home'); setSidebarOpen(false); }} className={navItemClass('home')}><i className="fas fa-home w-5 text-indigo-500 dark:text-indigo-400"></i> Início</button>
+             <button onClick={() => setActiveView('admissions')} className={navItemClass('admissions')}><i className="fas fa-baby-carriage w-5 text-indigo-500 dark:text-indigo-400"></i> Admissão</button>
+             <button onClick={() => setActiveView('monitoring')} className={navItemClass('monitoring')}><i className="fas fa-heartbeat w-5 text-indigo-500 dark:text-indigo-400"></i> Monitorização</button>
+             <button onClick={() => setActiveView('calculators')} className={navItemClass('calculators')}><i className="fas fa-calculator w-5 text-indigo-500 dark:text-indigo-400"></i> Calculadoras</button>
+             <button onClick={() => setActiveView('hacor')} className={navItemClass('hacor')}><i className="fas fa-lungs w-5 text-indigo-500 dark:text-indigo-400"></i> HACOR</button>
+             <button onClick={() => setActiveView('roster')} className={navItemClass('roster')}><i className="fas fa-calendar-alt w-5 text-indigo-500 dark:text-indigo-400"></i> Minha Escala</button>
           </div>
 
           <div className="space-y-1">
-            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-2">Evoluções</h3>
+            <h3 className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest px-4 mb-2">Evoluções</h3>
             <button onClick={() => setActiveView('evolution_a')} className={navItemClass('evolution_a')}><i className="fas fa-notes-medical w-5 text-amber-500"></i> Posto A</button>
             <button onClick={() => setActiveView('evolution_b')} className={navItemClass('evolution_b')}><i className="fas fa-notes-medical w-5 text-purple-500"></i> Posto B</button>
           </div>
 
           <div className="space-y-1">
-            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-2">Biblioteca</h3>
-            <button onClick={() => setActiveView('protocols')} className={navItemClass('protocols')}><i className="fas fa-book-medical w-5"></i> Protocolos</button>
-            <button onClick={() => setActiveView('studies')} className={navItemClass('studies')}><i className="fas fa-graduation-cap w-5"></i> Estudos</button>
+            <h3 className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest px-4 mb-2">Biblioteca</h3>
+            <button onClick={() => setActiveView('protocols')} className={navItemClass('protocols')}><i className="fas fa-book-medical w-5 text-indigo-500 dark:text-indigo-400"></i> Protocolos</button>
+            <button onClick={() => setActiveView('studies')} className={navItemClass('studies')}><i className="fas fa-graduation-cap w-5 text-indigo-500 dark:text-indigo-400"></i> Estudos</button>
           </div>
 
           {userRole === 'admin' && (
             <div className="space-y-1">
-              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-2">Administração</h3>
-              <button onClick={() => setActiveView('admin')} className={navItemClass('admin')}><i className="fas fa-user-shield w-5 text-indigo-600"></i> Painel Admin</button>
+              <h3 className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest px-4 mb-2">Administração</h3>
+              <button onClick={() => setActiveView('admin')} className={navItemClass('admin')}><i className="fas fa-user-shield w-5 text-indigo-600 dark:text-indigo-500"></i> Painel Admin</button>
             </div>
           )}
         </div>
 
         <div className="p-6 mt-auto">
-            <button onClick={() => supabase.auth.signOut()} className="w-full py-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 font-bold text-xs uppercase tracking-widest hover:bg-rose-100 transition-all flex items-center justify-center gap-2"><i className="fas fa-sign-out-alt"></i> Sair</button>
+            <button onClick={() => supabase.auth.signOut()} className="w-full py-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 font-bold text-xs uppercase tracking-widest hover:bg-rose-100 transition-all flex items-center justify-center gap-2"><i className="fas fa-sign-out-alt"></i> Sair</button>
         </div>
       </aside>
 
@@ -235,18 +235,18 @@ const App: React.FC = () => {
         <header className="h-20 flex items-center justify-between px-8 bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl border-b border-slate-200/50 dark:border-slate-700/50 z-30">
           <div className="flex items-center gap-6">
              <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 bg-white dark:bg-slate-800 rounded-xl shadow-sm flex items-center justify-center text-slate-500"><i className="fas fa-bars"></i></button>
-             <span className="hidden md:block text-slate-400 font-bold text-xs uppercase tracking-widest"><i className="far fa-calendar-alt text-indigo-500 mr-2"></i> {currentDate}</span>
+             <span className="hidden md:block text-slate-500 dark:text-slate-400 font-bold text-xs uppercase tracking-widest"><i className="far fa-calendar-alt text-indigo-500 mr-2"></i> {currentDate}</span>
           </div>
           <div className="flex items-center gap-3">
              <button onClick={() => setIsPendencyModalOpen(true)} title="Enviar Pendência" className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-indigo-600 hover:text-indigo-700 flex items-center justify-center border border-slate-100 dark:border-slate-700 shadow-sm transition-all hover:scale-110 active:scale-95 animate-pulse-subtle">
                 <i className="fas fa-hand-holding-medical"></i>
              </button>
-             <button onClick={() => setIsModalOpen(true)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700"><i className="fas fa-bullhorn"></i></button>
-             <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700">{darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}</button>
+             <button onClick={() => setIsModalOpen(true)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700 transition-colors"><i className="fas fa-bullhorn"></i></button>
+             <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700 transition-colors">{darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}</button>
              <button onClick={() => setIsProfileModalOpen(true)} className="flex items-center gap-4 ml-2 hover:bg-white/50 dark:hover:bg-slate-800/50 p-2 pr-4 rounded-3xl transition-all group">
                 <div className="text-right hidden sm:block">
-                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200 group-hover:text-indigo-600 transition-colors leading-tight">{currentUser?.full_name?.split(' ')[0] || 'Profissional'}</p>
-                    <p className="text-[9px] text-indigo-500 font-black uppercase tracking-tighter">{userRole === 'admin' ? 'Admin' : 'Fisioterapeuta'}</p>
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight">{currentUser?.full_name?.split(' ')[0] || 'Profissional'}</p>
+                    <p className="text-[9px] text-indigo-600 dark:text-indigo-400 font-black uppercase tracking-tighter">{userRole === 'admin' ? 'Admin' : 'Fisioterapeuta'}</p>
                 </div>
                 <div className="w-14 h-14 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-xl text-lg font-black uppercase overflow-hidden border-4 border-white dark:border-slate-800 group-hover:border-indigo-500 group-hover:scale-105 transition-all">
                    {currentUser?.avatar_url ? <img src={currentUser.avatar_url} className="w-full h-full object-cover" /> : (currentUser?.full_name?.substring(0,2) || 'US')}
@@ -272,7 +272,7 @@ const App: React.FC = () => {
                               <div className="relative z-10 flex flex-col md:flex-row items-center gap-16">
                                   <div className="flex-1 text-white text-center md:text-left">
                                        <h2 className="text-4xl md:text-5xl font-display font-bold mb-4 leading-tight">Central de <br/><span className="text-indigo-400">Atendimento</span></h2>
-                                       <p className="text-slate-300 text-base mb-10 max-w-md mx-auto md:mx-0">Gestão e suporte assistencial para a fisioterapia pediátrica do HGP.</p>
+                                       <p className="text-slate-300 text-base mb-10 max-w-md mx-auto md:mx-0 font-medium">Gestão e suporte assistencial para a fisioterapia pediátrica do HGP.</p>
                                   </div>
                                   <div className="hidden md:block pr-12 w-[300px]"><FisioBot greeting={greeting} inHero={true} bubblePosition="left" /></div>
                               </div>
@@ -284,7 +284,7 @@ const App: React.FC = () => {
                           <div className="flex items-center justify-center">
                             <div className="inline-flex flex-wrap items-center justify-center p-1.5 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl border border-slate-200 dark:border-slate-700 rounded-3xl shadow-lg gap-1">
                               {['tudo', 'rotina', 'diretrizes', 'sistemas', 'gestao'].map((cat) => (
-                                <button key={cat} onClick={() => setActiveCategory(cat as any)} className={`px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all ${activeCategory === cat ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>{cat}</button>
+                                <button key={cat} onClick={() => setActiveCategory(cat as any)} className={`px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all ${activeCategory === cat ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>{cat}</button>
                               ))}
                             </div>
                           </div>
@@ -308,27 +308,27 @@ const App: React.FC = () => {
             <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-10 max-w-lg w-full shadow-2xl border-4 border-indigo-600 relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-2 bg-indigo-600"></div>
                 <div className="flex justify-between items-start mb-6">
-                    <div className="w-16 h-16 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center text-indigo-600 text-3xl shadow-inner">
+                    <div className="w-16 h-16 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400 text-3xl shadow-inner">
                         <i className="fas fa-hand-holding-medical"></i>
                     </div>
-                    <button onClick={handleMarkTaskRead} className="text-slate-300 hover:text-rose-500 transition-colors">
+                    <button onClick={handleMarkTaskRead} className="text-slate-400 hover:text-rose-500 transition-colors">
                         <i className="fas fa-times text-xl"></i>
                     </button>
                 </div>
-                <h3 className="text-[10px] font-black text-indigo-600 uppercase tracking-[0.2em] mb-1">Pendência Direcionada para Você</h3>
+                <h3 className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-[0.2em] mb-1">Pendência Direcionada para Você</h3>
                 
                 {receivedTask.patient_name && (
                    <div className="mb-4 inline-flex items-center gap-2 px-4 py-2 bg-indigo-50 dark:bg-indigo-900/40 border border-indigo-100 dark:border-indigo-800 rounded-xl">
-                      <i className="fas fa-user-injured text-indigo-600 text-xs"></i>
-                      <span className="text-xs font-black text-indigo-700 dark:text-indigo-300 uppercase tracking-tight">Paciente: {receivedTask.patient_name}</span>
+                      <i className="fas fa-user-injured text-indigo-600 dark:text-indigo-400 text-xs"></i>
+                      <span className="text-xs font-black text-indigo-700 dark:text-indigo-200 uppercase tracking-tight font-sans">Paciente: {receivedTask.patient_name}</span>
                    </div>
                 )}
 
                 <h2 className="text-2xl font-display font-bold text-slate-800 dark:text-white mb-6">De: {receivedTask.sender_name}</h2>
                 
-                <div className="bg-slate-50 dark:bg-slate-955 p-6 rounded-3xl border border-slate-100 dark:border-slate-800 mb-8">
-                    <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-bold italic">"{receivedTask.message}"</p>
-                    <p className="text-[9px] text-slate-400 font-bold uppercase mt-4">Enviado em: {new Date(receivedTask.created_at).toLocaleString('pt-BR')}</p>
+                <div className="bg-slate-50 dark:bg-slate-950 p-6 rounded-3xl border border-slate-100 dark:border-slate-800 mb-8">
+                    <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-bold italic font-sans">"{receivedTask.message}"</p>
+                    <p className="text-[9px] text-slate-500 dark:text-slate-400 font-bold uppercase mt-4">Enviado em: {new Date(receivedTask.created_at).toLocaleString('pt-BR')}</p>
                 </div>
                 <button onClick={handleMarkTaskRead} className="w-full py-5 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition-all active:scale-95">Recebido / Entendido</button>
             </div>
@@ -341,17 +341,17 @@ const App: React.FC = () => {
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 max-w-md w-full shadow-2xl border border-white/20 relative overflow-hidden">
                 <div className={`absolute top-0 left-0 w-full h-2 ${instantAviso.prioridade === 'alta' ? 'bg-rose-500' : instantAviso.prioridade === 'media' ? 'bg-amber-500' : 'bg-blue-500'}`}></div>
                 <div className="flex justify-between items-start mb-6">
-                    <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 text-3xl">
+                    <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 text-3xl">
                         <i className="fas fa-bullhorn"></i>
                     </div>
-                    <button onClick={() => setInstantAviso(null)} className="text-slate-300 hover:text-slate-500 transition-colors">
+                    <button onClick={() => setInstantAviso(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
                         <i className="fas fa-times text-xl"></i>
                     </button>
                 </div>
-                <h3 className="text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-1">Novo Aviso no Mural</h3>
+                <h3 className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-1">Novo Aviso no Mural</h3>
                 <h2 className="text-2xl font-display font-bold text-slate-800 dark:text-white mb-4">{instantAviso.titulo}</h2>
                 <div className="bg-slate-50 dark:bg-slate-900/50 p-6 rounded-3xl border border-slate-100 dark:border-slate-700 mb-8">
-                    <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium italic">"{instantAviso.mensagem}"</p>
+                    <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed font-medium italic font-sans">"{instantAviso.mensagem}"</p>
                 </div>
                 <button 
                   onClick={() => setInstantAviso(null)} 

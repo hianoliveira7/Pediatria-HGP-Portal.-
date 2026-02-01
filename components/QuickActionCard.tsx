@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { ResourceItem, CardTheme } from '../types';
 
@@ -37,7 +38,7 @@ const QuickActionCard: React.FC<Props> = ({ item, onClick }) => {
           <i className={item.icon}></i>
         </div>
         <div className="opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-          <i className="fas fa-chevron-right text-slate-300 dark:text-slate-600"></i>
+          <i className="fas fa-chevron-right text-slate-300 dark:text-slate-500"></i>
         </div>
       </div>
       
@@ -45,7 +46,7 @@ const QuickActionCard: React.FC<Props> = ({ item, onClick }) => {
         <h3 className="font-display font-bold text-base text-slate-800 dark:text-slate-100 mb-1 leading-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
           {item.title}
         </h3>
-        <p className="text-xs font-sans font-semibold text-slate-400 dark:text-slate-500 line-clamp-2">
+        <p className="text-xs font-sans font-semibold text-slate-500 dark:text-slate-400 line-clamp-2">
           {item.description}
         </p>
       </div>

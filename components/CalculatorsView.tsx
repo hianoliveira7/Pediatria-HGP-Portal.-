@@ -63,7 +63,6 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const gasResults = useMemo(() => {
     const p = parseFloat(ph);
     const co2 = parseFloat(paco2);
-    const bic = parseFloat(hco3);
     const fi = parseFloat(fio2) / 100;
     const po2 = parseFloat(pao2);
     const ve = parseFloat(veAtual);
@@ -79,9 +78,9 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       disturbio,
       pf: fi > 0 ? Math.round(po2 / fi) : null,
       veDesejado: (ve > 0 && target > 0) ? (ve * co2 / target).toFixed(1) : null,
-      gap: fi > 0 ? Math.round((fi * 713) - co2 - po2) : null // Gradiente Alvéolo-Arterial simplificado
+      gap: fi > 0 ? Math.round((fi * 713) - co2 - po2) : null 
     };
-  }, [ph, paco2, hco3, pao2, fio2, veAtual, paco2Desejado]);
+  }, [ph, paco2, pao2, fio2, veAtual, paco2Desejado]);
 
   // Cálculos de Mecânica
   const mecResults = useMemo(() => {
@@ -89,7 +88,7 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     const pico = parseFloat(pPico);
     const vt = parseFloat(vCorrente);
     const p = parseFloat(peep);
-    const fl = parseFloat(fluxo) / 60; // L/s
+    const fl = parseFloat(fluxo) / 60; 
     const h = parseFloat(altura);
 
     const weight = getIdealWeight(h);
@@ -115,7 +114,7 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   // Cálculos de Desmame
   const desResults = useMemo(() => {
     const fr = parseFloat(frEsp);
-    const vt = parseFloat(vtEsp) / 1000; // L
+    const vt = parseFloat(vtEsp) / 1000; 
     
     return {
       tobin: (fr > 0 && vt > 0) ? Math.round(fr / vt) : null
@@ -123,7 +122,7 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   }, [frEsp, vtEsp]);
 
   return (
-    <div className="flex flex-col h-full animate-fadeIn pb-20">
+    <div className="flex flex-col h-full animate-fadeIn pb-20 font-sans">
       {/* Header */}
       <div className="flex items-center gap-4 mb-8">
         <button onClick={onBack} className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:text-indigo-600 transition-all shadow-sm">
@@ -131,7 +130,7 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </button>
         <div>
           <h2 className="text-3xl font-display font-bold text-slate-800 dark:text-white leading-none uppercase">Calculadora Clínica</h2>
-          <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-2">Suporte à decisão • Fisioterapia Pediátrica</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-2">Suporte à decisão • Fisioterapia Pediátrica</p>
         </div>
       </div>
 
@@ -145,7 +144,7 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`px-8 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 ${activeTab === tab.id ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-700'}`}
+            className={`px-8 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 ${activeTab === tab.id ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'}`}
           >
             <span>{tab.icon}</span> {tab.label}
           </button>
@@ -155,38 +154,38 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-6xl mx-auto w-full">
         
         {/* INPUTS PANEL */}
-        <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-100 dark:border-slate-700 shadow-sm space-y-6">
-          <h3 className="text-[10px] font-black text-indigo-500 uppercase tracking-[0.2em] mb-4">Parâmetros de Entrada</h3>
+        <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 shadow-sm space-y-6">
+          <h3 className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-[0.2em] mb-4">Parâmetros de Entrada</h3>
           
           {activeTab === 'gas' && (
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">pH</label>
-                <input type="number" step="0.01" value={ph} onChange={e => setPh(e.target.value)} placeholder="7.40" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none focus:ring-2 focus:ring-indigo-500" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">pH</label>
+                <input type="number" step="0.01" value={ph} onChange={e => setPh(e.target.value)} placeholder="7.40" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100" />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">PaCO₂ (mmHg)</label>
-                <input type="number" value={paco2} onChange={e => setPaco2(e.target.value)} placeholder="40" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none focus:ring-2 focus:ring-indigo-500" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">PaCO₂ (mmHg)</label>
+                <input type="number" value={paco2} onChange={e => setPaco2(e.target.value)} placeholder="40" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100" />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">HCO₃ (mEq/L)</label>
-                <input type="number" value={hco3} onChange={e => setHco3(e.target.value)} placeholder="24" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none focus:ring-2 focus:ring-indigo-500" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">HCO₃ (mEq/L)</label>
+                <input type="number" value={hco3} onChange={e => setHco3(e.target.value)} placeholder="24" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100" />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">PaO₂ (mmHg)</label>
-                <input type="number" value={pao2} onChange={e => setPao2(e.target.value)} placeholder="90" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none focus:ring-2 focus:ring-indigo-500" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">PaO₂ (mmHg)</label>
+                <input type="number" value={pao2} onChange={e => setPao2(e.target.value)} placeholder="90" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100" />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">FiO₂ (%)</label>
-                <input type="number" value={fio2} onChange={e => setFio2(e.target.value)} placeholder="40" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none focus:ring-2 focus:ring-indigo-500" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">FiO₂ (%)</label>
+                <input type="number" value={fio2} onChange={e => setFio2(e.target.value)} placeholder="40" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100" />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">V. Minuto Atual (L/min)</label>
-                <input type="number" value={veAtual} onChange={e => setVeAtual(e.target.value)} placeholder="6.0" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none focus:ring-2 focus:ring-indigo-500" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">V. Minuto Atual (L/min)</label>
+                <input type="number" value={veAtual} onChange={e => setVeAtual(e.target.value)} placeholder="6.0" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100" />
               </div>
               <div className="col-span-2 space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">PaCO₂ Alvo (mmHg)</label>
-                <input type="number" value={paco2Desejado} onChange={e => setPaco2Desejado(e.target.value)} className="w-full p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-2xl font-black text-indigo-600 outline-none border-none" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">PaCO₂ Alvo (mmHg)</label>
+                <input type="number" value={paco2Desejado} onChange={e => setPaco2Desejado(e.target.value)} className="w-full p-4 bg-indigo-50 dark:bg-indigo-900/40 rounded-2xl font-black text-indigo-600 dark:text-indigo-400 outline-none border-none" />
               </div>
             </div>
           )}
@@ -194,28 +193,28 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           {activeTab === 'mec' && (
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">P. Platô (cmH₂O)</label>
-                <input type="number" value={pPlato} onChange={e => setPPlato(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">P. Platô (cmH₂O)</label>
+                <input type="number" value={pPlato} onChange={e => setPPlato(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none text-slate-800 dark:text-slate-100" />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">P. Pico (cmH₂O)</label>
-                <input type="number" value={pPico} onChange={e => setPPico(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">P. Pico (cmH₂O)</label>
+                <input type="number" value={pPico} onChange={e => setPPico(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none text-slate-800 dark:text-slate-100" />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">V. Corrente (mL)</label>
-                <input type="number" value={vCorrente} onChange={e => setVCorrente(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">V. Corrente (mL)</label>
+                <input type="number" value={vCorrente} onChange={e => setVCorrente(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none text-slate-800 dark:text-slate-100" />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">PEEP (cmH₂O)</label>
-                <input type="number" value={peep} onChange={e => setPeep(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">PEEP (cmH₂O)</label>
+                <input type="number" value={peep} onChange={e => setPeep(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none text-slate-800 dark:text-slate-100" />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Fluxo (L/min)</label>
-                <input type="number" value={fluxo} onChange={e => setFluxo(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Fluxo (L/min)</label>
+                <input type="number" value={fluxo} onChange={e => setFluxo(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none text-slate-800 dark:text-slate-100" />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-indigo-500 uppercase ml-1">Estatura (cm)</label>
-                <input type="number" value={altura} onChange={e => setAltura(e.target.value)} className="w-full p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-2xl font-black text-indigo-600 outline-none" />
+                <label className="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 uppercase ml-1">Estatura (cm)</label>
+                <input type="number" value={altura} onChange={e => setAltura(e.target.value)} className="w-full p-4 bg-indigo-50 dark:bg-indigo-900/40 rounded-2xl font-black text-indigo-600 dark:text-indigo-400 outline-none" />
               </div>
             </div>
           )}
@@ -223,23 +222,23 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           {activeTab === 'des' && (
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">PIMáx (cmH₂O)</label>
-                <input type="number" value={pimax} onChange={e => setPimax(e.target.value)} placeholder="Ex: -30" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">PIMáx (cmH₂O)</label>
+                <input type="number" value={pimax} onChange={e => setPimax(e.target.value)} placeholder="Ex: -30" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none text-slate-800 dark:text-slate-100" />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">C. Vital (mL)</label>
-                <input type="number" value={cvital} onChange={e => setCvital(e.target.value)} placeholder="Ex: 1500" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">C. Vital (mL)</label>
+                <input type="number" value={cvital} onChange={e => setCvital(e.target.value)} placeholder="Ex: 1500" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none text-slate-800 dark:text-slate-100" />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">FR Espontânea</label>
-                <input type="number" value={frEsp} onChange={e => setFrEsp(e.target.value)} placeholder="Ex: 25" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">FR Espontânea</label>
+                <input type="number" value={frEsp} onChange={e => setFrEsp(e.target.value)} placeholder="Ex: 25" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none text-slate-800 dark:text-slate-100" />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">VT Espontâneo (mL)</label>
-                <input type="number" value={vtEsp} onChange={e => setVtEsp(e.target.value)} placeholder="Ex: 300" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none" />
+                <label className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">VT Espontâneo (mL)</label>
+                <input type="number" value={vtEsp} onChange={e => setVtEsp(e.target.value)} placeholder="Ex: 300" className="w-full p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl font-bold border-none outline-none text-slate-800 dark:text-slate-100" />
               </div>
               <div className="col-span-2 pt-4">
-                 <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Checklist Pré-Extubação</h4>
+                 <h4 className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-4">Checklist Pré-Extubação</h4>
                  <div className="space-y-2">
                     {[
                       'Causa da IR resolvida',
@@ -251,7 +250,7 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                       <button 
                         key={item}
                         onClick={() => toggleCheck(item)}
-                        className={`w-full p-3 rounded-xl border text-[10px] font-bold uppercase transition-all flex items-center gap-3 ${checks[item] ? 'bg-emerald-50 border-emerald-500 text-emerald-700' : 'bg-slate-50 text-slate-400 border-transparent'}`}
+                        className={`w-full p-3 rounded-xl border text-[10px] font-bold uppercase transition-all flex items-center gap-3 ${checks[item] ? 'bg-emerald-50 dark:bg-emerald-900/40 border-emerald-500 text-emerald-700 dark:text-emerald-300' : 'bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-transparent'}`}
                       >
                          <i className={`fas ${checks[item] ? 'fa-check-circle' : 'fa-circle'}`}></i>
                          {item}
@@ -265,7 +264,7 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
         {/* RESULTS PANEL */}
         <div className="space-y-6">
-          <div className="bg-indigo-600 rounded-[2.5rem] p-10 text-white shadow-xl shadow-indigo-200 dark:shadow-none relative overflow-hidden group">
+          <div className="bg-indigo-600 dark:bg-indigo-700 rounded-[2.5rem] p-10 text-white shadow-xl shadow-indigo-200 dark:shadow-none relative overflow-hidden group">
             <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-110 transition-transform"><i className="fas fa-microscope text-7xl"></i></div>
             <h3 className="text-xl font-display font-bold mb-8">Análise Clínica</h3>
             
@@ -286,13 +285,13 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                      </div>
                   </div>
                   {gasResults.veDesejado && (
-                    <div className="p-5 bg-white text-indigo-600 rounded-3xl border-l-8 border-indigo-400 shadow-lg">
+                    <div className="p-5 bg-white text-indigo-700 rounded-3xl border-l-8 border-indigo-400 shadow-lg">
                        <p className="text-[10px] font-black uppercase tracking-widest mb-1">Ajuste de Ventilação</p>
                        <p className="text-sm font-bold">Para PaCO₂ de {paco2Desejado}mmHg, ajuste o Volume Minuto para <span className="text-2xl font-black">{gasResults.veDesejado}</span> L/min.</p>
                     </div>
                   )}
                </div>
-            ) : <p className="opacity-50 italic font-bold">Informe pH e PaCO₂ para análise...</p>)}
+            ) : <p className="opacity-60 italic font-bold">Informe pH e PaCO₂ para análise...</p>)}
 
             {activeTab === 'mec' && (mecResults.compl || mecResults.resist ? (
                <div className="space-y-6 animate-fadeIn">
@@ -312,20 +311,20 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                   </div>
                   
                   {mecResults.weight && (
-                    <div className="p-6 bg-white text-slate-800 rounded-[2rem] shadow-lg border-l-8 border-cyan-400">
+                    <div className="p-6 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-[2rem] shadow-lg border-l-8 border-cyan-400">
                         <div className="flex justify-between items-center mb-4">
-                           <p className="text-[10px] font-black text-indigo-600 uppercase tracking-widest">Alvos Protetores (P50)</p>
-                           <span className="px-3 py-1 bg-indigo-50 text-indigo-600 rounded-lg font-black text-[10px] uppercase">Predito: {mecResults.weight}kg</span>
+                           <p className="text-[10px] font-black text-indigo-700 dark:text-indigo-400 uppercase tracking-widest">Alvos Protetores (P50)</p>
+                           <span className="px-3 py-1 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-lg font-black text-[10px] uppercase">Predito: {mecResults.weight}kg</span>
                         </div>
                         <div className="grid grid-cols-3 gap-4 text-center">
-                           <div><p className="text-[10px] font-bold text-slate-400 uppercase">6 mL/kg</p><p className="text-lg font-black text-indigo-600">{mecResults.ml6}mL</p></div>
-                           <div className="border-x border-slate-100"><p className="text-[10px] font-bold text-slate-400 uppercase">8 mL/kg</p><p className="text-lg font-black text-indigo-600">{mecResults.ml8}mL</p></div>
-                           <div><p className="text-[10px] font-bold text-slate-400 uppercase">Atual</p><p className={`text-lg font-black ${mecResults.atualMlKg > 8 ? 'text-rose-500' : 'text-emerald-500'}`}>{mecResults.atualMlKg || '--'} <small className="text-[8px]">ml/kg</small></p></div>
+                           <div><p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">6 mL/kg</p><p className="text-lg font-black text-indigo-600 dark:text-indigo-400">{mecResults.ml6}mL</p></div>
+                           <div className="border-x border-slate-100 dark:border-slate-800"><p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">8 mL/kg</p><p className="text-lg font-black text-indigo-600 dark:text-indigo-400">{mecResults.ml8}mL</p></div>
+                           <div><p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">Atual</p><p className={`text-lg font-black ${mecResults.atualMlKg > 8 ? 'text-rose-600' : 'text-emerald-600'}`}>{mecResults.atualMlKg || '--'} <small className="text-[8px]">ml/kg</small></p></div>
                         </div>
                     </div>
                   )}
                </div>
-            ) : <p className="opacity-50 italic font-bold">Informe os parâmetros para cálculos mecânicos...</p>)}
+            ) : <p className="opacity-60 italic font-bold">Informe os parâmetros para cálculos mecânicos...</p>)}
 
             {activeTab === 'des' && (desResults.tobin ? (
                <div className="space-y-8 animate-fadeIn">
@@ -348,7 +347,7 @@ const CalculatorsView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                      </div>
                   </div>
                </div>
-            ) : <p className="opacity-50 italic font-bold">Calcule o f/VT informando FR e Volume...</p>)}
+            ) : <p className="opacity-60 italic font-bold">Calcule o f/VT informando FR e Volume...</p>)}
           </div>
 
           <div className="bg-slate-900 text-white p-8 rounded-[2.5rem] shadow-sm">
