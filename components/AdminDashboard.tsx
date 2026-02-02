@@ -50,29 +50,25 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
   const [goalsList, setGoalsList] = useState<any[]>([]);
   const [auditedAdmissions, setAuditedAdmissions] = useState<any[]>([]);
   
-  // Mural Form
   const [muralTitle, setMuralTitle] = useState('');
   const [muralMsg, setMuralMsg] = useState('');
   const [muralPrio, setMuralPrio] = useState('media');
 
-  // Biblioteca
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadCategory, setUploadCategory] = useState<'protocolo' | 'estudo'>('protocolo');
   const [uploadFolder, setUploadFolder] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Escala
   const [roster, setRoster] = useState<DutyShift[]>([]);
   const [currentMonth, setCurrentMonth] = useState(new Date().getMonth());
   const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
   const [rosterViewMode, setRosterViewMode] = useState<'lista' | 'calendario' | 'semana'>('lista');
-  const [weekOffset, setWeekOffset] = useState(0); // Para navegação semanal
+  const [weekOffset, setWeekOffset] = useState(0); 
   const [isSavingRoster, setIsSavingRoster] = useState(false);
   const [activeSlot, setActiveSlot] = useState<{date: string, period: 'Dia'|'Noite'} | null>(null);
   const [modalSearch, setModalSearch] = useState('');
 
-  // Indicadores
   const [dashMonth, setDashMonth] = useState(new Date().getMonth());
   const [dashYear, setDashYear] = useState(new Date().getFullYear());
 
@@ -123,7 +119,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
       }
   };
 
-  // Handlers Mural
   const handleCreateAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!muralTitle || !muralMsg) return;
@@ -134,7 +129,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
     } catch (err) { alert("Erro ao criar aviso"); }
   };
 
-  // Handlers Escala
   const handleSaveRoster = async () => {
     setIsSavingRoster(true);
     try {
@@ -178,7 +172,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
     }));
   };
 
-  // Handlers Biblioteca
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || file.type !== 'application/pdf') return;
@@ -192,7 +185,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
     finally { setIsUploading(false); }
   };
 
-  // Lógica de Calendário
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
   const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay();
   
@@ -208,7 +200,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
 
   const monthName = (m: number) => new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date(2024, m));
 
-  // Lógica de Semana
   const weekDays = useMemo(() => {
     const days = [];
     const today = new Date();
@@ -231,8 +222,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
 
   return (
     <div className="flex h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 overflow-hidden font-sans">
-      {/* Sidebar Administrativa */}
-      <aside className="w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col p-6 shrink-0 shadow-sm no-print sidebar-admin">
+      <aside className="w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col p-6 shrink-0 shadow-sm no-print">
          <div className="flex items-center gap-3 mb-10 px-2">
             <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg"><i className="fas fa-user-shield"></i></div>
             <div>
@@ -268,8 +258,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
       </aside>
 
       <main className="flex-1 p-8 overflow-y-auto bg-slate-50 dark:bg-slate-950">
-        
-        {/* DASHBOARD INDICADORES */}
         {currentTab === 'dashboard' && (
           <div className="animate-fadeIn">
             <header className="mb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -277,17 +265,16 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                 <h2 className="text-3xl font-display font-bold text-slate-800 dark:text-white">Indicadores</h2>
                 <p className="text-sm text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">Performance da UTI</p>
               </div>
-              <div className="flex items-center gap-4 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800">
-                 <button onClick={() => setDashMonth(prev => prev === 0 ? 11 : prev - 1)} className="w-10 h-10 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-500"><i className="fas fa-chevron-left"></i></button>
-                 <span className="text-xs font-black uppercase tracking-widest min-w-[120px] text-center text-slate-800 dark:text-white">{monthName(dashMonth)} {dashYear}</span>
-                 <button onClick={() => setDashMonth(prev => prev === 11 ? 0 : prev + 1)} className="w-10 h-10 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-500"><i className="fas fa-chevron-right"></i></button>
+              <div className="flex items-center gap-4 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                 <button onClick={() => setDashMonth(prev => prev === 0 ? 11 : prev - 1)} className="w-10 h-10 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors"><i className="fas fa-chevron-left"></i></button>
+                 <span className="text-xs font-black uppercase tracking-widest min-w-[120px] text-center text-slate-800 dark:text-slate-200">{monthName(dashMonth)} {dashYear}</span>
+                 <button onClick={() => setDashMonth(prev => prev === 11 ? 0 : prev + 1)} className="w-10 h-10 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors"><i className="fas fa-chevron-right"></i></button>
               </div>
             </header>
             <ClinicalDashboard data={realAnalytics} periodLabel={`${monthName(dashMonth)} ${dashYear}`} />
           </div>
         )}
 
-        {/* AUDITORIA DE DADOS */}
         {currentTab === 'auditoria' && (
             <div className="animate-fadeIn space-y-8">
                 <header className="mb-10">
@@ -309,7 +296,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                             {auditedAdmissions.length > 0 ? auditedAdmissions.map((adm) => {
                                 const hasMissing = adm.missing_fields.length > 0;
                                 return (
-                                    <tr key={adm.id} className={`group transition-colors ${hasMissing ? 'bg-rose-50/20 dark:bg-rose-900/10' : 'hover:bg-slate-50/50'}`}>
+                                    <tr key={adm.id} className={`group transition-colors ${hasMissing ? 'bg-rose-50/20 dark:bg-rose-900/10' : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/40'}`}>
                                         <td className="px-6 py-5">
                                             <div>
                                                 <p className="font-bold text-sm text-indigo-600 dark:text-indigo-400 uppercase tracking-tight font-sans">{adm.patient_name}</p>
@@ -318,7 +305,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                                         </td>
                                         <td className="px-6 py-5">
                                             <div className="flex items-center gap-3">
-                                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-[10px] uppercase ${hasMissing ? 'bg-rose-100 text-rose-500' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400'}`}>
+                                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-[10px] uppercase ${hasMissing ? 'bg-rose-100 dark:bg-rose-900/40 text-rose-500 dark:text-rose-300' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400'}`}>
                                                     {adm.creator_name?.substring(0,2) || '??'}
                                                 </div>
                                                 <span className="text-xs font-bold text-slate-700 dark:text-slate-200 font-sans">{adm.creator_name || 'Desconhecido'}</span>
@@ -364,7 +351,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
             </div>
         )}
 
-        {/* GESTÃO DE USUÁRIOS */}
         {currentTab === 'usuarios' && (
           <div className="animate-fadeIn">
             <UserManagementView 
@@ -375,14 +361,13 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
           </div>
         )}
         
-        {/* MURAL */}
         {currentTab === 'mural' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 animate-fadeIn">
             <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm h-fit">
               <h3 className="font-bold text-lg mb-6 text-indigo-600 dark:text-indigo-400 flex items-center gap-2"><i className="fas fa-plus-circle"></i> Novo Aviso</h3>
               <form onSubmit={handleCreateAnnouncement} className="space-y-4">
-                <input value={muralTitle} onChange={e => setMuralTitle(e.target.value)} placeholder="Título" className="w-full bg-slate-50 dark:bg-slate-950 p-4 rounded-2xl text-sm border-none outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-white font-bold" />
-                <textarea value={muralMsg} onChange={e => setMuralMsg(e.target.value)} placeholder="Mensagem..." rows={4} className="w-full bg-slate-50 dark:bg-slate-950 p-4 rounded-2xl text-sm border-none outline-none focus:ring-2 focus:ring-indigo-500 resize-none text-slate-800 dark:text-white font-semibold" />
+                <input value={muralTitle} onChange={e => setMuralTitle(e.target.value)} placeholder="Título" className="w-full bg-slate-50 dark:bg-slate-950 p-4 rounded-2xl text-sm border-none outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 font-bold" />
+                <textarea value={muralMsg} onChange={e => setMuralMsg(e.target.value)} placeholder="Mensagem..." rows={4} className="w-full bg-slate-50 dark:bg-slate-950 p-4 rounded-2xl text-sm border-none outline-none focus:ring-2 focus:ring-indigo-500 resize-none text-slate-800 dark:text-slate-100 font-semibold" />
                 <div className="flex gap-2">
                    {['baixa', 'media', 'alta'].map(p => (
                      <button key={p} type="button" onClick={() => setMuralPrio(p)} className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase border transition-all ${muralPrio === p ? 'bg-indigo-600 text-white border-indigo-600 shadow-md' : 'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-transparent'}`}>{p}</button>
@@ -403,7 +388,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                        </div>
                     </div>
                     <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                       <button onClick={async () => { await toggleAnnouncementStatus(a.id, a.ativo); loadData(); }} className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-500 hover:text-indigo-500"><i className={`fas ${a.ativo ? 'fa-eye-slash' : 'fa-eye'}`}></i></button>
+                       <button onClick={async () => { await toggleAnnouncementStatus(a.id, a.ativo); loadData(); }} className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-500"><i className={`fas ${a.ativo ? 'fa-eye-slash' : 'fa-eye'}`}></i></button>
                        <button onClick={async () => { if(confirm("Excluir?")) { await deleteAnnouncement(a.id); loadData(); } }} className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-500"><i className="fas fa-trash"></i></button>
                     </div>
                  </div>
@@ -412,7 +397,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
           </div>
         )}
 
-        {/* ESCALA GLOBAL */}
         {currentTab === 'roster' && (
           <div className="space-y-6 animate-fadeIn pb-20">
             <header className="flex flex-col xl:flex-row xl:items-center justify-between gap-6 bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm">
@@ -427,7 +411,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                </div>
 
                <div className="flex flex-wrap items-center gap-4">
-                  <div className="flex bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700">
+                  <div className="flex bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-inner">
                     {[
                       { id: 'lista', icon: 'fas fa-list', label: 'Lista' },
                       { id: 'calendario', icon: 'fas fa-th', label: 'Mês' },
@@ -443,17 +427,17 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                     ))}
                   </div>
 
-                  <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-950 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700">
+                  <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-950 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-inner">
                     <button 
                       onClick={() => {
                         if(rosterViewMode === 'semana') setWeekOffset(prev => prev - 1);
                         else setCurrentMonth(prev => prev === 0 ? 11 : prev - 1);
                       }} 
-                      className="w-10 h-10 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition-all flex items-center justify-center text-slate-500"
+                      className="w-10 h-10 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition-all flex items-center justify-center text-slate-500 dark:text-slate-400"
                     >
                       <i className="fas fa-chevron-left"></i>
                     </button>
-                    <h3 className="text-xs font-black uppercase tracking-widest min-w-[140px] text-center text-slate-800 dark:text-white">
+                    <h3 className="text-xs font-black uppercase tracking-widest min-w-[140px] text-center text-slate-800 dark:text-slate-200">
                       {rosterViewMode === 'semana' ? `Semana ${weekOffset === 0 ? 'Atual' : weekOffset > 0 ? '+'+weekOffset : weekOffset}` : `${monthName(currentMonth)} ${currentYear}`}
                     </h3>
                     <button 
@@ -461,7 +445,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                         if(rosterViewMode === 'semana') setWeekOffset(prev => prev + 1);
                         else setCurrentMonth(prev => prev === 11 ? 0 : prev + 1);
                       }} 
-                      className="w-10 h-10 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition-all flex items-center justify-center text-slate-500"
+                      className="w-10 h-10 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition-all flex items-center justify-center text-slate-500 dark:text-slate-400"
                     >
                       <i className="fas fa-chevron-right"></i>
                     </button>
@@ -474,7 +458,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
             </header>
 
             <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden min-h-[500px]">
-               
                {rosterViewMode === 'lista' && (
                  <div className="overflow-x-auto">
                     <table className="w-full border-collapse">
@@ -508,7 +491,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                                                   <button onClick={(e) => removeStaffFromSlot(e, dateStr, p, name)} className="opacity-0 group-hover/tag:opacity-100 text-slate-400 hover:text-rose-500 transition-all"><i className="fas fa-times-circle"></i></button>
                                                 </span>
                                               ))}
-                                              <div className="w-10 h-10 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-300 hover:border-indigo-400 hover:text-indigo-500 transition-all bg-transparent group-hover:bg-slate-50/50">
+                                              <div className="w-10 h-10 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-300 dark:text-slate-600 hover:border-indigo-400 hover:text-indigo-500 transition-all bg-transparent group-hover:bg-slate-50/50">
                                                 <i className="fas fa-plus"></i>
                                               </div>
                                           </div>
@@ -546,7 +529,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                                         <div 
                                           key={p} 
                                           onClick={() => setActiveSlot({ date: dateStr, period: p })}
-                                          className={`p-2 rounded-xl border cursor-pointer transition-all ${p === 'Dia' ? 'bg-amber-50 dark:bg-amber-900/30 border-amber-100 dark:border-amber-800 text-amber-700 dark:text-amber-400' : 'bg-purple-50 dark:bg-purple-900/30 border-purple-100 dark:border-purple-800 text-purple-700 dark:text-purple-400'} hover:scale-[1.02] shadow-sm`}
+                                          className={`p-2 rounded-xl border cursor-pointer transition-all ${p === 'Dia' ? 'bg-amber-50 dark:bg-amber-900/30 border-amber-100 dark:border-amber-800 text-amber-700 dark:text-amber-300' : 'bg-purple-50 dark:bg-purple-900/30 border-purple-100 dark:border-purple-800 text-purple-700 dark:text-purple-300'} hover:scale-[1.02] shadow-sm`}
                                         >
                                            <div className="flex items-center gap-1.5 mb-1">
                                               <i className={`fas ${p === 'Dia' ? 'fa-sun' : 'fa-moon'} text-[9px]`}></i>
@@ -577,7 +560,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                        const shifts = roster.filter(s => s.date === d.dateStr);
                        return (
                          <div key={d.dateStr} className="flex flex-col gap-4">
-                            <div className="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700">
+                            <div className="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm">
                                <p className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest font-sans">{d.weekday}</p>
                                <p className="text-2xl font-display font-bold text-slate-800 dark:text-white leading-none mt-1">{d.day}</p>
                                <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase font-sans">{monthName(d.month).substring(0,3)}</p>
@@ -588,7 +571,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                                  <div 
                                    key={p} 
                                    onClick={() => setActiveSlot({ date: d.dateStr, period: p })}
-                                   className={`flex-1 p-4 rounded-[2rem] border-2 cursor-pointer transition-all flex flex-col gap-3 min-h-[180px] hover:border-indigo-400 ${p === 'Dia' ? 'bg-amber-50/30 dark:bg-amber-900/10 border-amber-100 dark:border-amber-800' : 'bg-purple-50/30 dark:bg-purple-900/10 border-purple-100 dark:border-purple-800'}`}
+                                   className={`flex-1 p-4 rounded-[2rem] border-2 cursor-pointer transition-all flex flex-col gap-3 min-h-[180px] hover:border-indigo-400 shadow-sm ${p === 'Dia' ? 'bg-amber-50/30 dark:bg-amber-900/10 border-amber-100 dark:border-amber-800' : 'bg-purple-50/30 dark:bg-purple-900/10 border-purple-100 dark:border-purple-800'}`}
                                  >
                                     <div className="flex items-center justify-between">
                                        <i className={`fas ${p === 'Dia' ? 'fa-sun text-amber-500' : 'fa-moon text-purple-500'} text-xs`}></i>
@@ -614,70 +597,18 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
           </div>
         )}
 
-        {/* BIBLIOTECA */}
-        {currentTab === 'biblioteca' && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 animate-fadeIn">
-             <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm h-fit">
-                <h3 className="font-bold text-lg mb-6 flex items-center gap-2 text-slate-800 dark:text-white"><i className="fas fa-cloud-upload-alt text-indigo-500"></i> Upload</h3>
-                <div className="space-y-4">
-                   <div className="flex gap-2">
-                     <button onClick={() => setUploadCategory('protocolo')} className={`flex-1 py-3 rounded-xl text-xs font-bold border transition-all ${uploadCategory === 'protocolo' ? 'bg-indigo-600 text-white border-indigo-600 shadow-md' : 'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-transparent'}`}>Protocolo</button>
-                     <button onClick={() => setUploadCategory('estudo')} className={`flex-1 py-3 rounded-xl text-xs font-bold border transition-all ${uploadCategory === 'estudo' ? 'bg-indigo-600 text-white border-indigo-600 shadow-md' : 'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-transparent'}`}>Estudo</button>
-                   </div>
-                   <input placeholder="Nome da Pasta..." value={uploadFolder} onChange={e => setUploadFolder(e.target.value)} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl text-sm font-bold text-slate-800 dark:text-white" />
-                   <input type="file" ref={fileInputRef} accept=".pdf" onChange={handleFileUpload} className="hidden" />
-                   <button onClick={() => fileInputRef.current?.click()} disabled={isUploading} className="w-full py-12 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-[2rem] flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all group">
-                      {isUploading ? <i className="fas fa-circle-notch fa-spin text-2xl text-indigo-500"></i> : <i className="fas fa-file-pdf text-3xl group-hover:scale-110 transition-transform"></i>}
-                      <span className="text-xs font-bold uppercase tracking-widest">{isUploading ? 'Enviando...' : 'Selecionar PDF'}</span>
-                   </button>
-                </div>
-             </div>
-             <div className="lg:col-span-2 bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm">
-                <div className="overflow-x-auto">
-                   <table className="w-full text-left">
-                      <thead>
-                         <tr className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-800">
-                            <th className="pb-5">Arquivo</th>
-                            <th className="pb-5">Pasta</th>
-                            <th className="pb-5 text-right">Ações</th>
-                         </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
-                         {documents.map(doc => (
-                            <tr key={doc.id} className="group hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
-                               <td className="py-5 font-bold text-sm text-slate-800 dark:text-white font-sans">{doc.title}</td>
-                               <td className="py-5 text-xs text-slate-500 dark:text-slate-400 font-bold font-sans uppercase">{doc.folder_name}</td>
-                               <td className="py-5 text-right">
-                                  <button onClick={() => { if(confirm("Excluir?")) deleteDocument(doc.id, doc.file_path).then(loadData); }} className="text-slate-400 hover:text-rose-500 transition-colors"><i className="fas fa-trash-alt"></i></button>
-                               </td>
-                            </tr>
-                         ))}
-                      </tbody>
-                   </table>
-                </div>
-             </div>
-          </div>
-        )}
-
-        {/* AJUSTES / CONFIGURAÇÕES */}
         {currentTab === 'ajustes' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fadeIn">
-             {/* Catálogo de Profissionais */}
              <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-[600px] overflow-hidden">
                 <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-indigo-50/30 dark:bg-indigo-900/10">
                    <h3 className="font-bold text-base text-indigo-700 dark:text-indigo-400 flex items-center gap-2">
                      <i className="fas fa-user-md"></i> Profissionais
                    </h3>
-                   <p className="text-[10px] text-slate-500 uppercase font-bold mt-1">Gestão de Médicos e Enfermeiros</p>
+                   <p className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold mt-1">Médicos e Enfermeiros</p>
                 </div>
-                
                 <div className="p-5 space-y-4 border-b border-slate-100 dark:border-slate-800">
                    <div className="flex flex-col gap-2">
-                      <input 
-                        id="newStaffName" 
-                        placeholder="Nome completo..." 
-                        className="w-full bg-slate-50 dark:bg-slate-950 p-3 rounded-xl text-sm font-bold text-slate-800 dark:text-white outline-none border border-slate-200 dark:border-slate-800 focus:border-indigo-500" 
-                      />
+                      <input id="newStaffName" placeholder="Nome..." className="w-full bg-slate-50 dark:bg-slate-950 p-3 rounded-xl text-sm font-bold text-slate-800 dark:text-white outline-none border border-slate-200 dark:border-slate-800 focus:border-indigo-500" />
                       <div className="flex gap-2">
                         <select id="newStaffType" className="flex-1 bg-slate-50 dark:bg-slate-950 p-3 rounded-xl text-sm font-bold text-slate-800 dark:text-white border border-slate-200 dark:border-slate-800 outline-none">
                            <option value="medico">Médico</option>
@@ -691,7 +622,6 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                       </div>
                    </div>
                 </div>
-
                 <div className="flex-1 overflow-y-auto p-4 space-y-2 custom-scrollbar">
                    {staffCatalog.map(s => (
                      <div key={s.id} className="flex justify-between items-center p-3.5 bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/50 rounded-xl group hover:border-indigo-400 transition-all">
@@ -699,112 +629,13 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                           <span className="text-sm font-bold text-slate-700 dark:text-slate-200 block leading-tight">{s.name}</span>
                           <span className="text-[9px] text-indigo-500 dark:text-indigo-400 font-black uppercase tracking-tighter">{s.type}</span>
                         </div>
-                        <button onClick={async () => { await removeStaffFromCatalog(s.id); loadData(); }} className="text-slate-300 hover:text-rose-500 transition-all opacity-0 group-hover:opacity-100"><i className="fas fa-times-circle text-lg"></i></button>
-                     </div>
-                   ))}
-                </div>
-             </div>
-
-             {/* Catálogo de Condutas */}
-             <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-[600px] overflow-hidden">
-                <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-emerald-50/30 dark:bg-emerald-900/10">
-                   <h3 className="font-bold text-base text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
-                     <i className="fas fa-clipboard-check"></i> Condutas
-                   </h3>
-                   <p className="text-[10px] text-slate-500 uppercase font-bold mt-1">Procedimentos Padrão</p>
-                </div>
-
-                <div className="p-5 space-y-4 border-b border-slate-100 dark:border-slate-800">
-                   <div className="flex flex-col gap-2">
-                      <input 
-                        id="newCondName" 
-                        placeholder="Descrição da conduta..." 
-                        className="w-full bg-slate-50 dark:bg-slate-950 p-3 rounded-xl text-sm font-bold text-slate-800 dark:text-white outline-none border border-slate-200 dark:border-slate-800 focus:border-emerald-500" 
-                      />
-                      <div className="flex gap-2">
-                        <select id="newCondType" className="flex-1 bg-slate-50 dark:bg-slate-950 p-3 rounded-xl text-sm font-bold text-slate-800 dark:text-white border border-slate-200 dark:border-slate-800 outline-none">
-                           <option value="motora">Motora</option>
-                           <option value="respiratoria">Respiratória</option>
-                        </select>
-                        <button onClick={async () => {
-                           const n = (document.getElementById('newCondName') as HTMLInputElement).value;
-                           const t = (document.getElementById('newCondType') as HTMLSelectElement).value;
-                           if(n) { await addConduct(n, t as any); loadData(); (document.getElementById('newCondName') as HTMLInputElement).value = ''; }
-                        }} className="px-5 bg-emerald-600 text-white rounded-xl font-black uppercase text-[10px] tracking-widest shadow-md hover:bg-emerald-700 transition-all">Add</button>
-                      </div>
-                   </div>
-                </div>
-
-                <div className="flex-1 overflow-y-auto p-4 space-y-2 custom-scrollbar">
-                   {/* Se a lista estiver vazia, mostramos as condutas padrão para que o admin possa excluí-las */}
-                   {conductsList.length === 0 && (
-                     <div className="p-4 mb-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 rounded-xl">
-                        <p className="text-[9px] font-bold text-amber-700">DICA: Para gerenciar as condutas padrão (do sistema), adicione-as aqui e depois poderá editá-las ou excluí-las. A Evolution View prioriza esta lista.</p>
-                     </div>
-                   )}
-                   {conductsList.map(c => (
-                     <div key={c.id} className="flex justify-between items-center p-3.5 bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/50 rounded-xl group hover:border-emerald-400 transition-all">
-                        <div className="flex-1 pr-4">
-                          <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block leading-relaxed">{c.name}</span>
-                          <span className={`text-[8px] font-black uppercase tracking-tighter ${c.type === 'motora' ? 'text-indigo-500' : 'text-cyan-500'}`}>{c.type}</span>
-                        </div>
-                        <button onClick={async () => { await deleteConduct(c.id); loadData(); }} className="text-slate-300 hover:text-rose-500 transition-all opacity-0 group-hover:opacity-100 shrink-0"><i className="fas fa-times-circle text-lg"></i></button>
-                     </div>
-                   ))}
-                </div>
-             </div>
-
-             {/* Catálogo de Metas */}
-             <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-[600px] overflow-hidden">
-                <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-amber-50/30 dark:bg-amber-900/10">
-                   <h3 className="font-bold text-base text-amber-700 dark:text-amber-400 flex items-center gap-2">
-                     <i className="fas fa-bullseye"></i> Metas
-                   </h3>
-                   <p className="text-[10px] text-slate-500 uppercase font-bold mt-1">Alvos Assistenciais</p>
-                </div>
-
-                <div className="p-5 space-y-4 border-b border-slate-100 dark:border-slate-800">
-                   <div className="flex flex-col gap-2">
-                      <input 
-                        id="newGoalName" 
-                        placeholder="Descrição da meta..." 
-                        className="w-full bg-slate-50 dark:bg-slate-950 p-3 rounded-xl text-sm font-bold text-slate-800 dark:text-white outline-none border border-slate-200 dark:border-slate-800 focus:border-amber-500" 
-                      />
-                      <div className="flex gap-2">
-                        <select id="newGoalType" className="flex-1 bg-slate-50 dark:bg-slate-950 p-3 rounded-xl text-sm font-bold text-slate-800 dark:text-white border border-slate-200 dark:border-slate-800 outline-none">
-                           <option value="motora">Motora</option>
-                           <option value="respiratoria">Respiratória</option>
-                        </select>
-                        <button onClick={async () => {
-                           const n = (document.getElementById('newGoalName') as HTMLInputElement).value;
-                           const t = (document.getElementById('newGoalType') as HTMLSelectElement).value;
-                           if(n) { await addGoal(n, t as any); loadData(); (document.getElementById('newGoalName') as HTMLInputElement).value = ''; }
-                        }} className="px-5 bg-amber-600 text-white rounded-xl font-black uppercase text-[10px] tracking-widest shadow-md hover:bg-amber-700 transition-all">Add</button>
-                      </div>
-                   </div>
-                </div>
-
-                <div className="flex-1 overflow-y-auto p-4 space-y-2 custom-scrollbar">
-                   {/* Dica para o Admin */}
-                   {goalsList.length === 0 && (
-                     <div className="p-4 mb-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 rounded-xl">
-                        <p className="text-[9px] font-bold text-amber-700">DICA: Para gerenciar as metas padrão (do sistema), adicione-as aqui e depois poderá editá-las ou excluí-las. A Evolution View prioriza esta lista.</p>
-                     </div>
-                   )}
-                   {goalsList.map(g => (
-                     <div key={g.id} className="flex justify-between items-center p-3.5 bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/50 rounded-xl group hover:border-amber-400 transition-all">
-                        <div className="flex-1 pr-4">
-                          <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block leading-relaxed">{g.name}</span>
-                          <span className={`text-[8px] font-black uppercase tracking-tighter ${g.type === 'motora' ? 'text-amber-500' : 'text-emerald-500'}`}>{g.type}</span>
-                        </div>
-                        <button onClick={async () => { await deleteGoal(g.id); loadData(); }} className="text-slate-300 hover:text-rose-500 transition-all opacity-0 group-hover:opacity-100 shrink-0"><i className="fas fa-times-circle text-lg"></i></button>
+                        <button onClick={async () => { await removeStaffFromCatalog(s.id); loadData(); }} className="text-slate-300 dark:text-slate-600 hover:text-rose-500 transition-all opacity-0 group-hover:opacity-100"><i className="fas fa-times-circle text-lg"></i></button>
                      </div>
                    ))}
                 </div>
              </div>
           </div>
         )}
-
       </main>
 
       {activeSlot && (
@@ -813,7 +644,7 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
               <div className="flex justify-between items-start mb-6">
                  <div>
                     <h3 className="font-bold text-2xl text-slate-800 dark:text-white leading-none">{activeSlot.date}</h3>
-                    <p className={`text-xs font-black uppercase tracking-[0.2em] mt-2 ${activeSlot.period === 'Dia' ? 'text-amber-600 dark:text-amber-50' : 'text-purple-600 dark:text-purple-400'}`}>
+                    <p className={`text-xs font-black uppercase tracking-[0.2em] mt-2 ${activeSlot.period === 'Dia' ? 'text-amber-600 dark:text-amber-400' : 'text-purple-600 dark:text-purple-400'}`}>
                       Plantão {activeSlot.period.toUpperCase()}
                     </p>
                  </div>

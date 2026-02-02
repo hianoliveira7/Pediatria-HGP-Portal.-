@@ -11,7 +11,6 @@ interface Props {
   url?: string;
 }
 
-// Tabela P50 (Peso Ideal por Altura) - Referência simplificada baseada em CDC/OMS
 const HEIGHT_TO_WEIGHT_DATA = [
   { h: 45, w: 2.5 }, { h: 50, w: 3.4 }, { h: 55, w: 4.5 }, { h: 60, w: 5.5 },
   { h: 65, w: 7.0 }, { h: 70, w: 8.5 }, { h: 75, w: 9.5 }, { h: 80, w: 10.5 },
@@ -69,13 +68,11 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   
-  // Pesquisa
   const [searchQuery, setSearchQuery] = useState('');
   const [admissionsList, setAdmissionsList] = useState<any[]>([]);
   const [isLoadingList, setIsLoadingList] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState<any | null>(null);
 
-  // Form States
   const [patientName, setPatientName] = useState('');
   const [posto, setPosto] = useState('');
   const [leito, setLeito] = useState('');
@@ -259,7 +256,6 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
 
   return (
     <div className="flex flex-col h-full animate-fadeIn">
-      {/* Modal de Detalhes do Paciente */}
       {selectedPatient && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6">
           <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md transition-opacity" onClick={() => setSelectedPatient(null)}></div>
@@ -324,12 +320,12 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
                     {selectedPatient.peso_ideal_estimado && (
                       <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-cyan-100 dark:border-cyan-800 flex flex-col justify-center text-center">
                         <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 font-sans">VC Ideal (Protetivo)</p>
-                        <div className="flex justify-around items-baseline">
-                          <div><span className="text-lg font-bold text-cyan-600">{selectedPatient.vc_ideal_6ml}</span><span className="text-[8px] ml-0.5 dark:text-slate-400">mL(6)</span></div>
+                        <div className="flex justify-around items-baseline text-slate-800 dark:text-slate-100">
+                          <div><span className="text-lg font-bold text-cyan-600">{selectedPatient.vc_ideal_6ml}</span><span className="text-[8px] ml-0.5 opacity-60">mL(6)</span></div>
                           <div className="h-4 w-px bg-slate-100 dark:bg-slate-800"></div>
-                          <div><span className="text-lg font-bold text-cyan-600">{selectedPatient.vc_ideal_7ml}</span><span className="text-[8px] ml-0.5 dark:text-slate-400">mL(7)</span></div>
+                          <div><span className="text-lg font-bold text-cyan-600">{selectedPatient.vc_ideal_7ml}</span><span className="text-[8px] ml-0.5 opacity-60">mL(7)</span></div>
                           <div className="h-4 w-px bg-slate-100 dark:bg-slate-800"></div>
-                          <div><span className="text-lg font-bold text-cyan-600">{selectedPatient.vc_ideal_8ml}</span><span className="text-[8px] ml-0.5 dark:text-slate-400">mL(8)</span></div>
+                          <div><span className="text-lg font-bold text-cyan-600">{selectedPatient.vc_ideal_8ml}</span><span className="text-[8px] ml-0.5 opacity-60">mL(8)</span></div>
                         </div>
                       </div>
                     )}
@@ -397,13 +393,12 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
         document.body
       )}
 
-      {/* Header Form */}
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4 px-2">
         <div className="flex items-center gap-4">
           <button 
             type="button"
             onClick={onBack}
-            className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 transition-colors"
+            className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 transition-colors shadow-sm"
           >
             <i className="fas fa-arrow-left"></i>
           </button>
@@ -417,7 +412,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
           </div>
         </div>
 
-        <div className="flex bg-slate-200 dark:bg-slate-800 p-1.5 rounded-2xl w-full md:w-auto self-start md:self-center">
+        <div className="flex bg-slate-200 dark:bg-slate-800 p-1.5 rounded-2xl w-full md:w-auto self-start md:self-center shadow-inner">
           <button 
             onClick={() => { setActiveTab('form'); resetForm(); }}
             className={`flex-1 md:w-40 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${activeTab === 'form' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'}`}
@@ -435,7 +430,6 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
 
       {activeTab === 'form' ? (
         <form onSubmit={handleSubmit} className="space-y-8 pb-24 font-sans">
-          {/* IDENTIFICAÇÃO */}
           <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-500 dark:text-blue-400 flex items-center justify-center"><i className="fas fa-id-card"></i></div>
@@ -445,7 +439,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <div className="lg:col-span-2 space-y-1.5">
                 <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Nome Completo</label>
-                <input required value={patientName} onChange={e => setPatientName(e.target.value)} type="text" className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-bold" placeholder="Nome do paciente" />
+                <input required value={patientName} onChange={e => setPatientName(e.target.value)} type="text" className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 font-bold" placeholder="Nome do paciente" />
               </div>
               <div className="space-y-1.5">
                 <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Posto</label>
@@ -486,7 +480,6 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
               </div>
             </div>
 
-            {/* Resultado do Peso Predito */}
             {calculationResults && (
               <div className="mt-8 p-6 bg-gradient-to-r from-indigo-500 to-blue-600 rounded-3xl text-white shadow-lg animate-fadeIn">
                 <div className="flex flex-col md:flex-row items-center justify-between gap-6">
@@ -508,7 +501,6 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
             )}
           </div>
 
-          {/* AVALIAÇÃO MOTORA (FSS) */}
           <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-500 dark:text-emerald-400 flex items-center justify-center"><i className="fas fa-child"></i></div>
@@ -537,7 +529,6 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
             </div>
           </div>
 
-          {/* AVALIAÇÃO RESPIRATÓRIA */}
           <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-xl bg-cyan-50 dark:bg-cyan-900/20 text-cyan-500 dark:text-cyan-400 flex items-center justify-center"><i className="fas fa-lungs"></i></div>
@@ -593,7 +584,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
                   </div>
                   {hasOtherDevice === true && (
                     <div className="p-6 bg-indigo-50/50 dark:bg-indigo-900/10 rounded-3xl border border-indigo-100 dark:border-indigo-800 animate-fadeIn">
-                      <select required value={outroDispositivo} onChange={e => setOutroDispositivo(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 outline-none text-slate-800 dark:text-slate-100 font-bold">
+                      <select required value={outroDispositivo} onChange={e => setOutroDispositivo(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 outline-none text-slate-800 dark:text-slate-100 font-bold shadow-sm">
                         <option value="">Selecione...</option>
                         <option value="Cateter Nasal">Cateter Nasal</option><option value="Máscara Facial">Máscara Facial</option><option value="VNI">VNI</option><option value="CAFN">CAFN</option><option value="TQT (O2)">TQT com O2</option>
                       </select>
@@ -612,11 +603,11 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
             <div className="space-y-6">
               <div className="space-y-1.5">
                 <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Hipótese Diagnóstica</label>
-                <textarea required value={diagnostico} onChange={e => setDiagnostico(e.target.value)} rows={3} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none resize-none text-slate-800 dark:text-slate-100 font-bold placeholder:text-slate-400 dark:placeholder:text-slate-500" placeholder="Motivo da internação..." />
+                <textarea required value={diagnostico} onChange={e => setDiagnostico(e.target.value)} rows={3} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none resize-none text-slate-800 dark:text-slate-100 font-bold placeholder:text-slate-400" placeholder="Motivo da internação..." />
               </div>
               <div className="space-y-1.5">
                 <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Comorbidades</label>
-                <textarea value={comorbidades} onChange={e => setComorbidades(e.target.value)} rows={2} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none resize-none text-slate-800 dark:text-slate-100 font-bold placeholder:text-slate-400 dark:placeholder:text-slate-500" placeholder="Antecedentes..." />
+                <textarea value={comorbidades} onChange={e => setComorbidades(e.target.value)} rows={2} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none resize-none text-slate-800 dark:text-slate-100 font-bold placeholder:text-slate-400" placeholder="Antecedentes..." />
               </div>
             </div>
           </div>

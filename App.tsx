@@ -63,7 +63,6 @@ const App: React.FC = () => {
       setUserRole(role === 'admin' ? 'admin' : 'user');
       setIsLoggedIn(true);
 
-      // Buscar pendências não lidas
       const tasks = await fetchMyPendingTasks(userId);
       if (tasks.length > 0) {
         setReceivedTask(tasks[0]);
@@ -193,7 +192,7 @@ const App: React.FC = () => {
             <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg shadow-lg"><i className="fas fa-heartbeat"></i></div>
             <div className="ml-3">
               <h1 className="font-display font-bold text-lg text-slate-800 dark:text-white leading-none">Portal UTI</h1>
-              <p className="text-[10px] text-indigo-600 font-bold uppercase tracking-widest mt-1">Pediátrica HGP</p>
+              <p className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold uppercase tracking-widest mt-1">Pediátrica HGP</p>
             </div>
         </div>
 
@@ -235,12 +234,12 @@ const App: React.FC = () => {
       <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
         <header className="h-20 flex items-center justify-between px-8 bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl border-b border-slate-200/50 dark:border-slate-700/50 z-30">
           <div className="flex items-center gap-6">
-             <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 bg-white dark:bg-slate-800 rounded-xl shadow-sm flex items-center justify-center text-slate-500"><i className="fas fa-bars"></i></button>
-             <span className="hidden md:block text-slate-500 dark:text-slate-400 font-bold text-xs uppercase tracking-widest"><i className="far fa-calendar-alt text-indigo-500 mr-2"></i> {currentDate}</span>
+             <button onClick={() => setSidebarOpen(true)} className="lg:hidden w-10 h-10 bg-white dark:bg-slate-800 rounded-xl shadow-sm flex items-center justify-center text-slate-500 dark:text-slate-400"><i className="fas fa-bars"></i></button>
+             <span className="hidden md:block text-slate-500 dark:text-slate-300 font-bold text-xs uppercase tracking-widest"><i className="far fa-calendar-alt text-indigo-500 mr-2"></i> {currentDate}</span>
           </div>
           <div className="flex items-center gap-3">
-             <button onClick={() => setIsModalOpen(true)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700 transition-colors"><i className="fas fa-bullhorn"></i></button>
-             <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700 transition-colors">{darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}</button>
+             <button onClick={() => setIsModalOpen(true)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700 transition-colors shadow-sm"><i className="fas fa-bullhorn"></i></button>
+             <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700 transition-colors shadow-sm">{darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}</button>
              <button onClick={() => setIsProfileModalOpen(true)} className="flex items-center gap-4 ml-2 hover:bg-white/50 dark:hover:bg-slate-800/50 p-2 pr-4 rounded-3xl transition-all group">
                 <div className="text-right hidden sm:block">
                     <p className="text-xs font-bold text-slate-800 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight">{currentUser?.full_name?.split(' ')[0] || 'Profissional'}</p>
@@ -270,7 +269,7 @@ const App: React.FC = () => {
                               <div className="relative z-10 flex flex-col md:flex-row items-center gap-16">
                                   <div className="flex-1 text-white text-center md:text-left">
                                        <h2 className="text-4xl md:text-5xl font-display font-bold mb-4 leading-tight">Central de <br/><span className="text-indigo-400">Atendimento</span></h2>
-                                       <p className="text-slate-300 text-base mb-10 max-w-md mx-auto md:mx-0 font-medium">Gestão e suporte assistencial para a fisioterapia pediátrica do HGP.</p>
+                                       <p className="text-slate-300 dark:text-slate-200 text-base mb-10 max-w-md mx-auto md:mx-0 font-medium opacity-90">Gestão e suporte assistencial para a fisioterapia pediátrica do HGP.</p>
                                        
                                        <div className="flex flex-wrap gap-4 justify-center md:justify-start">
                                           <button 
@@ -315,7 +314,6 @@ const App: React.FC = () => {
         </div>
       </main>
 
-      {/* POPUP DE PENDÊNCIA DIRECIONADA */}
       {receivedTask && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
             <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-10 max-w-lg w-full shadow-2xl border-4 border-indigo-600 relative overflow-hidden">
@@ -333,14 +331,14 @@ const App: React.FC = () => {
                 {receivedTask.patient_name && (
                    <div className="mb-4 inline-flex items-center gap-2 px-4 py-2 bg-indigo-50 dark:bg-indigo-900/40 border border-indigo-100 dark:border-indigo-800 rounded-xl">
                       <i className="fas fa-user-injured text-indigo-600 dark:text-indigo-400 text-xs"></i>
-                      <span className="text-xs font-black text-indigo-700 dark:text-indigo-200 uppercase tracking-tight font-sans">Paciente: {receivedTask.patient_name}</span>
+                      <span className="text-xs font-black text-indigo-700 dark:text-indigo-100 uppercase tracking-tight font-sans">Paciente: {receivedTask.patient_name}</span>
                    </div>
                 )}
 
                 <h2 className="text-2xl font-display font-bold text-slate-800 dark:text-white mb-6">De: {receivedTask.sender_name}</h2>
                 
                 <div className="bg-slate-50 dark:bg-slate-950 p-6 rounded-3xl border border-slate-100 dark:border-slate-800 mb-8">
-                    <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-bold italic font-sans">"{receivedTask.message}"</p>
+                    <p className="text-sm text-slate-800 dark:text-slate-100 leading-relaxed font-bold italic font-sans">"{receivedTask.message}"</p>
                     <p className="text-[9px] text-slate-500 dark:text-slate-400 font-bold uppercase mt-4">Enviado em: {new Date(receivedTask.created_at).toLocaleString('pt-BR')}</p>
                 </div>
                 <button onClick={handleMarkTaskRead} className="w-full py-5 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition-all active:scale-95">Recebido / Entendido</button>
@@ -348,10 +346,9 @@ const App: React.FC = () => {
         </div>
       )}
 
-      {/* POPUP INSTANTÂNEO (MURAL GERAL) */}
       {instantAviso && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-            <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 max-w-md w-full shadow-2xl border border-white/20 relative overflow-hidden">
+            <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 max-md w-full shadow-2xl border border-white/20 relative overflow-hidden">
                 <div className={`absolute top-0 left-0 w-full h-2 ${instantAviso.prioridade === 'alta' ? 'bg-rose-500' : instantAviso.prioridade === 'media' ? 'bg-amber-500' : 'bg-blue-500'}`}></div>
                 <div className="flex justify-between items-start mb-6">
                     <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 text-3xl">
@@ -364,7 +361,7 @@ const App: React.FC = () => {
                 <h3 className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-1">Novo Aviso no Mural</h3>
                 <h2 className="text-2xl font-display font-bold text-slate-800 dark:text-white mb-4">{instantAviso.titulo}</h2>
                 <div className="bg-slate-50 dark:bg-slate-900/50 p-6 rounded-3xl border border-slate-100 dark:border-slate-700 mb-8">
-                    <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed font-medium italic font-sans">"{instantAviso.mensagem}"</p>
+                    <p className="text-sm text-slate-700 dark:text-slate-100 leading-relaxed font-medium italic font-sans">"{instantAviso.mensagem}"</p>
                 </div>
                 <button 
                   onClick={() => setInstantAviso(null)} 
