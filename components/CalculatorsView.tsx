@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo } from 'react';
 
 const HEIGHT_TO_WEIGHT_DATA = [

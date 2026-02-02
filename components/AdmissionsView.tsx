@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { saveAdmission, fetchAdmissions, updateAdmission } from '../services/api';
@@ -516,7 +515,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser }) => {
                      <option key={val} value={val}>{val} pontos {val === 6 ? '(Normal)' : val >= 25 ? '(Disfunção Grave)' : ''}</option>
                   ))}
                 </select>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 italic">Domínios: Mental, Sensorial, Comunicação, Motora, Alimentação e Respiratória.</p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 italic mt-2">Domínios: Mental, Sensorial, Comunicação, Motora, Alimentação e Respiratória.</p>
               </div>
               <div className="space-y-3">
                 <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase ml-1">Força Muscular (MRC Score)</label>

@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { fetchAnnouncements, fetchUserProfile, fetchMyPendingTasks, markTaskAsRead } from './services/api.ts';
 import { Announcement, ResourceItem, UserProfile, UserTask } from './types.ts';

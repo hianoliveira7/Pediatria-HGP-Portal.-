@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   fetchAnnouncements, 
@@ -71,6 +70,14 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
 
   const [dashMonth, setDashMonth] = useState(new Date().getMonth());
   const [dashYear, setDashYear] = useState(new Date().getFullYear());
+
+  // States para novos itens de configuração
+  const [newCondName, setNewCondName] = useState('');
+  const [newCondType, setNewCondType] = useState<'motora' | 'respiratoria'>('motora');
+  const [newGoalName, setNewGoalName] = useState('');
+  const [newGoalType, setNewGoalType] = useState<'motora' | 'respiratoria'>('motora');
+  const [newStaffName, setNewStaffName] = useState('');
+  const [newStaffType, setNewStaffType] = useState<'medico' | 'enfermeiro'>('medico');
 
   const monthYearRoster = useMemo(() => `${(currentMonth + 1).toString().padStart(2, '0')}/${currentYear}`, [currentMonth, currentYear]);
 
@@ -598,43 +605,183 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
         )}
 
         {currentTab === 'ajustes' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fadeIn">
-             <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-[600px] overflow-hidden">
-                <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-indigo-50/30 dark:bg-indigo-900/10">
-                   <h3 className="font-bold text-base text-indigo-700 dark:text-indigo-400 flex items-center gap-2">
-                     <i className="fas fa-user-md"></i> Profissionais
-                   </h3>
-                   <p className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold mt-1">Médicos e Enfermeiros</p>
-                </div>
-                <div className="p-5 space-y-4 border-b border-slate-100 dark:border-slate-800">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-fadeIn pb-20">
+             {/* Card: Profissionais */}
+             <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+                <h3 className="font-bold text-lg mb-6 flex items-center gap-2"><i className="fas fa-user-md text-indigo-500"></i> Profissionais</h3>
+                <div className="space-y-4">
                    <div className="flex flex-col gap-2">
-                      <input id="newStaffName" placeholder="Nome..." className="w-full bg-slate-50 dark:bg-slate-950 p-3 rounded-xl text-sm font-bold text-slate-800 dark:text-white outline-none border border-slate-200 dark:border-slate-800 focus:border-indigo-500" />
+                      <input 
+                        value={newStaffName} 
+                        onChange={e => setNewStaffName(e.target.value)} 
+                        placeholder="Nome do profissional..." 
+                        className="w-full bg-slate-50 dark:bg-slate-800 p-3 rounded-xl text-sm border-none outline-none focus:ring-2 focus:ring-indigo-500" 
+                      />
                       <div className="flex gap-2">
-                        <select id="newStaffType" className="flex-1 bg-slate-50 dark:bg-slate-950 p-3 rounded-xl text-sm font-bold text-slate-800 dark:text-white border border-slate-200 dark:border-slate-800 outline-none">
+                        <select 
+                          value={newStaffType} 
+                          onChange={e => setNewStaffType(e.target.value as any)} 
+                          className="flex-1 bg-slate-50 dark:bg-slate-800 p-3 rounded-xl text-sm border-none outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
                            <option value="medico">Médico</option>
                            <option value="enfermeiro">Enfermeiro</option>
                         </select>
-                        <button onClick={async () => { 
-                           const n = (document.getElementById('newStaffName') as HTMLInputElement).value;
-                           const t = (document.getElementById('newStaffType') as HTMLSelectElement).value;
-                           if(n) { await addStaffToCatalog(n, t as any); loadData(); (document.getElementById('newStaffName') as HTMLInputElement).value = ''; }
-                        }} className="px-5 bg-indigo-600 text-white rounded-xl font-black uppercase text-[10px] tracking-widest shadow-md hover:bg-indigo-700 transition-all">Add</button>
+                        <button 
+                          onClick={async () => { 
+                             if(newStaffName) { 
+                               await addStaffToCatalog(newStaffName, newStaffType); 
+                               setNewStaffName('');
+                               loadData(); 
+                             }
+                          }} 
+                          className="bg-indigo-600 text-white px-5 rounded-xl hover:bg-indigo-700 transition-all"
+                        >
+                          <i className="fas fa-plus"></i>
+                        </button>
                       </div>
                    </div>
-                </div>
-                <div className="flex-1 overflow-y-auto p-4 space-y-2 custom-scrollbar">
-                   {staffCatalog.map(s => (
-                     <div key={s.id} className="flex justify-between items-center p-3.5 bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/50 rounded-xl group hover:border-indigo-400 transition-all">
-                        <div>
-                          <span className="text-sm font-bold text-slate-700 dark:text-slate-200 block leading-tight">{s.name}</span>
-                          <span className="text-[9px] text-indigo-500 dark:text-indigo-400 font-black uppercase tracking-tighter">{s.type}</span>
+                   <div className="flex-1 max-h-72 overflow-y-auto space-y-2 pr-1 custom-scrollbar mt-4">
+                      {staffCatalog.map(s => (
+                        <div key={s.id} className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
+                           <span className="text-xs font-bold">{s.name} <span className="opacity-50 font-medium ml-1">({s.type})</span></span>
+                           <button onClick={async () => { if(confirm("Remover?")) { await removeStaffFromCatalog(s.id); loadData(); } }} className="text-rose-400 hover:text-rose-600 transition-colors"><i className="fas fa-times-circle"></i></button>
                         </div>
-                        <button onClick={async () => { await removeStaffFromCatalog(s.id); loadData(); }} className="text-slate-300 dark:text-slate-600 hover:text-rose-500 transition-all opacity-0 group-hover:opacity-100"><i className="fas fa-times-circle text-lg"></i></button>
-                     </div>
-                   ))}
+                      ))}
+                   </div>
+                </div>
+             </div>
+
+             {/* Card: Condutas */}
+             <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+                <h3 className="font-bold text-lg mb-6 flex items-center gap-2"><i className="fas fa-clipboard-check text-emerald-500"></i> Condutas Terapêuticas</h3>
+                <div className="space-y-4">
+                   <div className="flex flex-col gap-2">
+                      <input 
+                        value={newCondName} 
+                        onChange={e => setNewCondName(e.target.value)} 
+                        placeholder="Nome da conduta..." 
+                        className="w-full bg-slate-50 dark:bg-slate-800 p-3 rounded-xl text-sm border-none outline-none focus:ring-2 focus:ring-emerald-500" 
+                      />
+                      <div className="flex gap-2">
+                        <select 
+                          value={newCondType} 
+                          onChange={e => setNewCondType(e.target.value as any)} 
+                          className="flex-1 bg-slate-50 dark:bg-slate-800 p-3 rounded-xl text-sm border-none outline-none focus:ring-2 focus:ring-emerald-500"
+                        >
+                           <option value="motora">Motora</option>
+                           <option value="respiratoria">Respiratória</option>
+                        </select>
+                        <button 
+                          onClick={async () => { 
+                             if(newCondName) { 
+                               await addConduct(newCondName, newCondType); 
+                               setNewCondName('');
+                               loadData(); 
+                             }
+                          }} 
+                          className="bg-emerald-600 text-white px-5 rounded-xl hover:bg-emerald-700 transition-all"
+                        >
+                          <i className="fas fa-plus"></i>
+                        </button>
+                      </div>
+                   </div>
+                   <div className="flex-1 max-h-72 overflow-y-auto space-y-2 pr-1 custom-scrollbar mt-4">
+                      {conductsList.map(c => (
+                        <div key={c.id} className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
+                           <span className="text-xs font-bold">{c.name} <span className="opacity-50 font-medium ml-1">({c.type})</span></span>
+                           <button onClick={async () => { if(confirm("Remover?")) { await deleteConduct(c.id); loadData(); } }} className="text-rose-400 hover:text-rose-600 transition-colors"><i className="fas fa-times-circle"></i></button>
+                        </div>
+                      ))}
+                   </div>
+                </div>
+             </div>
+
+             {/* Card: Metas */}
+             <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+                <h3 className="font-bold text-lg mb-6 flex items-center gap-2"><i className="fas fa-bullseye text-amber-500"></i> Metas Assistenciais</h3>
+                <div className="space-y-4">
+                   <div className="flex flex-col gap-2">
+                      <input 
+                        value={newGoalName} 
+                        onChange={e => setNewGoalName(e.target.value)} 
+                        placeholder="Nome da meta..." 
+                        className="w-full bg-slate-50 dark:bg-slate-800 p-3 rounded-xl text-sm border-none outline-none focus:ring-2 focus:ring-amber-500" 
+                      />
+                      <div className="flex gap-2">
+                        <select 
+                          value={newGoalType} 
+                          onChange={e => setNewGoalType(e.target.value as any)} 
+                          className="flex-1 bg-slate-50 dark:bg-slate-800 p-3 rounded-xl text-sm border-none outline-none focus:ring-2 focus:ring-amber-500"
+                        >
+                           <option value="motora">Motora</option>
+                           <option value="respiratoria">Respiratória</option>
+                        </select>
+                        <button 
+                          onClick={async () => { 
+                             if(newGoalName) { 
+                               await addGoal(newGoalName, newGoalType); 
+                               setNewGoalName('');
+                               loadData(); 
+                             }
+                          }} 
+                          className="bg-amber-500 text-white px-5 rounded-xl hover:bg-amber-600 transition-all"
+                        >
+                          <i className="fas fa-plus"></i>
+                        </button>
+                      </div>
+                   </div>
+                   <div className="flex-1 max-h-72 overflow-y-auto space-y-2 pr-1 custom-scrollbar mt-4">
+                      {goalsList.map(g => (
+                        <div key={g.id} className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
+                           <span className="text-xs font-bold">{g.name} <span className="opacity-50 font-medium ml-1">({g.type})</span></span>
+                           <button onClick={async () => { if(confirm("Remover?")) { await deleteGoal(g.id); loadData(); } }} className="text-rose-400 hover:text-rose-600 transition-colors"><i className="fas fa-times-circle"></i></button>
+                        </div>
+                      ))}
+                   </div>
                 </div>
              </div>
           </div>
+        )}
+
+        {currentTab === 'biblioteca' && (
+            <div className="animate-fadeIn space-y-10">
+                <header className="flex justify-between items-center bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border shadow-sm">
+                    <div>
+                        <h2 className="text-2xl font-bold">Gestão de Documentos</h2>
+                        <p className="text-sm text-slate-500">Upload de protocolos e estudos científicos</p>
+                    </div>
+                    <div className="flex gap-4">
+                        <select value={uploadCategory} onChange={e => setUploadCategory(e.target.value as any)} className="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl text-sm border-none outline-none">
+                            <option value="protocolo">Protocolo</option>
+                            <option value="estudo">Estudo</option>
+                        </select>
+                        <input value={uploadFolder} onChange={e => setUploadFolder(e.target.value)} placeholder="Pasta (Ex: Ventilação)" className="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl text-sm border-none outline-none" />
+                        <button onClick={() => fileInputRef.current?.click()} className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-indigo-700 transition-all flex items-center gap-2">
+                           {isUploading ? <i className="fas fa-circle-notch fa-spin"></i> : <i className="fas fa-file-upload"></i>} Upload PDF
+                        </button>
+                        <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept="application/pdf" />
+                    </div>
+                </header>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {documents.map(doc => (
+                        <div key={doc.id} className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] border shadow-sm flex flex-col group relative overflow-hidden">
+                            <div className="flex items-center gap-4 mb-4">
+                                <div className="w-12 h-12 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-500 flex items-center justify-center text-xl">
+                                    <i className="fas fa-file-pdf"></i>
+                                </div>
+                                <div className="overflow-hidden">
+                                    <h4 className="font-bold text-sm truncate pr-8">{doc.title}</h4>
+                                    <p className="text-[10px] text-slate-400 uppercase font-black">{doc.category} • {doc.folder_name}</p>
+                                </div>
+                            </div>
+                            <div className="flex justify-between items-center mt-auto">
+                                <a href={doc.file_path} target="_blank" rel="noreferrer" className="text-[10px] font-black text-indigo-500 uppercase hover:underline">Ver Documento</a>
+                                <button onClick={() => { if(confirm("Apagar documento?")) { deleteDocument(doc.id, doc.file_path).then(() => loadData()); } }} className="text-slate-300 hover:text-rose-500 transition-colors"><i className="fas fa-trash-alt"></i></button>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
         )}
       </main>
 

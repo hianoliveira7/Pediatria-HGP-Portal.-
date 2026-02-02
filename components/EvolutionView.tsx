@@ -215,6 +215,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
     setIsSubmitting(true);
     setErrorMsg(null);
     const now = new Date().toISOString();
+    // Fix: Updated 'falha_extubacao' to 'falhaExtubacao' to match state variable name.
     const payload = {
       admission_id: selectedPatient.id,
       posto, turno, medico: medico || null, enfermeiro: enfermeiro || null, is_sedated: isSedated === true,
@@ -229,7 +230,6 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
       tre_elegivel: treElegivel === true, data_tre: dataTre || null, motivo_nao_tre: motivoNaoTre || null,
       fim_vm: fimVM === true, motivo_fim_vm: motivoFimVM || null, falha_extubacao: falhaExtubacao === true,
       data_falha_ext: null, motivo_falha_ext: motivoFalhaExt || null,
-      // Fix: Use 'houveAspiracao' instead of 'houve_aspiracao' as it's the correct state variable name.
       houve_aspiracao: houveAspiracao === true,
       data_aspiracao: dataAspiracao || null, desfecho_plantao: desfechoPlantao === 'Nenhum' ? 'CONTINUANTE' : desfechoPlantao,
       data_desfecho: dataDesfecho || null, condutas_motoras: recomendaMotoras, condutas_resp: recomendaResp, created_at: now
@@ -526,7 +526,7 @@ const EvolutionView: React.FC<Props> = ({ posto, onBack, userRole }) => {
                 <div>
                   <p className="text-sm font-bold text-slate-800 dark:text-white mb-4">Suporte Ventilatório</p>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => setIsVM(true)} className={`px-6 py-3 rounded-xl border-2 transition-all font-bold text-xs ${isVM === true ? 'bg-cyan-600 border-cyan-600 text-white shadow-md' : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400'}`}>Em VM</button>
+                    <button type="button" onClick={() => setIsVM(true)} className={`px-6 py-3 rounded-xl border-2 transition-all font-bold text-xs ${isVM === true ? 'bg-cyan-600 border-cyan-600 text-white shadow-lg' : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400'}`}>Em VM</button>
                     <button type="button" onClick={() => {setIsVM(false); setHasOutroDisp(true);}} className={`px-6 py-3 rounded-xl border-2 transition-all font-bold text-xs ${isVM === false && hasOutroDisp ? 'bg-indigo-600 border-indigo-600 text-white shadow-md' : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400'}`}>Oxigenioterapia</button>
                     <button type="button" onClick={() => {setIsVM(false); setHasOutroDisp(false);}} className={`px-6 py-3 rounded-xl border-2 transition-all font-bold text-xs ${isVM === false && !hasOutroDisp ? 'bg-emerald-600 border-emerald-600 text-white shadow-md' : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400'}`}>Ar Ambiente</button>
                   </div>
