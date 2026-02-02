@@ -73,6 +73,14 @@ export const MAIN_TOOLS: ResourceItem[] = [
     theme: "purple"
   },
   {
+    title: "Pendências",
+    icon: "fas fa-hand-holding-medical",
+    url: "#",
+    category: "todos",
+    description: "Enviar tarefas para a equipe",
+    theme: "pink"
+  },
+  {
     title: "Drive Equipe",
     icon: "fab fa-google-drive",
     url: "https://drive.google.com/drive/my-drive",

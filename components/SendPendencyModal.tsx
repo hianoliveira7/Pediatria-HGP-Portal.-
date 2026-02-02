@@ -30,6 +30,7 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
   const [selectedPosto, setSelectedPosto] = useState('');
   const [selectedPatientName, setSelectedPatientName] = useState('');
   const [selectedMessage, setSelectedMessage] = useState('');
+  const [customMessage, setCustomMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
@@ -46,10 +47,19 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
   }, [isOpen, currentUserId]);
 
   const handleSend = async () => {
-    if (!selectedRecipient || !selectedMessage) return;
+    // A mensagem final é a selecionada no dropdown + a customizada
+    let finalMessage = selectedMessage;
+    if (customMessage.trim()) {
+      finalMessage = selectedMessage 
+        ? `${selectedMessage}. Detalhes: ${customMessage}` 
+        : customMessage;
+    }
+
+    if (!selectedRecipient || !finalMessage) return;
+    
     setLoading(true);
     try {
-      await sendUserTask(currentUserId, currentUserName, selectedRecipient, selectedMessage, selectedPatientName || undefined);
+      await sendUserTask(currentUserId, currentUserName, selectedRecipient, finalMessage, selectedPatientName || undefined);
       setSuccess(true);
       setTimeout(() => {
         setSuccess(false);
@@ -57,6 +67,7 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
         setSelectedPosto('');
         setSelectedPatientName('');
         setSelectedMessage('');
+        setCustomMessage('');
         onClose();
       }, 2000);
     } catch (err) {
@@ -108,51 +119,64 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
               </select>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Filtrar por Posto</label>
-              <select 
-                value={selectedPosto} 
-                onChange={e => { setSelectedPosto(e.target.value); setSelectedPatientName(''); }}
-                className="w-full p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border-none outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm"
-              >
-                <option value="">Todos os Postos</option>
-                <option value="A">Posto A</option>
-                <option value="B">Posto B</option>
-              </select>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Posto</label>
+                <select 
+                  value={selectedPosto} 
+                  onChange={e => { setSelectedPosto(e.target.value); setSelectedPatientName(''); }}
+                  className="w-full p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border-none outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm"
+                >
+                  <option value="">Todos</option>
+                  <option value="A">Posto A</option>
+                  <option value="B">Posto B</option>
+                </select>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Paciente Associado</label>
+                <select 
+                  value={selectedPatientName} 
+                  onChange={e => setSelectedPatientName(e.target.value)}
+                  className="w-full p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border-none outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm"
+                >
+                  <option value="">Nenhum</option>
+                  {patients
+                    .filter(p => !selectedPosto || p.posto === selectedPosto)
+                    .map(p => (
+                      <option key={p.id} value={p.patient_name}>{p.patient_name} ({p.leito})</option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Paciente Associado</label>
-              <select 
-                value={selectedPatientName} 
-                onChange={e => setSelectedPatientName(e.target.value)}
-                className="w-full p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border-none outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm"
-              >
-                <option value="">Nenhum paciente específico</option>
-                {patients
-                  .filter(p => !selectedPosto || p.posto === selectedPosto)
-                  .map(p => (
-                    <option key={p.id} value={p.patient_name}>{p.patient_name} (Leito {p.leito})</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Tarefa / Pendência</label>
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Tarefa / Pendência (Padrão)</label>
               <select 
                 value={selectedMessage} 
                 onChange={e => setSelectedMessage(e.target.value)}
                 className="w-full p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border-none outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm"
               >
-                <option value="">Selecione a mensagem...</option>
+                <option value="">Ou descreva abaixo...</option>
                 {PREDEFINED_MESSAGES.map((msg, i) => (
                   <option key={i} value={msg}>{msg}</option>
                 ))}
               </select>
             </div>
 
+            <div className="space-y-2">
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Mensagem Personalizada / Detalhes</label>
+              <textarea 
+                value={customMessage} 
+                onChange={e => setCustomMessage(e.target.value)}
+                rows={3}
+                placeholder="Descreva a pendência detalhadamente aqui..."
+                className="w-full p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border-none outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm resize-none"
+              />
+            </div>
+
             <button 
-              disabled={loading || !selectedRecipient || !selectedMessage}
+              disabled={loading || !selectedRecipient || (!selectedMessage && !customMessage.trim())}
               onClick={handleSend}
               className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition-all active:scale-95 disabled:opacity-30 mt-2"
             >

@@ -176,6 +176,7 @@ const App: React.FC = () => {
     else if (title === "HACOR") { e.preventDefault(); setActiveView('hacor'); }
     else if (title === "Protocolos") { e.preventDefault(); setActiveView('protocols'); }
     else if (title === "Estudos") { e.preventDefault(); setActiveView('studies'); }
+    else if (title === "Pendências") { e.preventDefault(); setIsPendencyModalOpen(true); }
   };
 
   if (!isLoggedIn) return <LoginScreen onLogin={() => {}} />;
@@ -238,9 +239,6 @@ const App: React.FC = () => {
              <span className="hidden md:block text-slate-500 dark:text-slate-400 font-bold text-xs uppercase tracking-widest"><i className="far fa-calendar-alt text-indigo-500 mr-2"></i> {currentDate}</span>
           </div>
           <div className="flex items-center gap-3">
-             <button onClick={() => setIsPendencyModalOpen(true)} title="Enviar Pendência" className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-indigo-600 hover:text-indigo-700 flex items-center justify-center border border-slate-100 dark:border-slate-700 shadow-sm transition-all hover:scale-110 active:scale-95 animate-pulse-subtle">
-                <i className="fas fa-hand-holding-medical"></i>
-             </button>
              <button onClick={() => setIsModalOpen(true)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700 transition-colors"><i className="fas fa-bullhorn"></i></button>
              <button onClick={() => setDarkMode(!darkMode)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-500 flex items-center justify-center border border-slate-100 dark:border-slate-700 transition-colors">{darkMode ? <i className="fas fa-sun"></i> : <i className="fas fa-moon"></i>}</button>
              <button onClick={() => setIsProfileModalOpen(true)} className="flex items-center gap-4 ml-2 hover:bg-white/50 dark:hover:bg-slate-800/50 p-2 pr-4 rounded-3xl transition-all group">
@@ -273,6 +271,21 @@ const App: React.FC = () => {
                                   <div className="flex-1 text-white text-center md:text-left">
                                        <h2 className="text-4xl md:text-5xl font-display font-bold mb-4 leading-tight">Central de <br/><span className="text-indigo-400">Atendimento</span></h2>
                                        <p className="text-slate-300 text-base mb-10 max-w-md mx-auto md:mx-0 font-medium">Gestão e suporte assistencial para a fisioterapia pediátrica do HGP.</p>
+                                       
+                                       <div className="flex flex-wrap gap-4 justify-center md:justify-start">
+                                          <button 
+                                            onClick={() => setActiveView('admissions')}
+                                            className="px-8 py-4 bg-indigo-500 hover:bg-indigo-600 text-white rounded-2xl font-bold text-sm transition-all shadow-lg flex items-center gap-3 active:scale-95"
+                                          >
+                                            <i className="fas fa-baby-carriage"></i> Nova Admissão
+                                          </button>
+                                          <button 
+                                            onClick={() => setIsPendencyModalOpen(true)}
+                                            className="px-8 py-4 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-2xl font-bold text-sm transition-all backdrop-blur-md flex items-center gap-3 active:scale-95"
+                                          >
+                                            <i className="fas fa-hand-holding-medical"></i> Criar Pendência
+                                          </button>
+                                       </div>
                                   </div>
                                   <div className="hidden md:block pr-12 w-[300px]"><FisioBot greeting={greeting} inHero={true} bubblePosition="left" /></div>
                               </div>
