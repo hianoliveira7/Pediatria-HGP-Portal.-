@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { fetchAnnouncements, fetchUserProfile, fetchMyPendingTasks, markTaskAsRead } from './services/api.ts';
 import { Announcement, ResourceItem, UserProfile, UserTask } from './types.ts';
@@ -78,6 +79,13 @@ const App: React.FC = () => {
     }
   };
 
+  const handleMarkAvisoRead = () => {
+    if (instantAviso) {
+      localStorage.setItem(`lastSeenAviso_${currentUser?.id}`, String(instantAviso.id));
+      setInstantAviso(null);
+    }
+  };
+
   const isProfileIncomplete = useMemo(() => {
     if (!isLoggedIn || !currentUser) return false;
     return !currentUser.professional_register || !currentUser.phone || !currentUser.avatar_url || !currentUser.specialty;
@@ -123,6 +131,16 @@ const App: React.FC = () => {
       try {
         const data = await fetchAnnouncements();
         setAnnouncements(data);
+        
+        // Lógica de visualização: se houver avisos ativos e o mais recente não foi visto
+        const activeOnly = data.filter(a => a.ativo !== false);
+        if (activeOnly.length > 0) {
+          const latest = activeOnly[0];
+          const lastSeenId = localStorage.getItem(`lastSeenAviso_${currentUser?.id}`);
+          if (String(latest.id) !== lastSeenId) {
+            setInstantAviso(latest);
+          }
+        }
       } catch (err) {
         console.error("Erro ao carregar mural:", err);
       } finally {
@@ -130,7 +148,35 @@ const App: React.FC = () => {
       }
     };
     loadAnnouncements();
-  }, [isLoggedIn]);
+
+    // Inscrição em tempo real para novos avisos
+    const channel = supabase
+      .channel('schema-db-changes')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', table: 'announcements', schema: 'public' },
+        (payload) => {
+          const newAviso = {
+            id: payload.new.id,
+            titulo: payload.new.title,
+            mensagem: payload.new.message,
+            prioridade: payload.new.priority,
+            ativo: payload.new.active,
+            data: new Date(payload.new.created_at).toLocaleDateString('pt-BR')
+          } as Announcement;
+          
+          if (newAviso.ativo !== false) {
+            setInstantAviso(newAviso);
+            setAnnouncements(prev => [newAviso, ...prev]);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [isLoggedIn, currentUser?.id]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -346,27 +392,27 @@ const App: React.FC = () => {
       )}
 
       {instantAviso && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-            <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-10 max-md w-full shadow-2xl border border-white/20 relative overflow-hidden">
-                <div className={`absolute top-0 left-0 w-full h-2 ${instantAviso.prioridade === 'alta' ? 'bg-rose-500' : instantAviso.prioridade === 'media' ? 'bg-amber-500' : 'bg-blue-500'}`}></div>
-                <div className="flex justify-between items-start mb-6">
-                    <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 text-3xl">
+        <div className="fixed top-6 right-6 z-[110] w-full max-w-sm animate-fadeIn">
+            <div className="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-2xl border border-white/20 relative overflow-hidden ring-4 ring-indigo-600/10">
+                <div className={`absolute top-0 left-0 w-full h-1.5 ${instantAviso.prioridade === 'alta' ? 'bg-rose-500' : instantAviso.prioridade === 'media' ? 'bg-amber-500' : 'bg-blue-500'}`}></div>
+                <div className="flex justify-between items-start mb-4">
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 text-2xl">
                         <i className="fas fa-bullhorn"></i>
                     </div>
-                    <button onClick={() => setInstantAviso(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
-                        <i className="fas fa-times text-xl"></i>
+                    <button onClick={handleMarkAvisoRead} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
+                        <i className="fas fa-times text-lg"></i>
                     </button>
                 </div>
-                <h3 className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-1">Novo Aviso no Mural</h3>
-                <h2 className="text-2xl font-display font-bold text-slate-800 dark:text-white mb-4">{instantAviso.titulo}</h2>
-                <div className="bg-slate-50 dark:bg-slate-900/50 p-6 rounded-3xl border border-slate-100 dark:border-slate-700 mb-8">
-                    <p className="text-sm text-slate-700 dark:text-slate-100 leading-relaxed font-medium italic font-sans">"{instantAviso.mensagem}"</p>
+                <h3 className="text-[9px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-1">Novo Aviso no Mural</h3>
+                <h2 className="text-lg font-display font-bold text-slate-800 dark:text-white mb-2 leading-tight">{instantAviso.titulo}</h2>
+                <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-700 mb-4">
+                    <p className="text-xs text-slate-700 dark:text-slate-100 leading-relaxed font-medium italic font-sans line-clamp-4">"{instantAviso.mensagem}"</p>
                 </div>
                 <button 
-                  onClick={() => setInstantAviso(null)} 
-                  className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition-all active:scale-95"
+                  onClick={handleMarkAvisoRead} 
+                  className="w-full py-3 bg-indigo-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg hover:bg-indigo-700 transition-all active:scale-95"
                 >
-                    Entendido
+                    Marcar como Lido
                 </button>
             </div>
         </div>
