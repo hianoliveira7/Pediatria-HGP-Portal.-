@@ -2,11 +2,10 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.7';
 
 /**
- * CONFIGURAÇÃO DO SUPABASE
+ * CONFIGURAÇÃO DE CONEXÃO SUPABASE
  * 
- * persistSession: true + storage: window.sessionStorage 
- * garante que ao fechar a aba, o token seja removido, 
- * forçando o login no próximo acesso.
+ * Se o banco não estiver respondendo, verifique no painel do Supabase 
+ * se as tabelas 'admissions', 'evolutions' e 'profiles' foram criadas.
  */
 
 const supabaseUrl = 
@@ -22,8 +21,11 @@ const supabaseAnonKey =
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
-    storage: window.sessionStorage, // Troca de localStorage para sessionStorage
+    storage: window.localStorage,
     autoRefreshToken: true,
     detectSessionInUrl: true
+  },
+  global: {
+    headers: { 'x-application-name': 'portal-uti-ped' }
   }
 });
