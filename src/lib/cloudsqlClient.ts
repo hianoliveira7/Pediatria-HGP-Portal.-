@@ -39,14 +39,24 @@ export const authorizedFetch = async (url: string, init: RequestInit = {}): Prom
   return response;
 };
 
+const parseApiResponse = async (res: Response) => {
+  const rawText = await res.text().catch(() => '');
+  try {
+    return { data: rawText ? JSON.parse(rawText) : {}, rawText };
+  } catch {
+    return { data: {}, rawText };
+  }
+};
+
 export const syncFirebaseProfileWithServer = async (fullName?: string) => {
   const res = await authorizedFetch('/api/auth/sync', {
     method: 'POST',
     body: JSON.stringify({ full_name: fullName }),
   });
-  const data = await res.json().catch(() => ({}));
+  const { data, rawText } = await parseApiResponse(res);
   if (!res.ok) {
-    const err: any = new Error(data?.error || 'Erro ao sincronizar perfil com o servidor.');
+    const fallback = `Erro ao sincronizar perfil com o servidor (HTTP ${res.status})${rawText ? `: ${rawText.replace(/<[^>]*>/g, ' ').trim().slice(0, 100)}` : '.'}`;
+    const err: any = new Error(data?.error || fallback);
     err.code = data?.code;
     err.status = res.status;
     throw err;
@@ -64,9 +74,10 @@ export const registerAccessRequestWithServer = async (payload: {
     method: 'POST',
     body: JSON.stringify(payload),
   });
-  const data = await res.json().catch(() => ({}));
+  const { data, rawText } = await parseApiResponse(res);
   if (!res.ok) {
-    const err: any = new Error(data?.error || 'Erro ao enviar solicitação de cadastro.');
+    const fallback = `Erro ao enviar solicitação de cadastro (HTTP ${res.status})${rawText ? `: ${rawText.replace(/<[^>]*>/g, ' ').trim().slice(0, 100)}` : '.'}`;
+    const err: any = new Error(data?.error || fallback);
     err.code = data?.code;
     err.status = res.status;
     throw err;
