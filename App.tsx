@@ -3,7 +3,7 @@ import { Toaster, toast } from 'sonner';
 import { fetchAnnouncements, fetchMyPendingTasks, fetchProfiles, updateUserStatus } from './services/api';
 import { Announcement, UserProfile, UserTask, ChatMessage, PrivateMessage } from './types';
 import { supabase } from './lib/supabase';
-import { subscribeFirebaseAuth, signOutFirebase, getRegistrationInFlight } from './src/lib/firebase';
+import { auth, subscribeFirebaseAuth, signOutFirebase, getRegistrationInFlight, setRegistrationInFlight } from './src/lib/firebase';
 import { syncFirebaseProfileWithServer } from './src/lib/cloudsqlClient';
 import QuickActionCard from './components/QuickActionCard';
 import AnnouncementsModal from './components/AnnouncementsModal';
@@ -181,12 +181,16 @@ const App: React.FC = () => {
 
       loadMyTasks(userId);
     } catch (err: any) {
-      await signOutFirebase().catch(() => {});
-      setIsLoggedIn(false);
       if (err?.code === 'NOT_REGISTERED') {
+        await signOutFirebase().catch(() => {});
+        setIsLoggedIn(false);
         toast.warning('Conta ainda não cadastrada. Solicite acesso na aba "Solicitar Cadastro".');
+      } else if (err?.status === 401 || err?.status === 403) {
+        await signOutFirebase().catch(() => {});
+        setIsLoggedIn(false);
       } else {
-        console.error('Erro ao validar sessão:', err);
+        console.error('Erro temporário ao validar sessão:', err);
+        toast.error('Banco de dados reconectando. Tente novamente em instantes.');
       }
     }
   }, [loadMyTasks]);
@@ -600,6 +604,7 @@ const App: React.FC = () => {
   };
 
   const handleLogout = async () => {
+    setRegistrationInFlight(false);
     try {
       await signOutFirebase();
     } catch (e) {
@@ -611,7 +616,22 @@ const App: React.FC = () => {
     setActiveView('home');
   };
 
-  if (!isLoggedIn) return <LoginScreen onLogin={() => {}} />;
+  if (!isLoggedIn) {
+    return (
+      <LoginScreen
+        onLogin={(role, _name, _email, profile) => {
+          if (profile) {
+            setCurrentUser(profile);
+            setUserRole(role);
+            setIsLoggedIn(true);
+            loadMyTasks(profile.id);
+          } else if (auth.currentUser) {
+            validateAndFetchProfile(auth.currentUser.uid, auth.currentUser.displayName);
+          }
+        }}
+      />
+    );
+  }
   if (activeView === 'admin' && userRole === 'admin') {
     return (
       <AdminDashboard

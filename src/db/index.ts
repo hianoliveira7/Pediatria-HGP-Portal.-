@@ -8,17 +8,27 @@ declare global {
 
 export const createPool = () => {
   if (!global._postgresPool) {
+    const sqlHost = process.env.SQL_HOST;
+    const isRemoteTcpHost = Boolean(
+      sqlHost && !sqlHost.startsWith('/') && sqlHost !== 'localhost' && sqlHost !== '127.0.0.1'
+    );
+    const useSsl =
+      process.env.SQL_SSL === 'true' || (isRemoteTcpHost && process.env.SQL_SSL !== 'false');
+
     global._postgresPool = new Pool({
-      host: process.env.SQL_HOST,
+      host: sqlHost,
+      port: process.env.SQL_PORT ? Number(process.env.SQL_PORT) : 5432,
       user: process.env.SQL_USER,
       password: process.env.SQL_PASSWORD,
       database: process.env.SQL_DB_NAME,
-      max: 10,
+      ssl: useSsl ? { rejectUnauthorized: false } : false,
+      max: isRemoteTcpHost ? 5 : 10,
+      idleTimeoutMillis: 10000,
       connectionTimeoutMillis: 15000,
     });
 
     global._postgresPool.on('error', (err) => {
-      console.error('Unexpected error on idle SQL pool client:', err);
+      console.warn('Idle SQL pool client closed:', err?.message || err);
     });
   }
   return global._postgresPool;

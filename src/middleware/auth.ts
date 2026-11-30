@@ -55,9 +55,15 @@ export const requireApproved = async (
     }
     req.profile = profile;
     next();
-  } catch (error) {
-    console.error('Error checking approved profile:', error);
-    return res.status(500).json({ error: 'Erro ao validar permissões do usuário.' });
+  } catch (error: any) {
+    const code = error?.cause?.code || error?.code || '';
+    const isTransient = code === 'ENOENT' || code === 'ECONNRESET' || code === 'ECONNREFUSED' || code === '57P01';
+    console.error('Error checking approved profile:', error?.message || error);
+    return res.status(isTransient ? 503 : 500).json({
+      error: isTransient
+        ? 'Banco de dados temporariamente indisponível. Tente novamente em instantes.'
+        : 'Erro ao validar permissões do usuário.',
+    });
   }
 };
 
@@ -85,8 +91,14 @@ export const requireAdmin = async (
       return res.status(403).json({ error: 'Acesso restrito a administradores.' });
     }
     next();
-  } catch (error) {
-    console.error('Error checking admin role:', error);
-    return res.status(500).json({ error: 'Erro ao validar permissões de administrador.' });
+  } catch (error: any) {
+    const code = error?.cause?.code || error?.code || '';
+    const isTransient = code === 'ENOENT' || code === 'ECONNRESET' || code === 'ECONNREFUSED' || code === '57P01';
+    console.error('Error checking admin role:', error?.message || error);
+    return res.status(isTransient ? 503 : 500).json({
+      error: isTransient
+        ? 'Banco de dados temporariamente indisponível. Tente novamente em instantes.'
+        : 'Erro ao validar permissões de administrador.',
+    });
   }
 };
