@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
-import { fetchProfiles, sendUserTask, fetchAdmissions } from '../services/api';
+import { toast } from 'sonner';
+import { fetchProfiles, sendUserTask, fetchAdmissions, fetchUserProfile } from '../services/api';
 import { UserProfile } from '../types';
 
 interface Props {
@@ -26,6 +27,7 @@ const PREDEFINED_MESSAGES = [
 const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, currentUserName }) => {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [patients, setPatients] = useState<any[]>([]);
+  const [senderProfile, setSenderProfile] = useState<UserProfile | null>(null);
   const [selectedRecipient, setSelectedRecipient] = useState('');
   const [selectedPosto, setSelectedPosto] = useState('');
   const [selectedPatientName, setSelectedPatientName] = useState('');
@@ -38,16 +40,24 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
     if (isOpen) {
       Promise.all([
         fetchProfiles(),
-        fetchAdmissions()
-      ]).then(([profilesData, admissionsData]) => {
-        setUsers(profilesData.filter(u => u.id !== currentUserId && u.is_approved));
+        fetchAdmissions(),
+        fetchUserProfile(currentUserId)
+      ]).then(([profilesData, admissionsData, profile]) => {
+        setUsers(profilesData.filter((u: UserProfile) => u.is_approved));
         setPatients(admissionsData || []);
+        setSenderProfile(profile as UserProfile);
+      }).catch(err => {
+        console.error("Erro ao carregar dados do modal:", err);
       });
     }
   }, [isOpen, currentUserId]);
 
   const handleSend = async () => {
-    // A mensagem final é a selecionada no dropdown + a customizada
+    if (!currentUserId) {
+      toast.error("Erro de autenticação: Seu ID de usuário não foi encontrado.");
+      return;
+    }
+
     let finalMessage = selectedMessage;
     if (customMessage.trim()) {
       finalMessage = selectedMessage 
@@ -55,11 +65,21 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
         : customMessage;
     }
 
-    if (!selectedRecipient || !finalMessage) return;
+    if (!selectedRecipient || !finalMessage) {
+      toast.error("Selecione um destinatário e uma mensagem.");
+      return;
+    }
     
     setLoading(true);
     try {
-      await sendUserTask(currentUserId, currentUserName, selectedRecipient, finalMessage, selectedPatientName || undefined);
+      await sendUserTask(
+        currentUserId, 
+        currentUserName, 
+        selectedRecipient, 
+        finalMessage, 
+        selectedPatientName || undefined,
+        senderProfile?.role || 'user'
+      );
       setSuccess(true);
       setTimeout(() => {
         setSuccess(false);
@@ -70,8 +90,9 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
         setCustomMessage('');
         onClose();
       }, 2000);
-    } catch (err) {
-      alert("Erro ao enviar pendência.");
+    } catch (err: any) {
+      console.error("Erro ao enviar:", err);
+      toast.error("Erro ao enviar pendência.");
     } finally {
       setLoading(false);
     }
@@ -113,8 +134,10 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
                 className="w-full p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border-none outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm"
               >
                 <option value="">Selecione o profissional...</option>
-                {users.map(u => (
-                  <option key={u.id} value={u.id}>{u.full_name}</option>
+                {users.map((u: UserProfile) => (
+                  <option key={u.id} value={u.id}>
+                    {u.full_name} {u.id === currentUserId ? "(Eu)" : ""}
+                  </option>
                 ))}
               </select>
             </div>
@@ -142,8 +165,8 @@ const SendPendencyModal: React.FC<Props> = ({ isOpen, onClose, currentUserId, cu
                 >
                   <option value="">Nenhum</option>
                   {patients
-                    .filter(p => !selectedPosto || p.posto === selectedPosto)
-                    .map(p => (
+                    .filter((p: any) => !selectedPosto || p.posto === selectedPosto)
+                    .map((p: any) => (
                       <option key={p.id} value={p.patient_name}>{p.patient_name} ({p.leito})</option>
                   ))}
                 </select>

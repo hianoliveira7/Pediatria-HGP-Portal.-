@@ -14,7 +14,7 @@ const UserDetailsModal: React.FC<Props> = ({ isOpen, onClose, user }) => {
 
   const formatDate = (dateStr?: string) => {
     if (!dateStr) return 'Não informado';
-    return new Date(dateStr).toLocaleDateString('pt-BR');
+    return new Date(dateStr).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
   };
 
   return createPortal(

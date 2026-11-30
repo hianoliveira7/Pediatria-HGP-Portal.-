@@ -32,9 +32,9 @@ const AnnouncementsModal: React.FC<Props> = ({ isOpen, onClose, announcements, l
       <div className="relative bg-white dark:bg-slate-800 rounded-3xl shadow-2xl w-full max-w-lg max-h-[80vh] overflow-hidden flex flex-col animate-fadeIn border border-white/20">
         
         {/* Header */}
-        <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-700 bg-gradient-to-r from-pediatric-50 to-white dark:from-slate-800 dark:to-slate-800 flex justify-between items-center">
+        <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-700 bg-gradient-to-r from-brand-50 to-white dark:from-slate-800 dark:to-slate-800 flex justify-between items-center">
           <h2 className="text-xl font-display font-bold text-slate-800 dark:text-white flex items-center gap-2">
-            <i className="fas fa-bullhorn text-pediatric-500"></i>
+            <i className="fas fa-bullhorn text-brand-500"></i>
             Quadro de Avisos
           </h2>
           <button 
@@ -49,7 +49,7 @@ const AnnouncementsModal: React.FC<Props> = ({ isOpen, onClose, announcements, l
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
           {loading ? (
             <div className="text-center py-10 text-slate-400">
-              <i className="fas fa-circle-notch fa-spin text-3xl mb-3 text-pediatric-400"></i>
+              <i className="fas fa-circle-notch fa-spin text-3xl mb-3 text-brand-400"></i>
               <p>Buscando novidades...</p>
             </div>
           ) : activeAnnouncements.length === 0 ? (
@@ -81,7 +81,7 @@ const AnnouncementsModal: React.FC<Props> = ({ isOpen, onClose, announcements, l
         <div className="px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-700 text-center">
           <button 
             onClick={onClose}
-            className="px-6 py-2 bg-pediatric-600 hover:bg-pediatric-700 text-white rounded-full text-sm font-medium transition-colors shadow-md shadow-pediatric-200 dark:shadow-none"
+            className="px-6 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-full text-sm font-medium transition-colors shadow-md shadow-brand-200 dark:shadow-none"
           >
             Entendido
           </button>

@@ -1,4 +1,3 @@
-
 import { ResourceItem } from './types';
 
 export const METAS_MOTORAS = [
@@ -65,6 +64,14 @@ export const MAIN_TOOLS: ResourceItem[] = [
     theme: "green"
   },
   {
+    title: "Controle de UTI",
+    icon: "fas fa-list-ol",
+    url: "#",
+    category: "todos",
+    description: "Indicadores de UTI e controle diário",
+    theme: "blue"
+  },
+  {
     title: "Escala",
     icon: "fas fa-calendar-day",
     url: "#",
@@ -107,6 +114,14 @@ export const MAIN_TOOLS: ResourceItem[] = [
 ];
 
 export const PROTOCOLS: ResourceItem[] = [
+  {
+    title: "Simulador de VM",
+    icon: "fas fa-lungs",
+    url: "#",
+    category: "todos",
+    description: "Simulador Gráfico de VM",
+    theme: "blue"
+  },
   {
     title: "Protocolos",
     icon: "fas fa-book-medical",
@@ -192,6 +207,14 @@ export const EVOLUTION_LINKS: ResourceItem[] = [
     category: "postoB",
     description: "Evolução Posto B",
     theme: "purple"
+  },
+  {
+    title: "Passagem de Plantão",
+    icon: "fas fa-print",
+    url: "#",
+    category: "rotina",
+    description: "Impressão em lote Postos A e B",
+    theme: "green"
   },
 ];
 

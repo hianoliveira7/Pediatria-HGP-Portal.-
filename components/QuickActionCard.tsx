@@ -23,12 +23,17 @@ const QuickActionCard: React.FC<Props> = ({ item, onClick }) => {
 
   const accentStyles = getAccentColor(theme);
 
+  const isExternal = item.url && item.url !== '#';
+
   return (
     <a 
       href={item.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={onClick}
+      target={isExternal ? '_blank' : undefined}
+      rel={isExternal ? 'noopener noreferrer' : undefined}
+      onClick={(e) => {
+        if (!isExternal) e.preventDefault();
+        onClick?.(e);
+      }}
       className="group relative flex flex-col bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-xl hover:border-slate-300 dark:hover:border-slate-600 transition-all duration-300 ease-out hover:-translate-y-1 overflow-hidden"
     >
       <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${theme === 'blue' ? 'from-blue-400 to-indigo-400' : theme === 'pink' ? 'from-rose-400 to-pink-400' : theme === 'green' ? 'from-emerald-400 to-teal-400' : theme === 'purple' ? 'from-indigo-400 to-purple-400' : 'from-amber-400 to-yellow-400'} opacity-0 group-hover:opacity-100 transition-opacity`}></div>

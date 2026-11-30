@@ -1,5 +1,8 @@
 {
   "name": "Portal UTI Pediátrica HGP",
   "description": "Portal centralizado para equipe de fisioterapia da UTI Pediátrica",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

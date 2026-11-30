@@ -1,6 +1,7 @@
+
 import React, { useState, useEffect, useMemo } from 'react';
-import { fetchDocuments } from '../services/api.ts';
-import { DocumentItem } from '../types.ts';
+import { fetchDocuments } from '../services/api';
+import { DocumentItem } from '../types';
 
 interface Props {
   category: 'protocolo' | 'estudo';

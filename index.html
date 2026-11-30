@@ -3,7 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Portal UTI Pediátrica - Fisioterapia</title>
+    <title>Portal UTI Pediátrica HGP</title>
+    <meta name="description" content="Portal centralizado para equipe de fisioterapia da UTI Pediátrica" />
+    <meta property="og:title" content="Portal UTI Pediátrica HGP" />
+    <meta property="og:description" content="Portal centralizado para equipe de fisioterapia da UTI Pediátrica" />
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -29,10 +32,24 @@
                 800: '#075985',
                 900: '#0c4a6e',
               },
+              brand: {
+                50: '#eef2ff',
+                100: '#e0e7ff',
+                200: '#c7d2fe',
+                300: '#a5b4fc',
+                400: '#818cf8',
+                500: '#6366f1',
+                600: '#4f46e5',
+                700: '#4338ca',
+                800: '#3730a3',
+                900: '#312e81',
+                950: '#1e1b4b',
+              },
             },
             animation: {
               'float': 'float 6s ease-in-out infinite',
               'fadeIn': 'fadeIn 0.5s ease-out forwards',
+              'scaleIn': 'scaleIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
             },
             keyframes: {
               float: {
@@ -42,6 +59,10 @@
               fadeIn: {
                 'from': { opacity: '0', transform: 'translateY(10px)' },
                 'to': { opacity: '1', transform: 'translateY(0)' }
+              },
+              scaleIn: {
+                'from': { opacity: '0', transform: 'scale(0.9) translateY(10px)' },
+                'to': { opacity: '1', transform: 'scale(1) translateY(0)' }
               }
             }
           }
@@ -60,11 +81,11 @@
         background-image: radial-gradient(#1e293b 1px, transparent 1px);
         color: #f1f5f9;
       }
-      
+
       @media print {
-        @page { 
-            size: A4 landscape; 
-            margin: 0 !important;
+        @page {
+            size: A4 landscape;
+            margin: 5mm !important;
         }
         html, body {
             height: auto !important;
@@ -73,37 +94,26 @@
             overflow: visible !important;
             background: white !important;
             color: black !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
         }
         #root {
             display: block !important;
-            margin: 0 !important;
-            padding: 0 !important;
         }
-        main, aside, header, nav, button, .no-print { 
-            display: none !important; 
+        main, aside, header, nav, button, .no-print, .fixed, .absolute:not(.evolution-print-container) {
+            display: none !important;
         }
-        .fixed, .absolute, .relative {
-            position: static !important;
-            width: auto !important;
-            height: auto !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            transform: none !important;
-            scale: 1 !important;
-            background: none !important;
-            backdrop-filter: none !important;
-            box-shadow: none !important;
-        }
-        .monitoring-sheet-container {
+        .monitoring-sheet-container, .evolution-print-container {
             display: block !important;
             visibility: visible !important;
+            opacity: 1 !important;
             position: absolute !important;
             top: 0 !important;
             left: 0 !important;
-            margin: 0 !important;
-            width: 297mm !important;
+            width: 287mm !important;
+            z-index: 99999 !important;
         }
-        .monitoring-sheet-container * {
+        .monitoring-sheet-container *, .evolution-print-container * {
             visibility: visible !important;
         }
       }
@@ -112,19 +122,10 @@
       ::-webkit-scrollbar { width: 8px; height: 8px; }
       ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
       .dark ::-webkit-scrollbar-thumb { background: #334155; }
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
-  <script type="importmap">
-{
-  "imports": {
-    "react": "https://esm.sh/react@19.0.0",
-    "react-dom": "https://esm.sh/react-dom@19.0.0",
-    "react-dom/client": "https://esm.sh/react-dom@19.0.0/client",
-    "react/": "https://esm.sh/react@19.0.0/",
-    "react-dom/": "https://esm.sh/react-dom@19.0.0/"
-  }
-}
-</script>
-</head>
+  </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
