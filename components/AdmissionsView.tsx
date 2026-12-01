@@ -109,43 +109,79 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser, initia
   const [isOutcomeModalOpen, setIsOutcomeModalOpen] = useState(false);
   const [outcomePatient, setOutcomePatient] = useState<any | null>(null);
   const [selectedOutcome, setSelectedOutcome] = useState<string | null>(null);
-  const [outcomeDate, setOutcomeDate] = useState(new Date().toISOString().split('T')[0]);
+  const getLocalDateInputValue = () => {
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    return local.toISOString().split('T')[0];
+  };
+
+  const toSafeOutcomeIso = (dateStr?: string, endOfDay = false): string => {
+    const now = new Date();
+    if (!dateStr || !dateStr.trim()) return now.toISOString();
+    const trimmed = dateStr.trim();
+    if (trimmed.includes('T')) {
+      const parsed = new Date(trimmed);
+      return Number.isNaN(parsed.getTime()) ? now.toISOString() : parsed.toISOString();
+    }
+    const todayLocal = getLocalDateInputValue();
+    if (endOfDay && trimmed === todayLocal) {
+      return now.toISOString();
+    }
+    const parsed = new Date(`${trimmed}T${endOfDay ? '23:59:59' : '12:00:00'}`);
+    return Number.isNaN(parsed.getTime()) ? now.toISOString() : parsed.toISOString();
+  };
+
+  const extractReadableError = (err: unknown, fallback: string): string => {
+    const raw = err instanceof Error ? err.message : String(err || '');
+    if (!raw) return fallback;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed?.error) return String(parsed.error);
+    } catch {
+      // Not JSON
+    }
+    return raw;
+  };
+
+  const [outcomeDate, setOutcomeDate] = useState(getLocalDateInputValue);
+  const [isUpdatingOutcome, setIsUpdatingOutcome] = useState(false);
 
   const handleOutcomeUpdate = async (outcome: string, date?: string) => {
-    if (!outcomePatient) return;
+    if (!outcomePatient || isUpdatingOutcome) return;
+    setIsUpdatingOutcome(true);
     try {
       const isActive = outcome === 'CONTINUANTE' || outcome === 'Em Unidade';
       const updatePayload: any = { 
         is_active: isActive
       };
       
-      if (!isActive && date) {
-        // Se a data for hoje, usa o horário atual. Se for outra data, usa o final do dia (23:59) no fuso local para evitar permanência negativa
-        const isToday = date === new Date().toISOString().split('T')[0];
-        updatePayload.outcome_date = isToday ? new Date().toISOString() : new Date(date + 'T23:59:59').toISOString();
-      } else if (isActive) {
-        updatePayload.outcome_date = null;
-      }
-
-      // Finaliza VM se o desfecho for Óbito ou Alta
       if (!isActive) {
+        updatePayload.outcome_date = toSafeOutcomeIso(date, true);
         updatePayload.is_vm = false;
+      } else {
+        updatePayload.outcome_date = null;
       }
 
       await updateAdmission(outcomePatient.id, updatePayload);
       
-      const evolutionDate = date ? new Date(date + 'T12:00:00').toISOString() : new Date().toISOString();
+      let evolutionCreatedAt = updatePayload.outcome_date || toSafeOutcomeIso(date, false);
+      if (isActive) {
+        const prevOutcomeMs = outcomePatient.outcome_date ? new Date(outcomePatient.outcome_date).getTime() : 0;
+        const targetMs = Number.isFinite(prevOutcomeMs) ? Math.max(Date.now(), prevOutcomeMs + 1000) : Date.now();
+        evolutionCreatedAt = new Date(targetMs).toISOString();
+      }
       
       await saveEvolution({
         admission_id: outcomePatient.id,
-        posto: outcomePatient.posto,
+        posto: outcomePatient.posto || null,
+        leito: outcomePatient.leito || null,
         turno: 'Extraordinário',
         desfecho_plantao: outcome,
-        created_at: updatePayload.outcome_date || evolutionDate,
-        medico: currentUser?.full_name || 'SISTEMA',
+        created_at: evolutionCreatedAt,
+        medico: (currentUser?.full_name || 'SISTEMA').slice(0, 150),
         enfermeiro: 'SISTEMA',
-        is_vm: isActive ? outcomePatient.is_vm : false,
-        modo_vm: isActive ? outcomePatient.modo_ventilatorio : null,
+        is_vm: isActive ? Boolean(outcomePatient.is_vm) : false,
+        modo_vm: isActive ? (outcomePatient.modo_ventilatorio || null) : null,
         nivel_independencia: 'N/I',
         ritmo_cardiaco: 'N/I',
         hemodinamica: 'N/I',
@@ -168,11 +204,14 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser, initia
       setIsOutcomeModalOpen(false);
       setOutcomePatient(null);
       setSelectedOutcome(null);
-      setOutcomeDate(new Date().toISOString().split('T')[0]);
-      loadAdmissions(); // Refresh list
+      setOutcomeDate(getLocalDateInputValue());
+      loadAdmissions();
     } catch (err) {
-      console.error(err);
-      toast.error("Erro ao atualizar desfecho.");
+      console.error('Erro ao atualizar desfecho:', err);
+      const detail = extractReadableError(err, 'Verifique sua conexão e tente novamente.');
+      toast.error(`Erro ao atualizar desfecho: ${detail}`);
+    } finally {
+      setIsUpdatingOutcome(false);
     }
   };
   const [selectedPatient, setSelectedPatient] = useState<any | null>(null);
@@ -418,7 +457,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser, initia
     const parsedRima = parseFloat(rimaLabial) || null;
     const parsedEtt = parseFloat(ettNumber) || null;
 
-    const admissionPayload = {
+    const admissionPayload: Record<string, any> = {
       patient_name: isUnidentified ? "Não identificado" : patientName,
       posto,
       leito,
@@ -441,13 +480,16 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser, initia
       vc_ideal_6ml: calculationResults?.ml6 || null,
       vc_ideal_7ml: calculationResults?.ml7 || null,
       vc_ideal_8ml: calculationResults?.ml8 || null,
-      created_by: currentUser?.id || null,
-      creator_name: currentUser?.full_name || 'Desconhecido',
       is_active: true,
       created_at: (isOldAdmission && manualAdmissionDate) 
         ? new Date(manualAdmissionDate + 'T12:00:00').toISOString() 
         : new Date().toISOString()
     };
+
+    if (!editingId) {
+      admissionPayload.created_by = currentUser?.id || null;
+      admissionPayload.creator_name = currentUser?.full_name || 'Desconhecido';
+    }
 
     try {
       // 1. Verificar se o leito já está ocupado por um paciente ATIVO (apenas para novas admissões)
@@ -1126,6 +1168,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser, initia
                 ].map(opt => (
                   <button 
                     key={opt.id} 
+                    disabled={isUpdatingOutcome}
                     onClick={() => {
                       if (opt.id === 'CONTINUANTE') {
                         handleOutcomeUpdate(opt.id);
@@ -1133,7 +1176,7 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser, initia
                         setSelectedOutcome(opt.id);
                       }
                     }}
-                    className={`group p-6 rounded-3xl border-2 transition-all flex flex-col items-center text-center gap-3 hover:scale-[1.02] active:scale-95 shadow-sm hover:shadow-xl ${opt.color}`}
+                    className={`group p-6 rounded-3xl border-2 transition-all flex flex-col items-center text-center gap-3 hover:scale-[1.02] active:scale-95 shadow-sm hover:shadow-xl disabled:opacity-50 ${opt.color}`}
                   >
                     <i className={`fas ${opt.icon} text-2xl mb-1`}></i>
                     <div className="space-y-0.5">
@@ -1158,16 +1201,18 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser, initia
                 
                 <div className="flex gap-3">
                   <button 
+                    disabled={isUpdatingOutcome}
                     onClick={() => setSelectedOutcome(null)}
-                    className="flex-1 py-4 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs uppercase rounded-2xl transition-all"
+                    className="flex-1 py-4 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs uppercase rounded-2xl transition-all disabled:opacity-50"
                   >
                     Voltar
                   </button>
                   <button 
+                    disabled={isUpdatingOutcome}
                     onClick={() => handleOutcomeUpdate(selectedOutcome, outcomeDate)}
-                    className="flex-[2] py-4 bg-indigo-600 text-white font-bold text-xs uppercase rounded-2xl shadow-lg hover:bg-indigo-700 transition-all"
+                    className="flex-[2] py-4 bg-indigo-600 text-white font-bold text-xs uppercase rounded-2xl shadow-lg hover:bg-indigo-700 transition-all disabled:opacity-50"
                   >
-                    Confirmar Desfecho
+                    {isUpdatingOutcome ? 'Salvando...' : 'Confirmar Desfecho'}
                   </button>
                 </div>
               </div>

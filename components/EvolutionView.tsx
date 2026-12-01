@@ -727,7 +727,14 @@ const EvolutionView: React.FC<Props> = ({ onBack, userRole, posto: propPosto, cu
       setShowReport(true);
     } catch (err: any) {
       console.error("Erro capturado no handleFinish:", err);
-      setErrorMsg(`Erro ao salvar no banco: ${err.message || 'Verifique as colunas da tabela ou sua conexão.'}`);
+      let detail = err?.message || 'Verifique os dados informados ou sua conexão.';
+      try {
+        const parsed = JSON.parse(detail);
+        if (parsed?.error) detail = parsed.error;
+      } catch {
+        // Not JSON
+      }
+      setErrorMsg(`Erro ao salvar no banco: ${detail}`);
     } finally { setIsSubmitting(false); }
   };
 

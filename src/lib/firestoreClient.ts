@@ -552,18 +552,25 @@ export const createFirestoreClient = () => {
     const targetCollection = resolveCollectionForSelect(table, filters);
     const uid = auth.currentUser?.uid;
 
-    // Direct single-doc lookup for profiles/team_directory/icu_care_units/icu_indicator_permissions when querying by doc ID
-    if (
-      (targetCollection === 'profiles' || targetCollection === 'team_directory') &&
-      filters.some((f) => f.op === 'eq' && (f.col === 'id' || f.col === 'uid') && f.val)
-    ) {
-      const idFilter = filters.find((f) => f.op === 'eq' && (f.col === 'id' || f.col === 'uid'))!;
+    const docIdKey = targetCollection === 'icu_indicator_permissions' ? 'user_id' : 'id';
+    const idFilter = filters.find(
+      (f) =>
+        f.op === 'eq' &&
+        (f.col === docIdKey || ((targetCollection === 'profiles' || targetCollection === 'team_directory') && f.col === 'uid')) &&
+        f.val
+    );
+
+    if (idFilter && /^[a-zA-Z0-9_-]+$/.test(String(idFilter.val))) {
       const docId = String(idFilter.val);
       const docPath = `${targetCollection}/${docId}`;
       try {
         const snap = await getDoc(doc(db, targetCollection, docId));
-        if (!snap.exists()) return [];
-        return [convertFirestoreTimestamps({ ...snap.data(), id: snap.id })];
+        if (snap.exists()) {
+          return [convertFirestoreTimestamps({ ...snap.data(), [docIdKey]: snap.id })];
+        }
+        if (targetCollection === 'profiles' || targetCollection === 'team_directory') {
+          return [];
+        }
       } catch (error) {
         handleFirestoreError(error, OperationType.GET, docPath);
       }
@@ -832,11 +839,23 @@ export const createFirestoreClient = () => {
           cleanBase.updated_at = serverTimestamp();
         }
 
+        if (targets.length === 0) {
+          const hasIdFilter = filters.some((f) => f.op === 'eq' && (f.col === 'id' || f.col === 'user_id' || f.col === 'uid'));
+          if (hasIdFilter || returnMode === 'single') {
+            return { data: null, error: { message: 'Registro não encontrado para atualização.', code: 'PGRST116' } };
+          }
+          return { data: [], error: null };
+        }
+
         for (const row of targets) {
-          const docId = String(row.id);
+          const docId = String(row.id || row.user_id);
           const docPath = `${table}/${docId}`;
+          const rowPayload =
+            table === 'admissions' && !row.server_created_at
+              ? { ...cleanBase, server_created_at: serverTimestamp() }
+              : cleanBase;
           try {
-            await updateDoc(doc(db, table, docId), cleanBase);
+            await updateDoc(doc(db, table, docId), rowPayload);
             const freshSnap = await getDoc(doc(db, table, docId));
             const converted = convertFirestoreTimestamps({ ...freshSnap.data(), id: freshSnap.id });
             updatedRows.push(converted);

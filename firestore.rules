@@ -162,8 +162,8 @@ service cloud.firestore {
         optNum(d, 'ett_number') &&
         optBool(d, 'has_cuff') &&
         optStr(d, 'other_device', 120) &&
-        optStr(d, 'diagnostico', 1000) &&
-        optStr(d, 'comorbidades', 1000) &&
+        optStr(d, 'diagnostico', 3000) &&
+        optStr(d, 'comorbidades', 3000) &&
         optNum(d, 'peso_ideal_estimado') &&
         optNum(d, 'vc_ideal_6ml') &&
         optNum(d, 'vc_ideal_7ml') &&
@@ -206,29 +206,29 @@ service cloud.firestore {
         optStr(d, 'nivel_independencia', 80) &&
         optStr(d, 'ritmo_cardiaco', 80) &&
         optStr(d, 'hemodinamica', 160) &&
-        optStr(d, 'dvas', 300) &&
+        optStr(d, 'dvas', 600) &&
         optBool(d, 'is_vm') &&
         optBool(d, 'is_vni') &&
         optStr(d, 'modo_vm', 80) &&
-        optStr(d, 'parametros_vm', 500) &&
+        optStr(d, 'parametros_vm', 1500) &&
         optStr(d, 'tipo_via_aerea', 80) &&
         optStr(d, 'outro_disp', 120) &&
         optBool(d, 'tqt_ar_ambiente') &&
-        optStr(d, 'marcadores_resp', 500) &&
+        optStr(d, 'marcadores_resp', 1500) &&
         optStr(d, 'padrao_resp', 120) &&
         optStr(d, 'spo2', 40) &&
         optStr(d, 'esforco_resp', 120) &&
-        optStr(d, 'ausculta_pulmonar', 500) &&
-        optStr(d, 'exames_imagem', 500) &&
-        optStr(d, 'raio_x', 500) &&
+        optStr(d, 'ausculta_pulmonar', 1500) &&
+        optStr(d, 'exames_imagem', 1500) &&
+        optStr(d, 'raio_x', 1500) &&
         optInt(d, 'fss_score') &&
         optInt(d, 'ims_score') &&
         optInt(d, 'forca_muscular') &&
         optStringList(d, 'metas_motoras', 50) &&
         optStringList(d, 'metas_resp', 50) &&
-        optStr(d, 'obs_matutino', 2000) &&
-        optStr(d, 'obs_vespertino', 2000) &&
-        optStr(d, 'obs_noite', 2000) &&
+        optStr(d, 'obs_matutino', 5000) &&
+        optStr(d, 'obs_vespertino', 5000) &&
+        optStr(d, 'obs_noite', 5000) &&
         optBool(d, 'tre_elegivel') &&
         optStr(d, 'data_tre', 64) &&
         optStr(d, 'motivo_nao_tre', 500) &&
@@ -581,7 +581,10 @@ service cloud.firestore {
         isApproved() &&
         isValidAdmission(incoming(), admissionId) &&
         incoming().id == existing().id &&
-        incoming().server_created_at == existing().server_created_at &&
+        (
+          ('server_created_at' in existing() && incoming().server_created_at == existing().server_created_at) ||
+          (!('server_created_at' in existing()) && incoming().server_created_at == request.time)
+        ) &&
         incoming().updated_at == request.time &&
         (
           isAdmin() ||
@@ -590,7 +593,7 @@ service cloud.firestore {
             'ims_score', 'mrc_score', 'is_vm', 'modo_ventilatorio', 'data_intubacao',
             'rima_labial', 'ett_number', 'has_cuff', 'other_device', 'diagnostico', 'comorbidades',
             'peso_ideal_estimado', 'vc_ideal_6ml', 'vc_ideal_7ml', 'vc_ideal_8ml',
-            'is_active', 'outcome_date', 'data_extubacao', 'created_at', 'updated_at'
+            'creator_name', 'is_active', 'outcome_date', 'data_extubacao', 'created_at', 'updated_at'
           ])
         );
       allow delete: if isValidId(admissionId) && isApproved();

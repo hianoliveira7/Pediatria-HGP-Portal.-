@@ -1565,8 +1565,25 @@ export const fetchRealAnalytics = async (month: number, year: number, posto?: st
 };
 
 export const fetchDashboardData = async (): Promise<DashboardData | null> => null;
-export const saveAdmission = async (d: any) => supabase.from('admissions').insert([d]);
-export const updateAdmission = async (id: string, u: any) => supabase.from('admissions').update(u).eq('id', id);
+export const saveAdmission = async (d: any) => {
+  const { data, error } = await supabase.from('admissions').insert([d]).select();
+  if (error) {
+    console.error("Erro ao salvar admissão:", error);
+    throw error;
+  }
+  return { data, error: null };
+};
+export const updateAdmission = async (id: string, u: any) => {
+  const { data, error } = await supabase.from('admissions').update(u).eq('id', id).select();
+  if (error) {
+    console.error("Erro ao atualizar admissão:", error);
+    throw new Error(error.message || 'Erro ao atualizar registro do paciente.');
+  }
+  if (!data || (Array.isArray(data) && data.length === 0)) {
+    throw new Error('Registro do paciente não encontrado para atualização.');
+  }
+  return { data, error: null };
+};
 export const deleteAdmission = async (id: string) => supabase.from('admissions').delete().eq('id', id);
 export const findExistingPatient = async (name: string, birthDate: string) => {
   const { data } = await supabase
@@ -1711,7 +1728,7 @@ export const fetchAdmissions = async (s?: string, posto?: string, onlyActive: bo
             condutas_resp: []
           }).catch(e => console.error("Erro ao salvar evolução de correção:", e));
         }
-      });
+      }).catch(e => console.error("Erro ao corrigir inconsistência de admissão:", e));
     }
   }
 
