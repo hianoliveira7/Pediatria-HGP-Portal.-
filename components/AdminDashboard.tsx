@@ -34,6 +34,7 @@ import {
   markTaskAsRead
 } from '../services/api';
 import { parseSchedulePDF } from '../services/scheduleParser';
+import { resolveStoredDocumentBlobUrl } from '../src/lib/firestoreClient';
 import { toast } from 'sonner';
 import { Announcement, DutyShift, DocumentItem, UserProfile, PasswordResetRequest } from '../types';
 import { METAS_MOTORAS, METAS_RESPIRATORIAS, CONDUTAS_MOTORAS, CONDUTAS_RESPIRATORIAS } from '../constants';
@@ -116,6 +117,8 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
   const [quickRecipientId, setQuickRecipientId] = useState('');
   const [quickMessageText, setQuickMessageText] = useState('');
   const [isSendingMsg, setIsSendingMsg] = useState(false);
+  const [openingDocId, setOpeningDocId] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<{ title: string; url: string; isBlob: boolean } | null>(null);
 
   const monthYearRoster = useMemo(() => `${(currentMonth + 1).toString().padStart(2, '0')}/${currentYear}`, [currentMonth, currentYear]);
 
@@ -183,6 +186,34 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
   };
 
   useEffect(() => { loadData(); }, [monthYearRoster, dashMonth, dashYear, dashPosto, currentTab, indicatorType]);
+
+  useEffect(() => {
+    return () => {
+      if (previewDoc?.isBlob) {
+        URL.revokeObjectURL(previewDoc.url);
+      }
+    };
+  }, [previewDoc]);
+
+  const handleOpenDocument = async (docItem: DocumentItem) => {
+    setOpeningDocId(docItem.id);
+    try {
+      const isFirestoreFile = docItem.file_path.startsWith('firestore-file://');
+      const resolvedUrl = await resolveStoredDocumentBlobUrl(docItem.file_path);
+      setPreviewDoc({ title: docItem.title, url: resolvedUrl, isBlob: isFirestoreFile });
+    } catch (err: any) {
+      toast.error(err?.message || 'Não foi possível abrir o documento.');
+    } finally {
+      setOpeningDocId(null);
+    }
+  };
+
+  const closePreviewDoc = () => {
+    if (previewDoc?.isBlob) {
+      URL.revokeObjectURL(previewDoc.url);
+    }
+    setPreviewDoc(null);
+  };
 
   const markLogAsRead = async (logId: string) => {
     try {
@@ -1642,7 +1673,15 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                                 </div>
                             </div>
                             <div className="flex justify-between items-center mt-auto">
-                                <a href={doc.file_path} target="_blank" rel="noreferrer" className="text-[10px] font-black text-indigo-500 uppercase hover:underline">Ver Documento</a>
+                                <button
+                                  type="button"
+                                  disabled={openingDocId === doc.id}
+                                  onClick={() => handleOpenDocument(doc)}
+                                  className="text-[10px] font-black text-indigo-500 uppercase hover:underline flex items-center gap-1.5 disabled:opacity-60"
+                                >
+                                  {openingDocId === doc.id && <i className="fas fa-circle-notch fa-spin"></i>}
+                                  Ver Documento
+                                </button>
                                 <button onClick={() => { if(confirm("Apagar documento?")) { deleteDocument(doc.id, doc.file_path).then(() => loadData()); } }} className="text-slate-300 hover:text-rose-500 transition-colors"><i className="fas fa-trash-alt"></i></button>
                             </div>
                         </div>
@@ -1838,6 +1877,41 @@ const AdminDashboard: React.FC<Props> = ({ onBack, onLogout, currentUser }) => {
                  )}
               </div>
            </div>
+        </div>
+      )}
+      {previewDoc && (
+        <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-5xl h-[85vh] rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-3 overflow-hidden">
+                <i className="fas fa-file-pdf text-rose-500 text-lg shrink-0"></i>
+                <h3 className="font-bold text-slate-800 dark:text-white truncate">{previewDoc.title}</h3>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <a
+                  href={previewDoc.url}
+                  download={`${previewDoc.title}.pdf`}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold uppercase tracking-wider hover:bg-indigo-700 transition-all flex items-center gap-2"
+                >
+                  <i className="fas fa-download"></i>
+                  Baixar PDF
+                </a>
+                <button
+                  type="button"
+                  onClick={closePreviewDoc}
+                  className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-500 flex items-center justify-center transition-all"
+                  aria-label="Fechar visualização"
+                >
+                  <i className="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+            <iframe
+              src={previewDoc.url}
+              title={previewDoc.title}
+              className="w-full flex-1 bg-slate-100 dark:bg-slate-950"
+            />
+          </div>
         </div>
       )}
     </div>

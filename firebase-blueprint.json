@@ -1,0 +1,522 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Profile",
+      "description": "Authenticated user profile containing PII and authorization status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Firebase Auth UID", "maxLength": 128 },
+        "uid": { "type": "string", "description": "Firebase Auth UID", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 320 },
+        "full_name": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "role": { "type": "string", "enum": ["admin", "user"] },
+        "is_approved": { "type": "boolean" },
+        "avatar_url": { "type": "string", "maxLength": 350000 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "professional_register": { "type": "string", "maxLength": 60 },
+        "birth_date": { "type": "string", "maxLength": 40 },
+        "specialty": { "type": "string", "maxLength": 80 },
+        "emergency_contact": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "maxLength": 80 },
+        "status_updated_at": { "type": "string", "format": "date-time" },
+        "last_seen_at": { "type": "string", "format": "date-time" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "email", "full_name", "role", "is_approved", "created_at"]
+    },
+    "TeamDirectoryEntry": {
+      "title": "TeamDirectoryEntry",
+      "description": "Non-PII directory record of approved clinicians for roster, presence, and chat.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "full_name": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "role": { "type": "string", "enum": ["admin", "user"] },
+        "is_approved": { "type": "boolean" },
+        "avatar_url": { "type": "string", "maxLength": 350000 },
+        "professional_register": { "type": "string", "maxLength": 60 },
+        "specialty": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "maxLength": 80 },
+        "status_updated_at": { "type": "string", "format": "date-time" },
+        "last_seen_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "full_name", "role", "is_approved"]
+    },
+    "Admission": {
+      "title": "Admission",
+      "description": "Pediatric ICU patient admission record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "patient_name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "posto": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "leito": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "birth_date": { "type": "string", "maxLength": 40 },
+        "age": { "type": "string", "maxLength": 60 },
+        "height_cm": { "type": "number" },
+        "gender": { "type": "string", "maxLength": 40 },
+        "ims_score": { "type": "integer" },
+        "mrc_score": { "type": "integer" },
+        "is_vm": { "type": "boolean" },
+        "modo_ventilatorio": { "type": "string", "maxLength": 80 },
+        "data_intubacao": { "type": "string", "maxLength": 64 },
+        "rima_labial": { "type": "number" },
+        "ett_number": { "type": "number" },
+        "has_cuff": { "type": "boolean" },
+        "other_device": { "type": "string", "maxLength": 120 },
+        "diagnostico": { "type": "string", "maxLength": 1000 },
+        "comorbidades": { "type": "string", "maxLength": 1000 },
+        "peso_ideal_estimado": { "type": "number" },
+        "vc_ideal_6ml": { "type": "number" },
+        "vc_ideal_7ml": { "type": "number" },
+        "vc_ideal_8ml": { "type": "number" },
+        "created_by": { "type": "string", "maxLength": 128 },
+        "creator_name": { "type": "string", "maxLength": 150 },
+        "is_active": { "type": "boolean" },
+        "outcome_date": { "type": "string", "maxLength": 64 },
+        "data_extubacao": { "type": "string", "maxLength": 64 },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "server_created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "patient_name", "posto", "leito", "is_active", "created_at", "server_created_at", "updated_at"]
+    },
+    "Evolution": {
+      "title": "Evolution",
+      "description": "Clinical physiotherapy shift evolution linked to a patient admission.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "admission_id": { "type": "string", "maxLength": 128 },
+        "created_by": { "type": "string", "maxLength": 128 },
+        "posto": { "type": "string", "maxLength": 20 },
+        "leito": { "type": "string", "maxLength": 20 },
+        "turno": { "type": "string", "maxLength": 40 },
+        "medico": { "type": "string", "maxLength": 150 },
+        "enfermeiro": { "type": "string", "maxLength": 150 },
+        "is_sedated": { "type": "boolean" },
+        "rass": { "type": "string", "maxLength": 40 },
+        "glasgow": { "type": "integer" },
+        "nivel_independencia": { "type": "string", "maxLength": 80 },
+        "ritmo_cardiaco": { "type": "string", "maxLength": 80 },
+        "hemodinamica": { "type": "string", "maxLength": 160 },
+        "dvas": { "type": "string", "maxLength": 300 },
+        "is_vm": { "type": "boolean" },
+        "is_vni": { "type": "boolean" },
+        "modo_vm": { "type": "string", "maxLength": 80 },
+        "parametros_vm": { "type": "string", "maxLength": 500 },
+        "tipo_via_aerea": { "type": "string", "maxLength": 80 },
+        "outro_disp": { "type": "string", "maxLength": 120 },
+        "tqt_ar_ambiente": { "type": "boolean" },
+        "marcadores_resp": { "type": "string", "maxLength": 500 },
+        "padrao_resp": { "type": "string", "maxLength": 120 },
+        "spo2": { "type": "string", "maxLength": 40 },
+        "esforco_resp": { "type": "string", "maxLength": 120 },
+        "ausculta_pulmonar": { "type": "string", "maxLength": 500 },
+        "exames_imagem": { "type": "string", "maxLength": 500 },
+        "raio_x": { "type": "string", "maxLength": 500 },
+        "fss_score": { "type": "integer" },
+        "ims_score": { "type": "integer" },
+        "forca_muscular": { "type": "integer" },
+        "metas_motoras": { "type": "array" },
+        "metas_resp": { "type": "array" },
+        "obs_matutino": { "type": "string", "maxLength": 2000 },
+        "obs_vespertino": { "type": "string", "maxLength": 2000 },
+        "obs_noite": { "type": "string", "maxLength": 2000 },
+        "tre_elegivel": { "type": "boolean" },
+        "data_tre": { "type": "string", "maxLength": 64 },
+        "motivo_nao_tre": { "type": "string", "maxLength": 500 },
+        "fim_vm": { "type": "boolean" },
+        "motivo_fim_vm": { "type": "string", "maxLength": 300 },
+        "falha_extubacao": { "type": "boolean" },
+        "data_falha_ext": { "type": "string", "maxLength": 64 },
+        "motivo_falha_ext": { "type": "string", "maxLength": 300 },
+        "houve_aspiracao": { "type": "boolean" },
+        "data_aspiracao": { "type": "string", "maxLength": 64 },
+        "desfecho_plantao": { "type": "string", "maxLength": 100 },
+        "data_desfecho": { "type": "string", "maxLength": 64 },
+        "condutas_motoras": { "type": "array" },
+        "condutas_resp": { "type": "array" },
+        "nova_intubacao": { "type": "boolean" },
+        "motivo_nova_intubacao": { "type": "string", "maxLength": 300 },
+        "is_reintubacao": { "type": "boolean" },
+        "motivo_reintubacao": { "type": "string", "maxLength": 300 },
+        "is_falha_extubacao_reint": { "type": "boolean" },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "server_created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "admission_id", "created_at", "server_created_at", "updated_at"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Unit-wide notice board announcement.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "priority": { "type": "string", "enum": ["alta", "media", "baixa"] },
+        "active": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "message", "priority", "active", "created_at"]
+    },
+    "RosterShift": {
+      "title": "RosterShift",
+      "description": "Monthly shift schedule entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "month_year": { "type": "string", "maxLength": 20 },
+        "date": { "type": "string", "maxLength": 20 },
+        "period": { "type": "string", "enum": ["Dia", "Noite", "Manhã", "Tarde"] },
+        "staff": { "type": "array" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "month_year", "date", "period", "staff", "created_at"]
+    },
+    "DocumentRecord": {
+      "title": "DocumentRecord",
+      "description": "Clinical protocol or scientific study library document metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "folder_name": { "type": "string", "maxLength": 120 },
+        "file_path": { "type": "string", "maxLength": 1000 },
+        "category": { "type": "string", "enum": ["protocolo", "estudo"] },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "folder_name", "file_path", "category", "created_at"]
+    },
+    "UserTask": {
+      "title": "UserTask",
+      "description": "Clinical pendency or shift-swap notification between clinicians.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "sender_id": { "type": "string", "maxLength": 128 },
+        "sender_name": { "type": "string", "maxLength": 150 },
+        "sender_role": { "type": "string", "maxLength": 40 },
+        "recipient_id": { "type": "string", "maxLength": 128 },
+        "patient_name": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "is_read": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sender_name", "recipient_id", "message", "is_read", "created_at"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Team general chat message.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "sender_id": { "type": "string", "maxLength": 128 },
+        "sender_name": { "type": "string", "maxLength": 150 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sender_id", "sender_name", "message", "created_at"]
+    },
+    "PrivateMessage": {
+      "title": "PrivateMessage",
+      "description": "Direct message between two approved clinicians.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "sender_id": { "type": "string", "maxLength": 128 },
+        "recipient_id": { "type": "string", "maxLength": 128 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "is_read": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sender_id", "recipient_id", "message", "is_read", "created_at"]
+    },
+    "StaffCatalogItem": {
+      "title": "StaffCatalogItem",
+      "description": "Catalog of ICU physicians and nurses.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "type": { "type": "string", "enum": ["medico", "enfermeiro"] },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "type", "created_at"]
+    },
+    "ConductItem": {
+      "title": "ConductItem",
+      "description": "Standardized physiotherapy conduct option.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "type": { "type": "string", "enum": ["motora", "respiratoria"] },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "type", "created_at"]
+    },
+    "GoalItem": {
+      "title": "GoalItem",
+      "description": "Standardized physiotherapy goal option.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "type": { "type": "string", "enum": ["motora", "respiratoria"] },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "type", "created_at"]
+    },
+    "SheetConfigItem": {
+      "title": "SheetConfigItem",
+      "description": "Configurable monitoring sheet field.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "maxLength": 80 },
+        "label": { "type": "string", "maxLength": 200 }
+      },
+      "required": ["id", "category", "label"]
+    },
+    "PasswordResetRequest": {
+      "title": "PasswordResetRequest",
+      "description": "Legacy password reset request record managed by admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "user_id": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 320 },
+        "full_name": { "type": "string", "maxLength": 150 },
+        "new_password_plain": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "created_at": { "type": "string", "format": "date-time" },
+        "resolved_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "email", "full_name", "status", "created_at"]
+    },
+    "UploadedFile": {
+      "title": "UploadedFile",
+      "description": "File metadata or inline base64 payload for avatars and PDF documents.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "bucket": { "type": "string", "enum": ["avatars", "documents"] },
+        "path": { "type": "string", "maxLength": 500 },
+        "content_type": { "type": "string", "maxLength": 120 },
+        "data_base64": { "type": "string", "maxLength": 750000 },
+        "total_chunks": { "type": "integer" },
+        "created_by": { "type": "string", "maxLength": 128 },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "bucket", "path", "content_type", "total_chunks", "created_by", "created_at"]
+    },
+    "UploadedFileChunk": {
+      "title": "UploadedFileChunk",
+      "description": "Base64 chunk of an uploaded PDF document.",
+      "type": "object",
+      "properties": {
+        "index": { "type": "integer" },
+        "data": { "type": "string", "maxLength": 750000 },
+        "created_by": { "type": "string", "maxLength": 128 },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["index", "data", "created_by", "created_at"]
+    },
+    "IcuCareUnit": {
+      "title": "IcuCareUnit",
+      "description": "Configurable ICU sector/unit definition.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "bed_range": { "type": "string", "maxLength": 80 },
+        "bed_count": { "type": "integer" },
+        "census_reference_shift": { "type": "string", "enum": ["Manhã", "Noite"] },
+        "census_reference_hour": { "type": "string", "maxLength": 20 },
+        "census_consolidation_mode": { "type": "string", "enum": ["daily_mean", "reference_shift"] },
+        "is_active": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "bed_count", "census_reference_shift", "is_active", "created_at", "updated_at"]
+    },
+    "IcuIndicatorPermission": {
+      "title": "IcuIndicatorPermission",
+      "description": "Care indicators module role assignment per user.",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string", "maxLength": 128 },
+        "indicator_role": { "type": "string", "enum": ["FISIOTERAPEUTA", "COORDENADOR", "ADMINISTRADOR"] },
+        "updated_by_id": { "type": "string", "maxLength": 128 },
+        "updated_by_name": { "type": "string", "maxLength": 150 },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["user_id", "indicator_role", "updated_at"]
+    },
+    "IcuIndicatorShift": {
+      "title": "IcuIndicatorShift",
+      "description": "Physiotherapy shift care indicator record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "professional_id": { "type": "string", "maxLength": 128 },
+        "professional_name": { "type": "string", "maxLength": 150 },
+        "unit_id": { "type": "string", "maxLength": 128 },
+        "unit_name": { "type": "string", "maxLength": 120 },
+        "shift_date": { "type": "string", "maxLength": 20 },
+        "shift_type": { "type": "string", "enum": ["Manhã", "Noite"] },
+        "status": { "type": "string", "enum": ["RASCUNHO", "AGUARDANDO_VALIDACAO", "DEVOLVIDO_CORRECAO", "APROVADO"] },
+        "patients_hospitalized": { "type": "integer" },
+        "patients_on_mv": { "type": "integer" },
+        "patients_intubated_tot": { "type": "integer" },
+        "patients_tracheostomized": { "type": "integer" },
+        "respiratory_conducts": { "type": "integer" },
+        "patients_tqt_off_mv": { "type": "integer" },
+        "patients_oxygen_therapy": { "type": "integer" },
+        "patients_niv": { "type": "integer" },
+        "patients_weaning_eligible": { "type": "integer" },
+        "patients_sbt_performed": { "type": "integer" },
+        "patients_sbt_failed": { "type": "integer" },
+        "extubations_planned": { "type": "integer" },
+        "extubations_medical_decision": { "type": "integer" },
+        "extubations_unplanned": { "type": "integer" },
+        "reintubations_under_48h": { "type": "integer" },
+        "eligible_extubations_48h_completed": { "type": "integer" },
+        "extubations_48h_pending_followup": { "type": "integer" },
+        "tqt_returned_mv_under_72h": { "type": "integer" },
+        "tqt_weanings_72h_completed": { "type": "integer" },
+        "tqt_weanings_72h_pending_followup": { "type": "integer" },
+        "mobilization_indicated": { "type": "integer" },
+        "mobilized_out_of_bed": { "type": "integer" },
+        "sat_in_bed_above_45": { "type": "integer" },
+        "sat_in_armchair": { "type": "integer" },
+        "ambulated": { "type": "integer" },
+        "therapeutic_walk": { "type": "integer" },
+        "resistance_or_cycle_exercises": { "type": "integer" },
+        "submitted_at": { "type": "string", "maxLength": 64 },
+        "validated_at": { "type": "string", "maxLength": 64 },
+        "validated_by_id": { "type": "string", "maxLength": 128 },
+        "validated_by_name": { "type": "string", "maxLength": 150 },
+        "return_justification": { "type": "string", "maxLength": 1000 },
+        "correction_requested_at": { "type": "string", "maxLength": 64 },
+        "correction_requested_reason": { "type": "string", "maxLength": 1000 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "professional_id", "professional_name", "unit_id", "unit_name", "shift_date", "shift_type", "status", "created_at", "updated_at"]
+    },
+    "IcuIndicatorAuditLog": {
+      "title": "IcuIndicatorAuditLog",
+      "description": "Audit log entry for care indicator shift and unit changes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "shift_id": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 80 },
+        "actor_id": { "type": "string", "maxLength": 128 },
+        "actor_name": { "type": "string", "maxLength": 150 },
+        "actor_role": { "type": "string", "maxLength": 60 },
+        "previous_status": { "type": "string", "maxLength": 60 },
+        "new_status": { "type": "string", "maxLength": 60 },
+        "details": { "type": "string", "maxLength": 2000 },
+        "justification": { "type": "string", "maxLength": 1000 },
+        "snapshot_json": { "type": "object" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "action", "actor_id", "actor_name", "actor_role", "details", "created_at"]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "User profiles containing PII and approval state."
+    },
+    "/team_directory/{userId}": {
+      "schema": { "$ref": "#/entities/TeamDirectoryEntry" },
+      "description": "Non-PII directory of approved team members."
+    },
+    "/admissions/{admissionId}": {
+      "schema": { "$ref": "#/entities/Admission" },
+      "description": "Pediatric ICU admissions."
+    },
+    "/evolutions/{evolutionId}": {
+      "schema": { "$ref": "#/entities/Evolution" },
+      "description": "Patient clinical physiotherapy evolutions."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Unit notice board announcements."
+    },
+    "/roster/{rosterId}": {
+      "schema": { "$ref": "#/entities/RosterShift" },
+      "description": "Monthly staff shift schedules."
+    },
+    "/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/DocumentRecord" },
+      "description": "Library metadata for clinical protocols and studies."
+    },
+    "/user_tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/UserTask" },
+      "description": "User clinical pendencies and shift notifications."
+    },
+    "/chat_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Team general chat messages."
+    },
+    "/private_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/PrivateMessage" },
+      "description": "Direct private chat messages between clinicians."
+    },
+    "/staff_catalog/{itemId}": {
+      "schema": { "$ref": "#/entities/StaffCatalogItem" },
+      "description": "Medical and nursing staff directory."
+    },
+    "/conducts/{conductId}": {
+      "schema": { "$ref": "#/entities/ConductItem" },
+      "description": "Configured clinical physiotherapy conducts."
+    },
+    "/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/GoalItem" },
+      "description": "Configured clinical physiotherapy goals."
+    },
+    "/sheet_config/{configId}": {
+      "schema": { "$ref": "#/entities/SheetConfigItem" },
+      "description": "Monitoring sheet field configuration."
+    },
+    "/password_reset_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/PasswordResetRequest" },
+      "description": "Admin-managed legacy password reset requests."
+    },
+    "/uploaded_files/{fileId}": {
+      "schema": { "$ref": "#/entities/UploadedFile" },
+      "description": "Stored avatars and uploaded document headers."
+    },
+    "/uploaded_files/{fileId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/UploadedFileChunk" },
+      "description": "Chunked base64 segments for multi-part PDF documents."
+    },
+    "/icu_care_units/{unitId}": {
+      "schema": { "$ref": "#/entities/IcuCareUnit" },
+      "description": "ICU sectors and operational bed configuration."
+    },
+    "/icu_indicator_permissions/{userId}": {
+      "schema": { "$ref": "#/entities/IcuIndicatorPermission" },
+      "description": "Role permissions for care indicators module."
+    },
+    "/icu_indicator_shifts/{shiftId}": {
+      "schema": { "$ref": "#/entities/IcuIndicatorShift" },
+      "description": "Care indicator shift data entries."
+    },
+    "/icu_indicator_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/IcuIndicatorAuditLog" },
+      "description": "Immutable care indicator audit log entries."
+    }
+  }
+}

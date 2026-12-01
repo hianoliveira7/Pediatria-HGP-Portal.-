@@ -1,0 +1,986 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default-Deny Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Required boot connection health check
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // =========================================================================
+    // GLOBAL PRIMITIVES & ROLE HELPERS
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn() && request.auth.token.email == 'hianoliveiraft@gmail.com';
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/profiles/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    function isApproved() {
+      return isAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/profiles/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.is_approved == true
+      );
+    }
+
+    function optStr(d, k, maxLen) {
+      return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= maxLen);
+    }
+
+    function optBool(d, k) {
+      return !(k in d) || d[k] == null || d[k] is bool;
+    }
+
+    function optInt(d, k) {
+      return !(k in d) || d[k] == null || d[k] is int;
+    }
+
+    function optNum(d, k) {
+      return !(k in d) || d[k] == null || d[k] is int || d[k] is float;
+    }
+
+    function optTs(d, k) {
+      return !(k in d) || d[k] == null || d[k] is timestamp;
+    }
+
+    function optStringList(d, k, maxItems) {
+      return !(k in d) || d[k] == null || (
+        d[k] is list &&
+        d[k].size() <= maxItems &&
+        (d[k].size() == 0 || (d[k][0] is string && d[k][0].size() <= 300))
+      );
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS (STANDALONE HELPERS)
+    // =========================================================================
+    function isValidProfile(d, userId) {
+      return d.keys().hasAll(['id', 'uid', 'email', 'full_name', 'role', 'is_approved', 'created_at']) &&
+        d.keys().hasOnly([
+          'id', 'uid', 'email', 'full_name', 'role', 'is_approved', 'avatar_url',
+          'phone', 'professional_register', 'birth_date', 'specialty',
+          'emergency_contact', 'status', 'status_updated_at', 'last_seen_at', 'created_at'
+        ]) &&
+        d.id is string && d.id.size() <= 128 && d.id == userId &&
+        d.uid is string && d.uid.size() <= 128 && d.uid == userId &&
+        d.email is string && d.email.size() >= 3 && d.email.size() <= 320 &&
+        d.full_name is string && d.full_name.size() >= 2 && d.full_name.size() <= 150 &&
+        d.role is string && d.role.size() <= 20 && d.role in ['admin', 'user'] &&
+        d.is_approved is bool &&
+        d.created_at is timestamp &&
+        optStr(d, 'avatar_url', 350000) &&
+        optStr(d, 'phone', 40) &&
+        optStr(d, 'professional_register', 60) &&
+        optStr(d, 'birth_date', 40) &&
+        optStr(d, 'specialty', 80) &&
+        optStr(d, 'emergency_contact', 160) &&
+        optStr(d, 'status', 80) &&
+        optTs(d, 'status_updated_at') &&
+        optTs(d, 'last_seen_at');
+    }
+
+    function isValidTeamDirectory(d, userId) {
+      return d.keys().hasAll(['id', 'full_name', 'role', 'is_approved']) &&
+        d.keys().hasOnly([
+          'id', 'full_name', 'role', 'is_approved', 'avatar_url',
+          'professional_register', 'specialty', 'status', 'status_updated_at',
+          'last_seen_at', 'updated_at'
+        ]) &&
+        d.id is string && d.id.size() <= 128 && d.id == userId &&
+        d.full_name is string && d.full_name.size() >= 2 && d.full_name.size() <= 150 &&
+        d.role is string && d.role.size() <= 20 && d.role in ['admin', 'user'] &&
+        d.is_approved is bool &&
+        optStr(d, 'avatar_url', 350000) &&
+        optStr(d, 'professional_register', 60) &&
+        optStr(d, 'specialty', 80) &&
+        optStr(d, 'status', 80) &&
+        optTs(d, 'status_updated_at') &&
+        optTs(d, 'last_seen_at') &&
+        optTs(d, 'updated_at');
+    }
+
+    function isValidAdmission(d, docId) {
+      return d.keys().hasAll(['id', 'patient_name', 'posto', 'leito', 'is_active', 'created_at', 'server_created_at', 'updated_at']) &&
+        d.keys().hasOnly([
+          'id', 'patient_name', 'posto', 'leito', 'birth_date', 'age', 'height_cm', 'gender',
+          'ims_score', 'mrc_score', 'is_vm', 'modo_ventilatorio', 'data_intubacao',
+          'rima_labial', 'ett_number', 'has_cuff', 'other_device', 'diagnostico', 'comorbidades',
+          'peso_ideal_estimado', 'vc_ideal_6ml', 'vc_ideal_7ml', 'vc_ideal_8ml',
+          'created_by', 'creator_name', 'is_active', 'outcome_date', 'data_extubacao',
+          'created_at', 'server_created_at', 'updated_at'
+        ]) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        d.patient_name is string && d.patient_name.size() >= 1 && d.patient_name.size() <= 200 &&
+        d.posto is string && d.posto.size() >= 1 && d.posto.size() <= 20 &&
+        d.leito is string && d.leito.size() >= 1 && d.leito.size() <= 20 &&
+        d.is_active is bool &&
+        d.created_at is string && d.created_at.size() >= 8 && d.created_at.size() <= 64 &&
+        d.server_created_at is timestamp &&
+        d.updated_at is timestamp &&
+        optStr(d, 'birth_date', 40) &&
+        optStr(d, 'age', 60) &&
+        optNum(d, 'height_cm') &&
+        optStr(d, 'gender', 40) &&
+        optInt(d, 'ims_score') &&
+        optInt(d, 'mrc_score') &&
+        optBool(d, 'is_vm') &&
+        optStr(d, 'modo_ventilatorio', 80) &&
+        optStr(d, 'data_intubacao', 64) &&
+        optNum(d, 'rima_labial') &&
+        optNum(d, 'ett_number') &&
+        optBool(d, 'has_cuff') &&
+        optStr(d, 'other_device', 120) &&
+        optStr(d, 'diagnostico', 1000) &&
+        optStr(d, 'comorbidades', 1000) &&
+        optNum(d, 'peso_ideal_estimado') &&
+        optNum(d, 'vc_ideal_6ml') &&
+        optNum(d, 'vc_ideal_7ml') &&
+        optNum(d, 'vc_ideal_8ml') &&
+        optStr(d, 'created_by', 128) &&
+        optStr(d, 'creator_name', 150) &&
+        optStr(d, 'outcome_date', 64) &&
+        optStr(d, 'data_extubacao', 64);
+    }
+
+    function isValidEvolution(d, docId) {
+      return d.keys().hasAll(['id', 'admission_id', 'created_at', 'server_created_at', 'updated_at']) &&
+        d.keys().hasOnly([
+          'id', 'admission_id', 'created_by', 'posto', 'leito', 'turno', 'medico', 'enfermeiro',
+          'is_sedated', 'rass', 'glasgow', 'nivel_independencia', 'ritmo_cardiaco', 'hemodinamica',
+          'dvas', 'is_vm', 'is_vni', 'modo_vm', 'parametros_vm', 'tipo_via_aerea', 'outro_disp',
+          'tqt_ar_ambiente', 'marcadores_resp', 'padrao_resp', 'spo2', 'esforco_resp',
+          'ausculta_pulmonar', 'exames_imagem', 'raio_x', 'fss_score', 'ims_score', 'forca_muscular',
+          'metas_motoras', 'metas_resp', 'obs_matutino', 'obs_vespertino', 'obs_noite',
+          'tre_elegivel', 'data_tre', 'motivo_nao_tre', 'fim_vm', 'motivo_fim_vm',
+          'falha_extubacao', 'data_falha_ext', 'motivo_falha_ext', 'houve_aspiracao', 'data_aspiracao',
+          'desfecho_plantao', 'data_desfecho', 'condutas_motoras', 'condutas_resp',
+          'nova_intubacao', 'motivo_nova_intubacao', 'is_reintubacao', 'motivo_reintubacao',
+          'is_falha_extubacao_reint', 'created_at', 'server_created_at', 'updated_at'
+        ]) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        d.admission_id is string && d.admission_id.size() >= 1 && d.admission_id.size() <= 128 &&
+        d.created_at is string && d.created_at.size() >= 8 && d.created_at.size() <= 64 &&
+        d.server_created_at is timestamp &&
+        d.updated_at is timestamp &&
+        optStr(d, 'created_by', 128) &&
+        optStr(d, 'posto', 20) &&
+        optStr(d, 'leito', 20) &&
+        optStr(d, 'turno', 40) &&
+        optStr(d, 'medico', 150) &&
+        optStr(d, 'enfermeiro', 150) &&
+        optBool(d, 'is_sedated') &&
+        optStr(d, 'rass', 40) &&
+        optInt(d, 'glasgow') &&
+        optStr(d, 'nivel_independencia', 80) &&
+        optStr(d, 'ritmo_cardiaco', 80) &&
+        optStr(d, 'hemodinamica', 160) &&
+        optStr(d, 'dvas', 300) &&
+        optBool(d, 'is_vm') &&
+        optBool(d, 'is_vni') &&
+        optStr(d, 'modo_vm', 80) &&
+        optStr(d, 'parametros_vm', 500) &&
+        optStr(d, 'tipo_via_aerea', 80) &&
+        optStr(d, 'outro_disp', 120) &&
+        optBool(d, 'tqt_ar_ambiente') &&
+        optStr(d, 'marcadores_resp', 500) &&
+        optStr(d, 'padrao_resp', 120) &&
+        optStr(d, 'spo2', 40) &&
+        optStr(d, 'esforco_resp', 120) &&
+        optStr(d, 'ausculta_pulmonar', 500) &&
+        optStr(d, 'exames_imagem', 500) &&
+        optStr(d, 'raio_x', 500) &&
+        optInt(d, 'fss_score') &&
+        optInt(d, 'ims_score') &&
+        optInt(d, 'forca_muscular') &&
+        optStringList(d, 'metas_motoras', 50) &&
+        optStringList(d, 'metas_resp', 50) &&
+        optStr(d, 'obs_matutino', 2000) &&
+        optStr(d, 'obs_vespertino', 2000) &&
+        optStr(d, 'obs_noite', 2000) &&
+        optBool(d, 'tre_elegivel') &&
+        optStr(d, 'data_tre', 64) &&
+        optStr(d, 'motivo_nao_tre', 500) &&
+        optBool(d, 'fim_vm') &&
+        optStr(d, 'motivo_fim_vm', 300) &&
+        optBool(d, 'falha_extubacao') &&
+        optStr(d, 'data_falha_ext', 64) &&
+        optStr(d, 'motivo_falha_ext', 300) &&
+        optBool(d, 'houve_aspiracao') &&
+        optStr(d, 'data_aspiracao', 64) &&
+        optStr(d, 'desfecho_plantao', 100) &&
+        optStr(d, 'data_desfecho', 64) &&
+        optStringList(d, 'condutas_motoras', 50) &&
+        optStringList(d, 'condutas_resp', 50) &&
+        optBool(d, 'nova_intubacao') &&
+        optStr(d, 'motivo_nova_intubacao', 300) &&
+        optBool(d, 'is_reintubacao') &&
+        optStr(d, 'motivo_reintubacao', 300) &&
+        optBool(d, 'is_falha_extubacao_reint');
+    }
+
+    function isValidAnnouncement(d, docId) {
+      return d.keys().hasAll(['id', 'title', 'message', 'priority', 'active', 'created_at']) &&
+        d.keys().hasOnly(['id', 'title', 'message', 'priority', 'active', 'created_at', 'updated_at']) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        d.title is string && d.title.size() >= 1 && d.title.size() <= 200 &&
+        d.message is string && d.message.size() >= 1 && d.message.size() <= 4000 &&
+        d.priority is string && d.priority.size() <= 20 && d.priority in ['alta', 'media', 'baixa'] &&
+        d.active is bool &&
+        d.created_at is timestamp &&
+        optTs(d, 'updated_at');
+    }
+
+    function isValidRosterShift(d, docId) {
+      return d.keys().hasAll(['id', 'month_year', 'date', 'period', 'staff', 'created_at']) &&
+        d.keys().hasOnly(['id', 'month_year', 'date', 'period', 'staff', 'created_at', 'updated_at']) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        d.month_year is string && d.month_year.size() >= 4 && d.month_year.size() <= 20 &&
+        d.date is string && d.date.size() >= 2 && d.date.size() <= 20 &&
+        d.period is string && d.period.size() <= 20 && d.period in ['Dia', 'Noite', 'Manhã', 'Tarde'] &&
+        d.staff is list && d.staff.size() <= 50 &&
+        (d.staff.size() == 0 || (d.staff[0] is string && d.staff[0].size() <= 150)) &&
+        d.created_at is timestamp &&
+        optTs(d, 'updated_at');
+    }
+
+    function isValidDocumentRecord(d, docId) {
+      return d.keys().hasAll(['id', 'title', 'folder_name', 'file_path', 'category', 'created_at']) &&
+        d.keys().hasOnly(['id', 'title', 'folder_name', 'file_path', 'category', 'created_at']) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        d.title is string && d.title.size() >= 1 && d.title.size() <= 255 &&
+        d.folder_name is string && d.folder_name.size() >= 1 && d.folder_name.size() <= 120 &&
+        d.file_path is string && d.file_path.size() >= 1 && d.file_path.size() <= 1000 &&
+        d.category is string && d.category.size() <= 40 && d.category in ['protocolo', 'estudo'] &&
+        d.created_at is timestamp;
+    }
+
+    function isValidUserTask(d, docId) {
+      return d.keys().hasAll(['id', 'sender_name', 'recipient_id', 'message', 'is_read', 'created_at']) &&
+        d.keys().hasOnly(['id', 'sender_id', 'sender_name', 'sender_role', 'recipient_id', 'patient_name', 'message', 'is_read', 'created_at', 'updated_at']) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        optStr(d, 'sender_id', 128) &&
+        d.sender_name is string && d.sender_name.size() >= 1 && d.sender_name.size() <= 150 &&
+        optStr(d, 'sender_role', 40) &&
+        optStr(d, 'recipient_id', 128) &&
+        optStr(d, 'patient_name', 200) &&
+        d.message is string && d.message.size() >= 1 && d.message.size() <= 2000 &&
+        d.is_read is bool &&
+        d.created_at is timestamp &&
+        optTs(d, 'updated_at');
+    }
+
+    function isValidChatMessage(d, docId) {
+      return d.keys().hasAll(['id', 'sender_id', 'sender_name', 'message', 'created_at']) &&
+        d.keys().hasOnly(['id', 'sender_id', 'sender_name', 'message', 'created_at']) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        d.sender_id is string && d.sender_id.size() >= 1 && d.sender_id.size() <= 128 &&
+        d.sender_name is string && d.sender_name.size() >= 1 && d.sender_name.size() <= 150 &&
+        d.message is string && d.message.size() >= 1 && d.message.size() <= 2000 &&
+        d.created_at is timestamp;
+    }
+
+    function isValidPrivateMessage(d, docId) {
+      return d.keys().hasAll(['id', 'sender_id', 'recipient_id', 'message', 'is_read', 'created_at']) &&
+        d.keys().hasOnly(['id', 'sender_id', 'recipient_id', 'message', 'is_read', 'created_at']) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        d.sender_id is string && d.sender_id.size() >= 1 && d.sender_id.size() <= 128 &&
+        d.recipient_id is string && d.recipient_id.size() >= 1 && d.recipient_id.size() <= 128 &&
+        d.message is string && d.message.size() >= 1 && d.message.size() <= 2000 &&
+        d.is_read is bool &&
+        d.created_at is timestamp;
+    }
+
+    function isValidCatalogEntry(d, docId, allowedTypes) {
+      return d.keys().hasAll(['id', 'name', 'type', 'created_at']) &&
+        d.keys().hasOnly(['id', 'name', 'type', 'created_at']) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        d.name is string && d.name.size() >= 1 && d.name.size() <= 250 &&
+        d.type is string && d.type.size() <= 40 && d.type in allowedTypes &&
+        d.created_at is timestamp;
+    }
+
+    function isValidSheetConfig(d, docId) {
+      return d.keys().hasAll(['id', 'category', 'label']) &&
+        d.keys().hasOnly(['id', 'category', 'label']) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        d.category is string && d.category.size() >= 1 && d.category.size() <= 80 &&
+        d.label is string && d.label.size() >= 1 && d.label.size() <= 200;
+    }
+
+    function isValidPasswordResetRequest(d, docId) {
+      return d.keys().hasAll(['id', 'email', 'full_name', 'status', 'created_at']) &&
+        d.keys().hasOnly(['id', 'user_id', 'email', 'full_name', 'new_password_plain', 'status', 'created_at', 'resolved_at']) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        optStr(d, 'user_id', 128) &&
+        d.email is string && d.email.size() >= 3 && d.email.size() <= 320 &&
+        d.full_name is string && d.full_name.size() >= 1 && d.full_name.size() <= 150 &&
+        optStr(d, 'new_password_plain', 200) &&
+        d.status is string && d.status.size() <= 20 && d.status in ['pending', 'approved', 'rejected'] &&
+        d.created_at is timestamp &&
+        optStr(d, 'resolved_at', 64);
+    }
+
+    function isValidUploadedFile(d, docId) {
+      return d.keys().hasAll(['id', 'bucket', 'path', 'content_type', 'total_chunks', 'created_by', 'created_at']) &&
+        d.keys().hasOnly(['id', 'bucket', 'path', 'content_type', 'data_base64', 'total_chunks', 'created_by', 'created_at']) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        d.bucket is string && d.bucket.size() <= 20 && d.bucket in ['avatars', 'documents'] &&
+        d.path is string && d.path.size() >= 1 && d.path.size() <= 500 &&
+        d.content_type is string && d.content_type.size() >= 3 && d.content_type.size() <= 120 &&
+        optStr(d, 'data_base64', 750000) &&
+        d.total_chunks is int && d.total_chunks >= 0 && d.total_chunks <= 60 &&
+        d.created_by is string && d.created_by.size() >= 1 && d.created_by.size() <= 128 &&
+        d.created_at is timestamp;
+    }
+
+    function isValidUploadedFileChunk(d) {
+      return d.keys().hasAll(['index', 'data', 'created_by', 'created_at']) &&
+        d.keys().hasOnly(['index', 'data', 'created_by', 'created_at']) &&
+        d.index is int && d.index >= 0 && d.index <= 60 &&
+        d.data is string && d.data.size() >= 1 && d.data.size() <= 750000 &&
+        d.created_by is string && d.created_by.size() >= 1 && d.created_by.size() <= 128 &&
+        d.created_at is timestamp;
+    }
+
+    function isValidIcuCareUnit(d, docId) {
+      return d.keys().hasAll(['id', 'name', 'bed_count', 'census_reference_shift', 'is_active', 'created_at', 'updated_at']) &&
+        d.keys().hasOnly([
+          'id', 'name', 'bed_range', 'bed_count', 'census_reference_shift',
+          'census_reference_hour', 'census_consolidation_mode', 'is_active', 'created_at', 'updated_at'
+        ]) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        d.name is string && d.name.size() >= 1 && d.name.size() <= 120 &&
+        optStr(d, 'bed_range', 80) &&
+        d.bed_count is int && d.bed_count >= 0 && d.bed_count <= 200 &&
+        d.census_reference_shift is string && d.census_reference_shift.size() <= 20 && d.census_reference_shift in ['Manhã', 'Noite'] &&
+        optStr(d, 'census_reference_hour', 20) &&
+        optStr(d, 'census_consolidation_mode', 40) &&
+        d.is_active is bool &&
+        d.created_at is timestamp &&
+        d.updated_at is timestamp;
+    }
+
+    function isValidIcuIndicatorPermission(d, docId) {
+      return d.keys().hasAll(['user_id', 'indicator_role', 'updated_at']) &&
+        d.keys().hasOnly(['user_id', 'indicator_role', 'updated_by_id', 'updated_by_name', 'updated_at']) &&
+        d.user_id is string && d.user_id.size() <= 128 && d.user_id == docId &&
+        d.indicator_role is string && d.indicator_role.size() <= 30 && d.indicator_role in ['FISIOTERAPEUTA', 'COORDENADOR', 'ADMINISTRADOR'] &&
+        optStr(d, 'updated_by_id', 128) &&
+        optStr(d, 'updated_by_name', 150) &&
+        d.updated_at is timestamp;
+    }
+
+    function isValidIcuIndicatorShift(d, docId) {
+      return d.keys().hasAll([
+          'id', 'professional_id', 'professional_name', 'unit_id', 'unit_name',
+          'shift_date', 'shift_type', 'status', 'created_at', 'updated_at'
+        ]) &&
+        d.keys().hasOnly([
+          'id', 'professional_id', 'professional_name', 'unit_id', 'unit_name',
+          'shift_date', 'shift_type', 'status',
+          'patients_hospitalized', 'patients_on_mv', 'patients_intubated_tot',
+          'patients_tracheostomized', 'respiratory_conducts', 'patients_tqt_off_mv',
+          'patients_oxygen_therapy', 'patients_niv', 'patients_weaning_eligible',
+          'patients_sbt_performed', 'patients_sbt_failed', 'extubations_planned',
+          'extubations_medical_decision', 'extubations_unplanned', 'reintubations_under_48h',
+          'eligible_extubations_48h_completed', 'extubations_48h_pending_followup',
+          'tqt_returned_mv_under_72h', 'tqt_weanings_72h_completed',
+          'tqt_weanings_72h_pending_followup', 'mobilization_indicated',
+          'mobilized_out_of_bed', 'sat_in_bed_above_45', 'sat_in_armchair',
+          'ambulated', 'therapeutic_walk', 'resistance_or_cycle_exercises',
+          'submitted_at', 'validated_at', 'validated_by_id', 'validated_by_name',
+          'return_justification', 'correction_requested_at', 'correction_requested_reason',
+          'created_at', 'updated_at'
+        ]) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        d.professional_id is string && d.professional_id.size() >= 1 && d.professional_id.size() <= 128 &&
+        d.professional_name is string && d.professional_name.size() >= 1 && d.professional_name.size() <= 150 &&
+        d.unit_id is string && d.unit_id.size() >= 1 && d.unit_id.size() <= 128 &&
+        d.unit_name is string && d.unit_name.size() >= 1 && d.unit_name.size() <= 120 &&
+        d.shift_date is string && d.shift_date.size() >= 8 && d.shift_date.size() <= 20 &&
+        d.shift_type is string && d.shift_type.size() <= 20 && d.shift_type in ['Manhã', 'Noite'] &&
+        d.status is string && d.status.size() <= 40 && d.status in ['RASCUNHO', 'AGUARDANDO_VALIDACAO', 'DEVOLVIDO_CORRECAO', 'APROVADO'] &&
+        optInt(d, 'patients_hospitalized') &&
+        optInt(d, 'patients_on_mv') &&
+        optInt(d, 'patients_intubated_tot') &&
+        optInt(d, 'patients_tracheostomized') &&
+        optInt(d, 'respiratory_conducts') &&
+        optInt(d, 'patients_tqt_off_mv') &&
+        optInt(d, 'patients_oxygen_therapy') &&
+        optInt(d, 'patients_niv') &&
+        optInt(d, 'patients_weaning_eligible') &&
+        optInt(d, 'patients_sbt_performed') &&
+        optInt(d, 'patients_sbt_failed') &&
+        optInt(d, 'extubations_planned') &&
+        optInt(d, 'extubations_medical_decision') &&
+        optInt(d, 'extubations_unplanned') &&
+        optInt(d, 'reintubations_under_48h') &&
+        optInt(d, 'eligible_extubations_48h_completed') &&
+        optInt(d, 'extubations_48h_pending_followup') &&
+        optInt(d, 'tqt_returned_mv_under_72h') &&
+        optInt(d, 'tqt_weanings_72h_completed') &&
+        optInt(d, 'tqt_weanings_72h_pending_followup') &&
+        optInt(d, 'mobilization_indicated') &&
+        optInt(d, 'mobilized_out_of_bed') &&
+        optInt(d, 'sat_in_bed_above_45') &&
+        optInt(d, 'sat_in_armchair') &&
+        optInt(d, 'ambulated') &&
+        optInt(d, 'therapeutic_walk') &&
+        optInt(d, 'resistance_or_cycle_exercises') &&
+        optStr(d, 'submitted_at', 64) &&
+        optStr(d, 'validated_at', 64) &&
+        optStr(d, 'validated_by_id', 128) &&
+        optStr(d, 'validated_by_name', 150) &&
+        optStr(d, 'return_justification', 1000) &&
+        optStr(d, 'correction_requested_at', 64) &&
+        optStr(d, 'correction_requested_reason', 1000) &&
+        d.created_at is timestamp &&
+        d.updated_at is timestamp;
+    }
+
+    function isValidIcuIndicatorAuditLog(d, docId) {
+      return d.keys().hasAll(['id', 'action', 'actor_id', 'actor_name', 'actor_role', 'details', 'created_at']) &&
+        d.keys().hasOnly([
+          'id', 'shift_id', 'action', 'actor_id', 'actor_name', 'actor_role',
+          'previous_status', 'new_status', 'details', 'justification', 'snapshot_json', 'created_at'
+        ]) &&
+        d.id is string && d.id.size() <= 128 && d.id == docId &&
+        optStr(d, 'shift_id', 128) &&
+        d.action is string && d.action.size() >= 1 && d.action.size() <= 80 &&
+        d.actor_id is string && d.actor_id.size() >= 1 && d.actor_id.size() <= 128 &&
+        d.actor_name is string && d.actor_name.size() >= 1 && d.actor_name.size() <= 150 &&
+        d.actor_role is string && d.actor_role.size() >= 1 && d.actor_role.size() <= 60 &&
+        optStr(d, 'previous_status', 60) &&
+        optStr(d, 'new_status', 60) &&
+        d.details is string && d.details.size() >= 1 && d.details.size() <= 2000 &&
+        optStr(d, 'justification', 1000) &&
+        (!( 'snapshot_json' in d ) || d.snapshot_json == null || d.snapshot_json is map) &&
+        d.created_at is timestamp;
+    }
+
+    function isIndicatorCoordinatorOrAdmin() {
+      return isAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/icu_indicator_permissions/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/icu_indicator_permissions/$(request.auth.uid)).data.indicator_role in ['COORDENADOR', 'ADMINISTRADOR']
+      );
+    }
+
+    // =========================================================================
+    // 1. PROFILES (PII-ISOLATED)
+    // =========================================================================
+    match /profiles/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidProfile(incoming(), userId) &&
+        incoming().created_at == request.time &&
+        (
+          (isBootstrapAdmin() && incoming().role == 'admin' && incoming().is_approved == true) ||
+          (!isBootstrapAdmin() && incoming().role == 'user' && incoming().is_approved == false)
+        );
+      allow update: if isValidId(userId) &&
+        isValidProfile(incoming(), userId) &&
+        incoming().id == existing().id &&
+        incoming().uid == existing().uid &&
+        incoming().created_at == existing().created_at &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().is_approved == existing().is_approved &&
+            (
+              (incoming().diff(existing()).affectedKeys().hasOnly(['last_seen_at']) && incoming().last_seen_at == request.time) ||
+              (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'status_updated_at', 'last_seen_at']) && incoming().status_updated_at == request.time) ||
+              (incoming().diff(existing()).affectedKeys().hasOnly(['full_name', 'phone', 'professional_register', 'birth_date', 'specialty', 'emergency_contact', 'avatar_url', 'last_seen_at']) && incoming().last_seen_at == request.time) ||
+              (existing().is_approved == false && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'full_name', 'professional_register', 'phone', 'specialty', 'avatar_url', 'last_seen_at']) && incoming().last_seen_at == request.time)
+            )
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // =========================================================================
+    // 2. TEAM DIRECTORY (NON-PII COLLABORATION DIRECTORY)
+    // =========================================================================
+    match /team_directory/{userId} {
+      allow get: if isValidId(userId) && (isApproved() || isOwner(userId));
+      allow list: if isSignedIn() && resource.data.is_approved == true;
+      allow create: if isValidId(userId) &&
+        isValidTeamDirectory(incoming(), userId) &&
+        (
+          isAdmin() ||
+          (isOwner(userId) && isBootstrapAdmin() && incoming().role == 'admin' && incoming().is_approved == true)
+        );
+      allow update: if isValidId(userId) &&
+        isValidTeamDirectory(incoming(), userId) &&
+        incoming().id == existing().id &&
+        (
+          isAdmin() ||
+          (
+            isApproved() &&
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().is_approved == existing().is_approved &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'full_name', 'professional_register', 'specialty', 'avatar_url',
+              'status', 'status_updated_at', 'last_seen_at', 'updated_at'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // =========================================================================
+    // 3. ADMISSIONS & EVOLUTIONS
+    // =========================================================================
+    match /admissions/{admissionId} {
+      allow get: if isValidId(admissionId) && isApproved();
+      allow list: if isApproved() && resource.data.patient_name is string;
+      allow create: if isValidId(admissionId) &&
+        isApproved() &&
+        isValidAdmission(incoming(), admissionId) &&
+        incoming().server_created_at == request.time &&
+        incoming().updated_at == request.time &&
+        (incoming().created_by == request.auth.uid || isAdmin());
+      allow update: if isValidId(admissionId) &&
+        isApproved() &&
+        isValidAdmission(incoming(), admissionId) &&
+        incoming().id == existing().id &&
+        incoming().server_created_at == existing().server_created_at &&
+        incoming().updated_at == request.time &&
+        (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'patient_name', 'posto', 'leito', 'birth_date', 'age', 'height_cm', 'gender',
+            'ims_score', 'mrc_score', 'is_vm', 'modo_ventilatorio', 'data_intubacao',
+            'rima_labial', 'ett_number', 'has_cuff', 'other_device', 'diagnostico', 'comorbidades',
+            'peso_ideal_estimado', 'vc_ideal_6ml', 'vc_ideal_7ml', 'vc_ideal_8ml',
+            'is_active', 'outcome_date', 'data_extubacao', 'created_at', 'updated_at'
+          ])
+        );
+      allow delete: if isValidId(admissionId) && isApproved();
+    }
+
+    match /evolutions/{evolutionId} {
+      allow get: if isValidId(evolutionId) && isApproved();
+      allow list: if isApproved() && resource.data.admission_id is string;
+      allow create: if isValidId(evolutionId) &&
+        isApproved() &&
+        isValidEvolution(incoming(), evolutionId) &&
+        incoming().server_created_at == request.time &&
+        incoming().updated_at == request.time &&
+        exists(/databases/$(database)/documents/admissions/$(incoming().admission_id)) &&
+        (!('created_by' in incoming()) || incoming().created_by == null || incoming().created_by == request.auth.uid || isAdmin());
+      allow update: if isValidId(evolutionId) &&
+        isApproved() &&
+        isValidEvolution(incoming(), evolutionId) &&
+        incoming().id == existing().id &&
+        incoming().admission_id == existing().admission_id &&
+        incoming().server_created_at == existing().server_created_at &&
+        incoming().updated_at == request.time &&
+        (
+          isAdmin() ||
+          (
+            ('created_by' in existing()) && existing().created_by == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'posto', 'leito', 'turno', 'medico', 'enfermeiro', 'is_sedated', 'rass',
+              'glasgow', 'nivel_independencia', 'ritmo_cardiaco', 'hemodinamica', 'dvas',
+              'is_vm', 'is_vni', 'modo_vm', 'parametros_vm', 'tipo_via_aerea', 'outro_disp',
+              'tqt_ar_ambiente', 'marcadores_resp', 'padrao_resp', 'spo2', 'esforco_resp',
+              'ausculta_pulmonar', 'exames_imagem', 'raio_x', 'fss_score', 'ims_score',
+              'forca_muscular', 'metas_motoras', 'metas_resp', 'obs_matutino',
+              'obs_vespertino', 'obs_noite', 'tre_elegivel', 'data_tre', 'motivo_nao_tre',
+              'fim_vm', 'motivo_fim_vm', 'falha_extubacao', 'data_falha_ext', 'motivo_falha_ext',
+              'houve_aspiracao', 'data_aspiracao', 'desfecho_plantao', 'data_desfecho',
+              'condutas_motoras', 'condutas_resp', 'nova_intubacao', 'motivo_nova_intubacao',
+              'is_reintubacao', 'motivo_reintubacao', 'is_falha_extubacao_reint', 'updated_at'
+            ])
+          )
+        );
+      allow delete: if isValidId(evolutionId) && isAdmin();
+    }
+
+    // =========================================================================
+    // 4. ANNOUNCEMENTS, ROSTER, DOCUMENTS & CATALOGS
+    // =========================================================================
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && isApproved();
+      allow list: if isApproved() && (resource.data.active == true || isAdmin());
+      allow create: if isValidId(announcementId) &&
+        isAdmin() &&
+        isValidAnnouncement(incoming(), announcementId) &&
+        incoming().created_at == request.time;
+      allow update: if isValidId(announcementId) &&
+        isAdmin() &&
+        isValidAnnouncement(incoming(), announcementId) &&
+        incoming().id == existing().id &&
+        incoming().created_at == existing().created_at &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'priority', 'active', 'updated_at']);
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+
+    match /roster/{rosterId} {
+      allow get: if isValidId(rosterId) && isApproved();
+      allow list: if isApproved() && resource.data.month_year is string;
+      allow create: if isValidId(rosterId) &&
+        isApproved() &&
+        isValidRosterShift(incoming(), rosterId) &&
+        incoming().created_at == request.time;
+      allow update: if isValidId(rosterId) &&
+        isApproved() &&
+        isValidRosterShift(incoming(), rosterId) &&
+        incoming().id == existing().id &&
+        incoming().created_at == existing().created_at &&
+        (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['staff', 'updated_at'])
+        );
+      allow delete: if isValidId(rosterId) && isAdmin();
+    }
+
+    match /documents/{documentId} {
+      allow get: if isValidId(documentId) && isApproved();
+      allow list: if isApproved() && resource.data.category in ['protocolo', 'estudo'];
+      allow create: if isValidId(documentId) &&
+        isAdmin() &&
+        isValidDocumentRecord(incoming(), documentId) &&
+        incoming().created_at == request.time;
+      allow update: if isValidId(documentId) &&
+        isAdmin() &&
+        isValidDocumentRecord(incoming(), documentId) &&
+        incoming().id == existing().id &&
+        incoming().created_at == existing().created_at &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'folder_name', 'file_path', 'category']);
+      allow delete: if isValidId(documentId) && isAdmin();
+    }
+
+    match /staff_catalog/{itemId} {
+      allow get: if isValidId(itemId) && isApproved();
+      allow list: if isApproved() && resource.data.type in ['medico', 'enfermeiro'];
+      allow create: if isValidId(itemId) &&
+        isAdmin() &&
+        isValidCatalogEntry(incoming(), itemId, ['medico', 'enfermeiro']) &&
+        incoming().created_at == request.time;
+      allow update: if false;
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    match /conducts/{conductId} {
+      allow get: if isValidId(conductId) && isApproved();
+      allow list: if isApproved() && resource.data.type in ['motora', 'respiratoria'];
+      allow create: if isValidId(conductId) &&
+        isAdmin() &&
+        isValidCatalogEntry(incoming(), conductId, ['motora', 'respiratoria']) &&
+        incoming().created_at == request.time;
+      allow update: if false;
+      allow delete: if isValidId(conductId) && isAdmin();
+    }
+
+    match /goals/{goalId} {
+      allow get: if isValidId(goalId) && isApproved();
+      allow list: if isApproved() && resource.data.type in ['motora', 'respiratoria'];
+      allow create: if isValidId(goalId) &&
+        isAdmin() &&
+        isValidCatalogEntry(incoming(), goalId, ['motora', 'respiratoria']) &&
+        incoming().created_at == request.time;
+      allow update: if false;
+      allow delete: if isValidId(goalId) && isAdmin();
+    }
+
+    match /sheet_config/{configId} {
+      allow get: if isValidId(configId) && isApproved();
+      allow list: if isApproved() && resource.data.category is string;
+      allow create: if isValidId(configId) && isAdmin() && isValidSheetConfig(incoming(), configId);
+      allow update: if isValidId(configId) &&
+        isAdmin() &&
+        isValidSheetConfig(incoming(), configId) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['category', 'label']);
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    // =========================================================================
+    // 5. TASKS, TEAM CHAT & PRIVATE MESSAGES
+    // =========================================================================
+    match /user_tasks/{taskId} {
+      allow get: if isValidId(taskId) && isApproved() && (
+        existing().recipient_id == request.auth.uid ||
+        existing().sender_id == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.recipient_id == request.auth.uid ||
+        resource.data.sender_id == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(taskId) &&
+        isApproved() &&
+        isValidUserTask(incoming(), taskId) &&
+        incoming().created_at == request.time &&
+        (
+          incoming().sender_id == request.auth.uid ||
+          (incoming().sender_id == null && incoming().sender_role == 'system')
+        );
+      allow update: if isValidId(taskId) &&
+        isApproved() &&
+        isValidUserTask(incoming(), taskId) &&
+        incoming().id == existing().id &&
+        incoming().created_at == existing().created_at &&
+        (
+          isAdmin() ||
+          (
+            existing().recipient_id == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['is_read', 'updated_at'])
+          )
+        );
+      allow delete: if isValidId(taskId) && isAdmin();
+    }
+
+    match /chat_messages/{messageId} {
+      allow get: if isValidId(messageId) && isApproved();
+      allow list: if isApproved() && resource.data.sender_id is string;
+      allow create: if isValidId(messageId) &&
+        isApproved() &&
+        isValidChatMessage(incoming(), messageId) &&
+        incoming().sender_id == request.auth.uid &&
+        incoming().created_at == request.time;
+      allow update: if false;
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    match /private_messages/{messageId} {
+      allow get: if isValidId(messageId) && isApproved() && (
+        existing().sender_id == request.auth.uid ||
+        existing().recipient_id == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        resource.data.sender_id == request.auth.uid ||
+        resource.data.recipient_id == request.auth.uid
+      );
+      allow create: if isValidId(messageId) &&
+        isApproved() &&
+        isValidPrivateMessage(incoming(), messageId) &&
+        incoming().sender_id == request.auth.uid &&
+        incoming().created_at == request.time;
+      allow update: if isValidId(messageId) &&
+        isApproved() &&
+        isValidPrivateMessage(incoming(), messageId) &&
+        incoming().id == existing().id &&
+        incoming().sender_id == existing().sender_id &&
+        incoming().recipient_id == existing().recipient_id &&
+        incoming().created_at == existing().created_at &&
+        existing().recipient_id == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['is_read']);
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    match /password_reset_requests/{requestId} {
+      allow get: if isValidId(requestId) && isAdmin();
+      allow list: if isAdmin() && resource.data.status in ['pending', 'approved', 'rejected'];
+      allow create: if isValidId(requestId) &&
+        isAdmin() &&
+        isValidPasswordResetRequest(incoming(), requestId) &&
+        incoming().created_at == request.time;
+      allow update: if isValidId(requestId) &&
+        isAdmin() &&
+        isValidPasswordResetRequest(incoming(), requestId) &&
+        incoming().id == existing().id &&
+        incoming().created_at == existing().created_at &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolved_at']);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // =========================================================================
+    // 6. UPLOADED FILES & CHUNKS (AVATARS / PDF DOCUMENTS)
+    // =========================================================================
+    match /uploaded_files/{fileId} {
+      allow get: if isValidId(fileId) && isApproved();
+      allow list: if isApproved() && resource.data.bucket in ['avatars', 'documents'];
+      allow create: if isValidId(fileId) &&
+        isApproved() &&
+        isValidUploadedFile(incoming(), fileId) &&
+        incoming().created_by == request.auth.uid &&
+        incoming().created_at == request.time &&
+        (
+          (incoming().bucket == 'avatars') ||
+          (incoming().bucket == 'documents' && isAdmin())
+        );
+      allow update: if isValidId(fileId) &&
+        isApproved() &&
+        isValidUploadedFile(incoming(), fileId) &&
+        incoming().id == existing().id &&
+        incoming().bucket == existing().bucket &&
+        incoming().created_by == existing().created_by &&
+        incoming().created_at == existing().created_at &&
+        (isAdmin() || (existing().bucket == 'avatars' && existing().created_by == request.auth.uid)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['content_type', 'data_base64', 'total_chunks']);
+      allow delete: if isValidId(fileId) && (
+        isAdmin() ||
+        (isApproved() && existing().bucket == 'avatars' && existing().created_by == request.auth.uid)
+      );
+
+      match /chunks/{chunkId} {
+        allow get: if isValidId(fileId) && isValidId(chunkId) && isApproved();
+        allow list: if isValidId(fileId) && isApproved() && resource.data.index is int;
+        allow create: if isValidId(fileId) &&
+          isValidId(chunkId) &&
+          isApproved() &&
+          isValidUploadedFileChunk(incoming()) &&
+          incoming().created_by == request.auth.uid &&
+          incoming().created_at == request.time &&
+          exists(/databases/$(database)/documents/uploaded_files/$(fileId)) &&
+          (
+            isAdmin() ||
+            get(/databases/$(database)/documents/uploaded_files/$(fileId)).data.created_by == request.auth.uid
+          );
+        allow update: if false;
+        allow delete: if isValidId(fileId) && isValidId(chunkId) && isAdmin();
+      }
+    }
+
+    // =========================================================================
+    // 7. ICU CARE INDICATORS MODULE
+    // =========================================================================
+    match /icu_care_units/{unitId} {
+      allow get: if isValidId(unitId) && isApproved();
+      allow list: if isApproved() && resource.data.name is string;
+      allow create: if isValidId(unitId) &&
+        isApproved() &&
+        isValidIcuCareUnit(incoming(), unitId) &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time &&
+        (isAdmin() || unitId in ['posto-a', 'posto-b']);
+      allow update: if isValidId(unitId) &&
+        isAdmin() &&
+        isValidIcuCareUnit(incoming(), unitId) &&
+        incoming().id == existing().id &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'bed_range', 'bed_count', 'census_reference_shift',
+          'census_reference_hour', 'census_consolidation_mode', 'is_active', 'updated_at'
+        ]);
+      allow delete: if isValidId(unitId) && isAdmin();
+    }
+
+    match /icu_indicator_permissions/{userId} {
+      allow get: if isValidId(userId) && isApproved();
+      allow list: if isApproved() && resource.data.indicator_role in ['FISIOTERAPEUTA', 'COORDENADOR', 'ADMINISTRADOR'];
+      allow create: if isValidId(userId) &&
+        isAdmin() &&
+        isValidIcuIndicatorPermission(incoming(), userId) &&
+        incoming().updated_at == request.time;
+      allow update: if isValidId(userId) &&
+        isAdmin() &&
+        isValidIcuIndicatorPermission(incoming(), userId) &&
+        incoming().user_id == existing().user_id &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'indicator_role', 'updated_by_id', 'updated_by_name', 'updated_at'
+        ]);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /icu_indicator_shifts/{shiftId} {
+      allow get: if isValidId(shiftId) && isApproved();
+      allow list: if isApproved() && resource.data.status in ['RASCUNHO', 'AGUARDANDO_VALIDACAO', 'DEVOLVIDO_CORRECAO', 'APROVADO'];
+      allow create: if isValidId(shiftId) &&
+        isApproved() &&
+        isValidIcuIndicatorShift(incoming(), shiftId) &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time &&
+        exists(/databases/$(database)/documents/icu_care_units/$(incoming().unit_id)) &&
+        (incoming().professional_id == request.auth.uid || isIndicatorCoordinatorOrAdmin());
+      allow update: if isValidId(shiftId) &&
+        isApproved() &&
+        isValidIcuIndicatorShift(incoming(), shiftId) &&
+        incoming().id == existing().id &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        (
+          isIndicatorCoordinatorOrAdmin() ||
+          (
+            existing().professional_id == request.auth.uid &&
+            incoming().professional_id == existing().professional_id &&
+            (
+              // Tier 1: Owner editing draft or returned shift
+              (
+                existing().status in ['RASCUNHO', 'DEVOLVIDO_CORRECAO'] &&
+                incoming().status in ['RASCUNHO', 'AGUARDANDO_VALIDACAO'] &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'unit_id', 'unit_name', 'shift_date', 'shift_type', 'status',
+                  'patients_hospitalized', 'patients_on_mv', 'patients_intubated_tot',
+                  'patients_tracheostomized', 'respiratory_conducts', 'patients_tqt_off_mv',
+                  'patients_oxygen_therapy', 'patients_niv', 'patients_weaning_eligible',
+                  'patients_sbt_performed', 'patients_sbt_failed', 'extubations_planned',
+                  'extubations_medical_decision', 'extubations_unplanned', 'reintubations_under_48h',
+                  'eligible_extubations_48h_completed', 'extubations_48h_pending_followup',
+                  'tqt_returned_mv_under_72h', 'tqt_weanings_72h_completed',
+                  'tqt_weanings_72h_pending_followup', 'mobilization_indicated',
+                  'mobilized_out_of_bed', 'sat_in_bed_above_45', 'sat_in_armchair',
+                  'ambulated', 'therapeutic_walk', 'resistance_or_cycle_exercises',
+                  'submitted_at', 'updated_at'
+                ])
+              ) ||
+              // Tier 2: Owner requesting correction on approved/awaiting shift (state-locked)
+              (
+                existing().status in ['AGUARDANDO_VALIDACAO', 'APROVADO'] &&
+                incoming().status == existing().status &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['correction_requested_at', 'correction_requested_reason', 'updated_at'])
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(shiftId) && isApproved() && (
+        isIndicatorCoordinatorOrAdmin() ||
+        (existing().professional_id == request.auth.uid && existing().status in ['RASCUNHO', 'DEVOLVIDO_CORRECAO'])
+      );
+    }
+
+    match /icu_indicator_audit_logs/{logId} {
+      allow get: if isValidId(logId) && isApproved();
+      allow list: if isApproved() && resource.data.actor_id is string;
+      allow create: if isValidId(logId) &&
+        isApproved() &&
+        isValidIcuIndicatorAuditLog(incoming(), logId) &&
+        incoming().actor_id == request.auth.uid &&
+        incoming().created_at == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

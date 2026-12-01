@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import FisioBot from './FisioBot';
-import { signInWithGoogle, signOutFirebase, setRegistrationInFlight } from '../src/lib/firebase';
-import { syncFirebaseProfileWithServer, registerAccessRequestWithServer } from '../src/lib/cloudsqlClient';
+import {
+  signInWithGoogle,
+  signOutFirebase,
+  setRegistrationInFlight,
+  syncFirebaseProfileInFirestore,
+  registerAccessRequestInFirestore,
+} from '../src/lib/firebase';
 
 import { UserProfile } from '../types';
 
@@ -34,7 +39,7 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
     setRegistrationInFlight(true);
     try {
       const { user } = await signInWithGoogle();
-      const profile = await syncFirebaseProfileWithServer(user.displayName || undefined);
+      const profile = await syncFirebaseProfileInFirestore(user.displayName || undefined);
 
       if (!profile) {
         await signOutFirebase();
@@ -70,6 +75,8 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
         setError('Login cancelado. Clique novamente para entrar com sua conta Google.');
       } else if (code === 'auth/popup-blocked') {
         setError('O navegador bloqueou o pop-up de login. Permita pop-ups para este site e tente novamente.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setError(`Domínio (${window.location.hostname}) ainda não autorizado no Firebase Authentication. Adicione este domínio em Domínios Autorizados no Console do Firebase.`);
       } else {
         setError(err?.message || 'Erro ao autenticar com o Google.');
       }
@@ -93,7 +100,7 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
     setRegistrationInFlight(true);
     try {
       const { user } = await signInWithGoogle();
-      const { profile, alreadyApproved } = await registerAccessRequestWithServer({
+      const { profile, alreadyApproved } = await registerAccessRequestInFirestore({
         full_name: fullName.trim(),
         professional_register: crefito.trim(),
         phone: phone.trim(),
@@ -127,6 +134,8 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
         setError('Vinculação com o Google cancelada. É necessário autenticar seu e-mail Google para concluir a solicitação.');
       } else if (code === 'auth/popup-blocked') {
         setError('O navegador bloqueou o pop-up do Google. Permita pop-ups para concluir sua solicitação.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setError(`Domínio (${window.location.hostname}) ainda não autorizado no Firebase Authentication. Adicione este domínio em Domínios Autorizados no Console do Firebase.`);
       } else {
         setError(err?.message || 'Erro ao enviar solicitação de cadastro.');
       }

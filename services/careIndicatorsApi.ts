@@ -1,5 +1,4 @@
 import { supabase } from '../lib/supabase';
-import { authorizedFetch } from '../src/lib/cloudsqlClient';
 import { UserProfile } from '../types';
 import {
   AuditActionType,
@@ -21,46 +20,13 @@ import {
 } from '../types/careIndicators';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 
-const isTableMissingError = (error: any): boolean => {
-  if (!error) return false;
-  const code = String(error.code || '');
-  const msg = String(error.message || '').toLowerCase();
-  return (
-    code === 'PGRST205' ||
-    code === '42P01' ||
-    msg.includes('could not find the table') ||
-    msg.includes('does not exist')
-  );
-};
-
-let useServerFallbackCache: boolean | null = null;
-
 export const resetStorageDetection = () => {
-  useServerFallbackCache = null;
+  // No-op: persisted directly in Firestore
 };
 
 export const isUsingNativeSupabaseTables = async (): Promise<boolean> => {
-  if (useServerFallbackCache !== null) return !useServerFallbackCache;
-  const { error } = await supabase.from('icu_care_units').select('id').limit(1);
-  if (isTableMissingError(error)) {
-    useServerFallbackCache = true;
-    return false;
-  }
-  useServerFallbackCache = false;
   return true;
 };
-
-async function apiJson<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await authorizedFetch(url, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data?.error || `Erro na requisição (${res.status})`);
-  }
-  return data as T;
-}
 
 // ============================================================================
 // PERMISSÕES DO MÓDULO
@@ -79,14 +45,9 @@ export const resolveUserIndicatorRole = async (user: UserProfile | null): Promis
 };
 
 export const fetchIndicatorPermissions = async (): Promise<IndicatorPermissionEntry[]> => {
-  const native = await isUsingNativeSupabaseTables();
-  if (native) {
-    const { data, error } = await supabase.from('icu_indicator_permissions').select('*');
-    if (!error) return (data || []) as IndicatorPermissionEntry[];
-    if (!isTableMissingError(error)) throw error;
-    useServerFallbackCache = true;
-  }
-  return apiJson<IndicatorPermissionEntry[]>('/api/care-indicators/permissions');
+  const { data, error } = await supabase.from('icu_indicator_permissions').select('*');
+  if (error) throw error;
+  return (data || []) as IndicatorPermissionEntry[];
 };
 
 export const saveIndicatorPermission = async (
@@ -94,153 +55,127 @@ export const saveIndicatorPermission = async (
   indicatorRole: IndicatorRole,
   actor: { id: string; name: string; role: string }
 ): Promise<IndicatorPermissionEntry> => {
-  const native = await isUsingNativeSupabaseTables();
-  if (native) {
-    const now = new Date().toISOString();
-    const payload = {
-      user_id: userId,
-      indicator_role: indicatorRole,
-      updated_by_id: actor.id,
-      updated_by_name: actor.name,
-      updated_at: now,
-    };
-    const { data, error } = await supabase
-      .from('icu_indicator_permissions')
-      .upsert(payload, { onConflict: 'user_id' })
-      .select()
-      .single();
-    if (!error) {
-      await supabase.from('icu_indicator_audit_logs').insert([
-        {
-          shift_id: null,
-          action: 'PERMISSAO_ATUALIZADA',
-          actor_id: actor.id,
-          actor_name: actor.name,
-          actor_role: actor.role,
-          details: `Permissão do usuário ${userId} alterada para ${indicatorRole}.`,
-        },
-      ]);
-      return data as IndicatorPermissionEntry;
-    }
-    if (!isTableMissingError(error)) throw error;
-    useServerFallbackCache = true;
-  }
-  return apiJson<IndicatorPermissionEntry>('/api/care-indicators/permissions', {
-    method: 'POST',
-    body: JSON.stringify({ user_id: userId, indicator_role: indicatorRole, actor }),
-  });
+  const now = new Date().toISOString();
+  const payload = {
+    user_id: userId,
+    indicator_role: indicatorRole,
+    updated_by_id: actor.id,
+    updated_by_name: actor.name,
+    updated_at: now,
+  };
+  const { data, error } = await supabase
+    .from('icu_indicator_permissions')
+    .upsert(payload, { onConflict: 'user_id' })
+    .select()
+    .single();
+  if (error) throw error;
+
+  await supabase.from('icu_indicator_audit_logs').insert([
+    {
+      shift_id: null,
+      action: 'PERMISSAO_ATUALIZADA',
+      actor_id: actor.id,
+      actor_name: actor.name,
+      actor_role: actor.role,
+      details: `Permissão do usuário ${userId} alterada para ${indicatorRole}.`,
+    },
+  ]);
+  return data as IndicatorPermissionEntry;
 };
 
 // ============================================================================
 // UNIDADES DE TERAPIA INTENSIVA CONFIGURÁVEIS
 // ============================================================================
 
-const ensureDefaultPostosInSupabase = async () => {
-  const { error } = await supabase.from('icu_care_units').upsert(DEFAULT_POSTOS, { onConflict: 'id' });
-  if (error) {
-    // Fallback caso a tabela icu_care_units no Supabase ainda não possua a coluna opcional bed_range
-    const cleanPostos = DEFAULT_POSTOS.map(({ bed_range, ...rest }) => rest);
-    await supabase.from('icu_care_units').upsert(cleanPostos, { onConflict: 'id' });
+const ensureDefaultPostosInFirestore = async (existingRows: any[] = []) => {
+  const existingIds = new Set(existingRows.map((r: any) => r.id));
+  const missing = DEFAULT_POSTOS.filter((dp) => !existingIds.has(dp.id));
+  if (missing.length > 0) {
+    await supabase.from('icu_care_units').insert(missing);
   }
 };
 
 export const fetchCareUnits = async (): Promise<CareUnitConfig[]> => {
-  const native = await isUsingNativeSupabaseTables();
-  if (native) {
-    const { data, error } = await supabase.from('icu_care_units').select('*').order('name');
-    if (!error) {
-      const hasAllPostos =
-        data &&
-        Array.isArray(data) &&
-        ['posto-a', 'posto-b'].every((pid, idx) => {
-          const expectedName = idx === 0 ? 'Posto A' : 'Posto B';
-          return data.some((u: any) => u.id === pid || u.name === expectedName);
-        });
-      if (hasAllPostos && data.length === 2) {
-        return data.map((u: any) => {
-          const defaultMatch = DEFAULT_POSTOS.find((dp) => dp.id === u.id || dp.name === u.name);
-          return {
-            ...u,
-            bed_range: u.bed_range || defaultMatch?.bed_range || undefined,
-            census_reference_hour: u.census_reference_hour || '08:00',
-            census_consolidation_mode: u.census_consolidation_mode || 'daily_mean',
-          };
-        }) as CareUnitConfig[];
-      }
-      await ensureDefaultPostosInSupabase();
-      return DEFAULT_POSTOS;
+  const { data, error } = await supabase.from('icu_care_units').select('*').order('name');
+  if (error) throw error;
+
+  const existing = Array.isArray(data) ? data : [];
+  const hasPostoA = existing.some((u: any) => u.id === 'posto-a' || u.name === 'Posto A');
+  const hasPostoB = existing.some((u: any) => u.id === 'posto-b' || u.name === 'Posto B');
+
+  if (!hasPostoA || !hasPostoB) {
+    await ensureDefaultPostosInFirestore(existing);
+    const { data: refreshed } = await supabase.from('icu_care_units').select('*').order('name');
+    if (Array.isArray(refreshed) && refreshed.length > 0) {
+      return refreshed.map((u: any) => {
+        const defaultMatch = DEFAULT_POSTOS.find((dp) => dp.id === u.id || dp.name === u.name);
+        return {
+          ...u,
+          bed_range: u.bed_range || defaultMatch?.bed_range || undefined,
+          census_reference_hour: u.census_reference_hour || '08:00',
+          census_consolidation_mode: u.census_consolidation_mode || 'daily_mean',
+        };
+      }) as CareUnitConfig[];
     }
-    if (!isTableMissingError(error)) throw error;
-    useServerFallbackCache = true;
+    return DEFAULT_POSTOS;
   }
-  return apiJson<CareUnitConfig[]>('/api/care-indicators/units');
+
+  return existing.map((u: any) => {
+    const defaultMatch = DEFAULT_POSTOS.find((dp) => dp.id === u.id || dp.name === u.name);
+    return {
+      ...u,
+      bed_range: u.bed_range || defaultMatch?.bed_range || undefined,
+      census_reference_hour: u.census_reference_hour || '08:00',
+      census_consolidation_mode: u.census_consolidation_mode || 'daily_mean',
+    };
+  }) as CareUnitConfig[];
 };
 
 export const saveCareUnit = async (
   unit: Partial<CareUnitConfig> & { name: string },
   actor: { id: string; name: string; role: string }
 ): Promise<CareUnitConfig> => {
-  const native = await isUsingNativeSupabaseTables();
-  if (native) {
-    const now = new Date().toISOString();
-    const id =
-      unit.id ||
-      unit.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
-    const payload: Record<string, any> = {
-      id,
-      name: unit.name.trim(),
-      bed_range: unit.bed_range?.trim() || null,
-      bed_count: Math.max(0, Number(unit.bed_count ?? 0) || 0),
-      census_reference_shift: unit.census_reference_shift === 'Noite' ? 'Noite' : 'Manhã',
-      census_reference_hour: String(unit.census_reference_hour || '08:00').trim(),
-      census_consolidation_mode:
-        unit.census_consolidation_mode === 'reference_shift' ? 'reference_shift' : 'daily_mean',
-      is_active: unit.is_active !== false,
-      updated_at: now,
-    };
-    let { data, error } = await supabase
-      .from('icu_care_units')
-      .upsert(payload, { onConflict: 'id' })
-      .select()
-      .single();
+  const now = new Date().toISOString();
+  const id =
+    unit.id ||
+    unit.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+  const payload: Record<string, any> = {
+    id,
+    name: unit.name.trim(),
+    bed_range: unit.bed_range?.trim() || null,
+    bed_count: Math.max(0, Number(unit.bed_count ?? 0) || 0),
+    census_reference_shift: unit.census_reference_shift === 'Noite' ? 'Noite' : 'Manhã',
+    census_reference_hour: String(unit.census_reference_hour || '08:00').trim(),
+    census_consolidation_mode:
+      unit.census_consolidation_mode === 'reference_shift' ? 'reference_shift' : 'daily_mean',
+    is_active: unit.is_active !== false,
+    updated_at: now,
+  };
+  const { data, error } = await supabase
+    .from('icu_care_units')
+    .upsert(payload, { onConflict: 'id' })
+    .select()
+    .single();
+  if (error) throw error;
 
-    if (error && String(error.code) === 'PGRST204') {
-      const { bed_range, ...cleanPayload } = payload;
-      const retry = await supabase
-        .from('icu_care_units')
-        .upsert(cleanPayload, { onConflict: 'id' })
-        .select()
-        .single();
-      data = retry.data;
-      error = retry.error;
-    }
+  await supabase.from('icu_indicator_audit_logs').insert([
+    {
+      shift_id: null,
+      action: 'UNIDADE_ATUALIZADA',
+      actor_id: actor.id,
+      actor_name: actor.name,
+      actor_role: actor.role,
+      details: `Posto "${payload.name}" atualizado (${payload.bed_count} leitos operacionais, ref: ${payload.census_reference_shift} ${payload.census_reference_hour}, modo: ${payload.census_consolidation_mode}, ${payload.is_active ? 'Ativo' : 'Inativo'}).`,
+    },
+  ]);
 
-    if (!error && data) {
-      await supabase.from('icu_indicator_audit_logs').insert([
-        {
-          shift_id: null,
-          action: 'UNIDADE_ATUALIZADA',
-          actor_id: actor.id,
-          actor_name: actor.name,
-          actor_role: actor.role,
-          details: `Posto "${payload.name}" atualizado (${payload.bed_count} leitos operacionais, ref: ${payload.census_reference_shift} ${payload.census_reference_hour}, modo: ${payload.census_consolidation_mode}, ${payload.is_active ? 'Ativo' : 'Inativo'}).`,
-        },
-      ]);
-      return {
-        ...data,
-        bed_range: data.bed_range || unit.bed_range || undefined,
-      } as CareUnitConfig;
-    }
-    if (!isTableMissingError(error)) throw error;
-    useServerFallbackCache = true;
-  }
-  return apiJson<CareUnitConfig>('/api/care-indicators/units', {
-    method: 'POST',
-    body: JSON.stringify({ ...unit, actor }),
-  });
+  return {
+    ...data,
+    bed_range: data.bed_range || unit.bed_range || undefined,
+  } as CareUnitConfig;
 };
 
 // ============================================================================
@@ -248,46 +183,30 @@ export const saveCareUnit = async (
 // ============================================================================
 
 export const fetchIndicatorShifts = async (professionalId?: string): Promise<CareIndicatorShift[]> => {
-  const native = await isUsingNativeSupabaseTables();
-  if (native) {
-    let q = supabase
-      .from('icu_indicator_shifts')
-      .select('*')
-      .order('shift_date', { ascending: false })
-      .order('updated_at', { ascending: false });
-    if (professionalId) {
-      q = q.eq('professional_id', professionalId);
-    }
-    const { data, error } = await q;
-    if (!error) return (data || []) as CareIndicatorShift[];
-    if (!isTableMissingError(error)) throw error;
-    useServerFallbackCache = true;
+  let q = supabase
+    .from('icu_indicator_shifts')
+    .select('*')
+    .order('shift_date', { ascending: false })
+    .order('updated_at', { ascending: false });
+  if (professionalId) {
+    q = q.eq('professional_id', professionalId);
   }
-  const url = professionalId
-    ? `/api/care-indicators/shifts?professional_id=${encodeURIComponent(professionalId)}`
-    : '/api/care-indicators/shifts';
-  return apiJson<CareIndicatorShift[]>(url);
+  const { data, error } = await q;
+  if (error) throw error;
+  return (data || []) as CareIndicatorShift[];
 };
 
 export const fetchIndicatorAuditLogs = async (shiftId?: string): Promise<CareIndicatorAuditLog[]> => {
-  const native = await isUsingNativeSupabaseTables();
-  if (native) {
-    let q = supabase
-      .from('icu_indicator_audit_logs')
-      .select('*')
-      .order('created_at', { ascending: false });
-    if (shiftId) {
-      q = q.eq('shift_id', shiftId);
-    }
-    const { data, error } = await q;
-    if (!error) return (data || []) as CareIndicatorAuditLog[];
-    if (!isTableMissingError(error)) throw error;
-    useServerFallbackCache = true;
+  let q = supabase
+    .from('icu_indicator_audit_logs')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (shiftId) {
+    q = q.eq('shift_id', shiftId);
   }
-  const url = shiftId
-    ? `/api/care-indicators/audit?shift_id=${encodeURIComponent(shiftId)}`
-    : '/api/care-indicators/audit';
-  return apiJson<CareIndicatorAuditLog[]>(url);
+  const { data, error } = await q;
+  if (error) throw error;
+  return (data || []) as CareIndicatorAuditLog[];
 };
 
 export const checkDuplicateShift = async (params: {
@@ -329,11 +248,16 @@ export const saveIndicatorShift = async (params: {
     justification?: string | null;
   };
 }): Promise<CareIndicatorShift> => {
-  const native = await isUsingNativeSupabaseTables();
-  if (native) {
-    const now = new Date().toISOString();
+  const now = new Date().toISOString();
 
-    // Garante que o Posto selecionado exista na tabela icu_care_units para nunca violar a FK icu_indicator_shifts_unit_id_fkey
+  // Garante que o Posto selecionado exista em icu_care_units sem sobrescrever unidades já configuradas
+  const { data: unitExists } = await supabase
+    .from('icu_care_units')
+    .select('id')
+    .eq('id', params.shift.unit_id)
+    .maybeSingle();
+
+  if (!unitExists) {
     const unitFallback = DEFAULT_POSTOS.find((p) => p.id === params.shift.unit_id) || {
       id: params.shift.unit_id,
       name: params.shift.unit_name || 'Posto A',
@@ -345,82 +269,76 @@ export const saveIndicatorShift = async (params: {
       created_at: now,
       updated_at: now,
     };
-    const { bed_range: _br, ...cleanUnitRecord } = unitFallback as any;
-    await supabase.from('icu_care_units').upsert([cleanUnitRecord], { onConflict: 'id' });
-
-    const dup = await checkDuplicateShift({
-      professionalId: params.shift.professional_id,
-      unitId: params.shift.unit_id,
-      shiftDate: params.shift.shift_date,
-      shiftType: params.shift.shift_type,
-      excludeShiftId: params.shift.id,
-    });
-
-    const targetShiftId = params.shift.id || dup?.id;
-
-    if (targetShiftId) {
-      const { data: existing, error: fetchErr } = await supabase
-        .from('icu_indicator_shifts')
-        .select('*')
-        .eq('id', targetShiftId)
-        .single();
-      if (fetchErr) throw fetchErr;
-
-      const { id, created_at, ...updateFields } = params.shift as any;
-      const { data: updated, error: updErr } = await supabase
-        .from('icu_indicator_shifts')
-        .update({ ...updateFields, updated_at: now })
-        .eq('id', targetShiftId)
-        .select()
-        .single();
-      if (updErr) throw updErr;
-
-      await supabase.from('icu_indicator_audit_logs').insert([
-        {
-          shift_id: updated.id,
-          action: params.audit.action,
-          actor_id: params.audit.actor_id,
-          actor_name: params.audit.actor_name,
-          actor_role: params.audit.actor_role,
-          previous_status: existing.status,
-          new_status: updated.status,
-          details: params.audit.details,
-          justification: params.audit.justification || null,
-          snapshot_json: updated,
-        },
-      ]);
-      return updated as CareIndicatorShift;
-    } else {
-      const { id, ...insertFields } = params.shift as any;
-      const { data: inserted, error: insErr } = await supabase
-        .from('icu_indicator_shifts')
-        .insert([{ ...insertFields, created_at: now, updated_at: now }])
-        .select()
-        .single();
-      if (insErr) throw insErr;
-
-      await supabase.from('icu_indicator_audit_logs').insert([
-        {
-          shift_id: inserted.id,
-          action: params.audit.action,
-          actor_id: params.audit.actor_id,
-          actor_name: params.audit.actor_name,
-          actor_role: params.audit.actor_role,
-          previous_status: null,
-          new_status: inserted.status,
-          details: params.audit.details,
-          justification: params.audit.justification || null,
-          snapshot_json: inserted,
-        },
-      ]);
-      return inserted as CareIndicatorShift;
-    }
+    await supabase.from('icu_care_units').insert([unitFallback]);
   }
 
-  return apiJson<CareIndicatorShift>('/api/care-indicators/shifts', {
-    method: 'POST',
-    body: JSON.stringify(params),
+  const dup = await checkDuplicateShift({
+    professionalId: params.shift.professional_id,
+    unitId: params.shift.unit_id,
+    shiftDate: params.shift.shift_date,
+    shiftType: params.shift.shift_type,
+    excludeShiftId: params.shift.id,
   });
+
+  const targetShiftId = params.shift.id || dup?.id;
+
+  if (targetShiftId) {
+    const { data: existing, error: fetchErr } = await supabase
+      .from('icu_indicator_shifts')
+      .select('*')
+      .eq('id', targetShiftId)
+      .single();
+    if (fetchErr) throw fetchErr;
+
+    const { id, created_at, ...updateFields } = params.shift as any;
+    const { data: updated, error: updErr } = await supabase
+      .from('icu_indicator_shifts')
+      .update({ ...updateFields, updated_at: now })
+      .eq('id', targetShiftId)
+      .select()
+      .single();
+    if (updErr) throw updErr;
+
+    await supabase.from('icu_indicator_audit_logs').insert([
+      {
+        shift_id: updated.id,
+        action: params.audit.action,
+        actor_id: params.audit.actor_id,
+        actor_name: params.audit.actor_name,
+        actor_role: params.audit.actor_role,
+        previous_status: existing.status,
+        new_status: updated.status,
+        details: params.audit.details,
+        justification: params.audit.justification || null,
+        snapshot_json: updated,
+      },
+    ]);
+    return updated as CareIndicatorShift;
+  } else {
+    const { id, ...insertFields } = params.shift as any;
+    const { data: inserted, error: insErr } = await supabase
+      .from('icu_indicator_shifts')
+      .insert([{ ...insertFields, created_at: now, updated_at: now }])
+      .select()
+      .single();
+    if (insErr) throw insErr;
+
+    await supabase.from('icu_indicator_audit_logs').insert([
+      {
+        shift_id: inserted.id,
+        action: params.audit.action,
+        actor_id: params.audit.actor_id,
+        actor_name: params.audit.actor_name,
+        actor_role: params.audit.actor_role,
+        previous_status: null,
+        new_status: inserted.status,
+        details: params.audit.details,
+        justification: params.audit.justification || null,
+        snapshot_json: inserted,
+      },
+    ]);
+    return inserted as CareIndicatorShift;
+  }
 };
 
 export const deleteIndicatorShift = async (params: {
@@ -432,55 +350,39 @@ export const deleteIndicatorShift = async (params: {
     justification?: string | null;
   };
 }): Promise<boolean> => {
-  const native = await isUsingNativeSupabaseTables();
-  if (native) {
-    // 1. Fetch shift snapshot for audit log
-    const { data: existing } = await supabase
-      .from('icu_indicator_shifts')
-      .select('*')
-      .eq('id', params.shiftId)
-      .single();
+  const { data: existing } = await supabase
+    .from('icu_indicator_shifts')
+    .select('*')
+    .eq('id', params.shiftId)
+    .single();
 
-    // 2. Delete the shift
-    const { error: delErr } = await supabase
-      .from('icu_indicator_shifts')
-      .delete()
-      .eq('id', params.shiftId);
+  const { error: delErr } = await supabase
+    .from('icu_indicator_shifts')
+    .delete()
+    .eq('id', params.shiftId);
 
-    if (delErr) {
-      if (!isTableMissingError(delErr)) throw delErr;
-      useServerFallbackCache = true;
-    } else {
-      // 3. Register audit log
-      if (existing) {
-        try {
-          await supabase.from('icu_indicator_audit_logs').insert([
-            {
-              shift_id: null,
-              action: 'REGISTRO_EXCLUIDO',
-              actor_id: params.audit.actor_id,
-              actor_name: params.audit.actor_name,
-              actor_role: params.audit.actor_role,
-              previous_status: existing.status,
-              new_status: 'EXCLUIDO',
-              details: `Registro do plantão de ${existing.shift_date} (${existing.shift_type} - ${existing.unit_name}) do profissional ${existing.professional_name} foi excluído por ${params.audit.actor_name}.`,
-              justification: params.audit.justification || null,
-              snapshot_json: existing,
-            },
-          ]);
-        } catch (auditErr) {
-          console.error('Erro ao salvar log de auditoria de exclusão:', auditErr);
-        }
-      }
-      return true;
+  if (delErr) throw delErr;
+
+  if (existing) {
+    try {
+      await supabase.from('icu_indicator_audit_logs').insert([
+        {
+          shift_id: null,
+          action: 'REGISTRO_EXCLUIDO',
+          actor_id: params.audit.actor_id,
+          actor_name: params.audit.actor_name,
+          actor_role: params.audit.actor_role,
+          previous_status: existing.status,
+          new_status: 'EXCLUIDO',
+          details: `Registro do plantão de ${existing.shift_date} (${existing.shift_type} - ${existing.unit_name}) do profissional ${existing.professional_name} foi excluído por ${params.audit.actor_name}.`,
+          justification: params.audit.justification || null,
+          snapshot_json: existing,
+        },
+      ]);
+    } catch (auditErr) {
+      console.error('Erro ao salvar log de auditoria de exclusão:', auditErr);
     }
   }
-
-  // Fallback express backend
-  await apiJson(`/api/care-indicators/shifts/${encodeURIComponent(params.shiftId)}`, {
-    method: 'DELETE',
-    body: JSON.stringify(params.audit),
-  });
   return true;
 };
 

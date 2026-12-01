@@ -1,6 +1,6 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import { DutyShift } from '../types';
-import { authorizedFetch } from '../src/lib/cloudsqlClient';
+import { authorizedFetch } from '../src/lib/firestoreClient';
 
 // Configure PDF.js worker using jsdelivr to ensure maximum reliability and speed on Vercel production hosting
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.5.207/build/pdf.worker.min.mjs';

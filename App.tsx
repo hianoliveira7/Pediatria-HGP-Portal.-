@@ -3,8 +3,14 @@ import { Toaster, toast } from 'sonner';
 import { fetchAnnouncements, fetchMyPendingTasks, fetchProfiles, updateUserStatus } from './services/api';
 import { Announcement, UserProfile, UserTask, ChatMessage, PrivateMessage } from './types';
 import { supabase } from './lib/supabase';
-import { auth, subscribeFirebaseAuth, signOutFirebase, getRegistrationInFlight, setRegistrationInFlight } from './src/lib/firebase';
-import { syncFirebaseProfileWithServer } from './src/lib/cloudsqlClient';
+import {
+  auth,
+  subscribeFirebaseAuth,
+  signOutFirebase,
+  getRegistrationInFlight,
+  setRegistrationInFlight,
+  syncFirebaseProfileInFirestore,
+} from './src/lib/firebase';
 import QuickActionCard from './components/QuickActionCard';
 import AnnouncementsModal from './components/AnnouncementsModal';
 import UserProfileModal from './components/UserProfileModal';
@@ -161,7 +167,7 @@ const App: React.FC = () => {
 
   const validateAndFetchProfile = useCallback(async (userId: string, displayName?: string | null) => {
     try {
-      const profile = await syncFirebaseProfileWithServer(displayName || undefined);
+      const profile = await syncFirebaseProfileInFirestore(displayName || undefined);
       if (!profile) {
         await signOutFirebase();
         setIsLoggedIn(false);
