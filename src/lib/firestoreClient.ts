@@ -6,6 +6,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
   query,
   where,
   orderBy,
@@ -850,10 +851,69 @@ export const createFirestoreClient = () => {
         for (const row of targets) {
           const docId = String(row.id || row.user_id);
           const docPath = `${table}/${docId}`;
-          const rowPayload =
-            table === 'admissions' && !row.server_created_at
-              ? { ...cleanBase, server_created_at: serverTimestamp() }
-              : cleanBase;
+          let rowPayload: Record<string, any> = { ...cleanBase };
+
+          if (table === 'admissions') {
+            try {
+              const rawSnap = await getDoc(doc(db, table, docId));
+              if (rawSnap.exists()) {
+                const rawData = rawSnap.data() || {};
+                const allowedKeys = ALLOWED_FIELDS_BY_TABLE.admissions;
+                for (const k of Object.keys(rawData)) {
+                  if (!allowedKeys.has(k) && !(k in rowPayload)) {
+                    rowPayload[k] = deleteField();
+                  }
+                }
+                if (rawData.id !== docId) {
+                  rowPayload.id = docId;
+                }
+                if (!rawData.server_created_at || typeof rawData.server_created_at?.toDate !== 'function') {
+                  rowPayload.server_created_at = serverTimestamp();
+                }
+                if (!rawData.created_at) {
+                  rowPayload.created_at = new Date().toISOString();
+                } else if (typeof rawData.created_at?.toDate === 'function') {
+                  rowPayload.created_at = rawData.created_at.toDate().toISOString();
+                } else if (typeof rawData.created_at !== 'string') {
+                  rowPayload.created_at = String(rawData.created_at);
+                }
+                for (const strField of ['patient_name', 'posto', 'leito', 'birth_date', 'age', 'gender', 'modo_ventilatorio', 'data_intubacao', 'other_device', 'diagnostico', 'comorbidades', 'created_by', 'creator_name', 'outcome_date', 'data_extubacao']) {
+                  if (strField in rowPayload) continue;
+                  const v = rawData[strField];
+                  if (v === undefined || v === null) continue;
+                  if (typeof v?.toDate === 'function') {
+                    rowPayload[strField] = v.toDate().toISOString();
+                  } else if (typeof v !== 'string') {
+                    rowPayload[strField] = String(v);
+                  }
+                }
+                for (const intField of ['ims_score', 'mrc_score']) {
+                  if (intField in rowPayload) continue;
+                  const v = rawData[intField];
+                  if (v === undefined || v === null) continue;
+                  if (typeof v !== 'number' || !Number.isInteger(v)) {
+                    const n = Number(v);
+                    rowPayload[intField] = Number.isFinite(n) ? Math.round(n) : null;
+                  }
+                }
+                for (const numField of ['height_cm', 'rima_labial', 'ett_number', 'peso_ideal_estimado', 'vc_ideal_6ml', 'vc_ideal_7ml', 'vc_ideal_8ml']) {
+                  if (numField in rowPayload) continue;
+                  const v = rawData[numField];
+                  if (v === undefined || v === null) continue;
+                  if (typeof v !== 'number' || !Number.isFinite(v)) {
+                    const n = Number(v);
+                    rowPayload[numField] = Number.isFinite(n) ? n : null;
+                  }
+                }
+                if (!('is_active' in rowPayload) && typeof rawData.is_active !== 'boolean') {
+                  rowPayload.is_active = Boolean(rawData.is_active ?? true);
+                }
+              }
+            } catch {
+              // If pre-read fails, proceed with normal updateDoc so handleFirestoreError surfaces exact error
+            }
+          }
+
           try {
             await updateDoc(doc(db, table, docId), rowPayload);
             const freshSnap = await getDoc(doc(db, table, docId));

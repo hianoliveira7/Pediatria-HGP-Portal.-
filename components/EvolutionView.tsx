@@ -730,7 +730,10 @@ const EvolutionView: React.FC<Props> = ({ onBack, userRole, posto: propPosto, cu
       let detail = err?.message || 'Verifique os dados informados ou sua conexão.';
       try {
         const parsed = JSON.parse(detail);
-        if (parsed?.error) detail = parsed.error;
+        if (parsed?.error) {
+          const ctx = parsed.operationType && parsed.path ? ` [${parsed.operationType}: ${parsed.path}]` : '';
+          detail = `${parsed.error}${ctx}`;
+        }
       } catch {
         // Not JSON
       }

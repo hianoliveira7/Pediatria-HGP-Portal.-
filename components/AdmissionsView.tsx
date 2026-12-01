@@ -136,7 +136,10 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser, initia
     if (!raw) return fallback;
     try {
       const parsed = JSON.parse(raw);
-      if (parsed?.error) return String(parsed.error);
+      if (parsed?.error) {
+        const ctx = parsed.operationType && parsed.path ? ` [${parsed.operationType}: ${parsed.path}]` : '';
+        return `${String(parsed.error)}${ctx}`;
+      }
     } catch {
       // Not JSON
     }
@@ -172,9 +175,9 @@ const AdmissionsView: React.FC<Props> = ({ onBack, userRole, currentUser, initia
       }
       
       await saveEvolution({
-        admission_id: outcomePatient.id,
-        posto: outcomePatient.posto || null,
-        leito: outcomePatient.leito || null,
+        admission_id: String(outcomePatient.id),
+        posto: outcomePatient.posto != null ? String(outcomePatient.posto).slice(0, 20) : null,
+        leito: outcomePatient.leito != null ? String(outcomePatient.leito).slice(0, 20) : null,
         turno: 'Extraordinário',
         desfecho_plantao: outcome,
         created_at: evolutionCreatedAt,
