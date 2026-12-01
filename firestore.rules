@@ -570,7 +570,7 @@ service cloud.firestore {
     // =========================================================================
     match /admissions/{admissionId} {
       allow get: if isValidId(admissionId) && isApproved();
-      allow list: if isApproved() && resource.data.patient_name is string;
+      allow list: if isApproved();
       allow create: if isValidId(admissionId) &&
         isApproved() &&
         isValidAdmission(incoming(), admissionId) &&
@@ -598,7 +598,7 @@ service cloud.firestore {
 
     match /evolutions/{evolutionId} {
       allow get: if isValidId(evolutionId) && isApproved();
-      allow list: if isApproved() && resource.data.admission_id is string;
+      allow list: if isApproved();
       allow create: if isValidId(evolutionId) &&
         isApproved() &&
         isValidEvolution(incoming(), evolutionId) &&
@@ -656,7 +656,7 @@ service cloud.firestore {
 
     match /roster/{rosterId} {
       allow get: if isValidId(rosterId) && isApproved();
-      allow list: if isApproved() && resource.data.month_year is string;
+      allow list: if isApproved();
       allow create: if isValidId(rosterId) &&
         isApproved() &&
         isValidRosterShift(incoming(), rosterId) &&
@@ -675,7 +675,7 @@ service cloud.firestore {
 
     match /documents/{documentId} {
       allow get: if isValidId(documentId) && isApproved();
-      allow list: if isApproved() && resource.data.category in ['protocolo', 'estudo'];
+      allow list: if isApproved();
       allow create: if isValidId(documentId) &&
         isAdmin() &&
         isValidDocumentRecord(incoming(), documentId) &&
@@ -691,7 +691,7 @@ service cloud.firestore {
 
     match /staff_catalog/{itemId} {
       allow get: if isValidId(itemId) && isApproved();
-      allow list: if isApproved() && resource.data.type in ['medico', 'enfermeiro'];
+      allow list: if isApproved();
       allow create: if isValidId(itemId) &&
         isAdmin() &&
         isValidCatalogEntry(incoming(), itemId, ['medico', 'enfermeiro']) &&
@@ -702,7 +702,7 @@ service cloud.firestore {
 
     match /conducts/{conductId} {
       allow get: if isValidId(conductId) && isApproved();
-      allow list: if isApproved() && resource.data.type in ['motora', 'respiratoria'];
+      allow list: if isApproved();
       allow create: if isValidId(conductId) &&
         isAdmin() &&
         isValidCatalogEntry(incoming(), conductId, ['motora', 'respiratoria']) &&
@@ -713,7 +713,7 @@ service cloud.firestore {
 
     match /goals/{goalId} {
       allow get: if isValidId(goalId) && isApproved();
-      allow list: if isApproved() && resource.data.type in ['motora', 'respiratoria'];
+      allow list: if isApproved();
       allow create: if isValidId(goalId) &&
         isAdmin() &&
         isValidCatalogEntry(incoming(), goalId, ['motora', 'respiratoria']) &&
@@ -724,7 +724,7 @@ service cloud.firestore {
 
     match /sheet_config/{configId} {
       allow get: if isValidId(configId) && isApproved();
-      allow list: if isApproved() && resource.data.category is string;
+      allow list: if isApproved();
       allow create: if isValidId(configId) && isAdmin() && isValidSheetConfig(incoming(), configId);
       allow update: if isValidId(configId) &&
         isAdmin() &&
@@ -773,7 +773,7 @@ service cloud.firestore {
 
     match /chat_messages/{messageId} {
       allow get: if isValidId(messageId) && isApproved();
-      allow list: if isApproved() && resource.data.sender_id is string;
+      allow list: if isApproved();
       allow create: if isValidId(messageId) &&
         isApproved() &&
         isValidChatMessage(incoming(), messageId) &&
@@ -811,7 +811,7 @@ service cloud.firestore {
 
     match /password_reset_requests/{requestId} {
       allow get: if isValidId(requestId) && isAdmin();
-      allow list: if isAdmin() && resource.data.status in ['pending', 'approved', 'rejected'];
+      allow list: if isAdmin();
       allow create: if isValidId(requestId) &&
         isAdmin() &&
         isValidPasswordResetRequest(incoming(), requestId) &&
@@ -830,7 +830,7 @@ service cloud.firestore {
     // =========================================================================
     match /uploaded_files/{fileId} {
       allow get: if isValidId(fileId) && isApproved();
-      allow list: if isApproved() && resource.data.bucket in ['avatars', 'documents'];
+      allow list: if isApproved();
       allow create: if isValidId(fileId) &&
         isApproved() &&
         isValidUploadedFile(incoming(), fileId) &&
@@ -856,7 +856,7 @@ service cloud.firestore {
 
       match /chunks/{chunkId} {
         allow get: if isValidId(fileId) && isValidId(chunkId) && isApproved();
-        allow list: if isValidId(fileId) && isApproved() && resource.data.index is int;
+        allow list: if isValidId(fileId) && isApproved();
         allow create: if isValidId(fileId) &&
           isValidId(chunkId) &&
           isApproved() &&
@@ -878,7 +878,7 @@ service cloud.firestore {
     // =========================================================================
     match /icu_care_units/{unitId} {
       allow get: if isValidId(unitId) && isApproved();
-      allow list: if isApproved() && resource.data.name is string;
+      allow list: if isApproved();
       allow create: if isValidId(unitId) &&
         isApproved() &&
         isValidIcuCareUnit(incoming(), unitId) &&
@@ -900,7 +900,7 @@ service cloud.firestore {
 
     match /icu_indicator_permissions/{userId} {
       allow get: if isValidId(userId) && isApproved();
-      allow list: if isApproved() && resource.data.indicator_role in ['FISIOTERAPEUTA', 'COORDENADOR', 'ADMINISTRADOR'];
+      allow list: if isApproved();
       allow create: if isValidId(userId) &&
         isAdmin() &&
         isValidIcuIndicatorPermission(incoming(), userId) &&
@@ -918,7 +918,7 @@ service cloud.firestore {
 
     match /icu_indicator_shifts/{shiftId} {
       allow get: if isValidId(shiftId) && isApproved();
-      allow list: if isApproved() && resource.data.status in ['RASCUNHO', 'AGUARDANDO_VALIDACAO', 'DEVOLVIDO_CORRECAO', 'APROVADO'];
+      allow list: if isApproved();
       allow create: if isValidId(shiftId) &&
         isApproved() &&
         isValidIcuIndicatorShift(incoming(), shiftId) &&
@@ -974,7 +974,7 @@ service cloud.firestore {
 
     match /icu_indicator_audit_logs/{logId} {
       allow get: if isValidId(logId) && isApproved();
-      allow list: if isApproved() && resource.data.actor_id is string;
+      allow list: if isApproved();
       allow create: if isValidId(logId) &&
         isApproved() &&
         isValidIcuIndicatorAuditLog(incoming(), logId) &&
