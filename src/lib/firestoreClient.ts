@@ -13,6 +13,7 @@ import {
   limit,
   onSnapshot,
   serverTimestamp,
+  Timestamp,
   QueryConstraint,
   Unsubscribe,
 } from 'firebase/firestore';
@@ -853,11 +854,13 @@ export const createFirestoreClient = () => {
           const docPath = `${table}/${docId}`;
           let rowPayload: Record<string, any> = { ...cleanBase };
 
+          let rawAdmissionSnapshot: Record<string, any> | null = null;
           if (table === 'admissions') {
             try {
               const rawSnap = await getDoc(doc(db, table, docId));
               if (rawSnap.exists()) {
                 const rawData = rawSnap.data() || {};
+                rawAdmissionSnapshot = rawData;
                 const allowedKeys = ALLOWED_FIELDS_BY_TABLE.admissions;
                 for (const k of Object.keys(rawData)) {
                   if (!allowedKeys.has(k) && !(k in rowPayload)) {
@@ -867,50 +870,130 @@ export const createFirestoreClient = () => {
                 if (rawData.id !== docId) {
                   rowPayload.id = docId;
                 }
-                if (!rawData.server_created_at || typeof rawData.server_created_at?.toDate !== 'function') {
+                const hasValidServerCreatedAt =
+                  rawData.server_created_at instanceof Timestamp ||
+                  typeof rawData.server_created_at?.toDate === 'function';
+                if (!hasValidServerCreatedAt) {
                   rowPayload.server_created_at = serverTimestamp();
                 }
-                if (!rawData.created_at) {
-                  rowPayload.created_at = new Date().toISOString();
-                } else if (typeof rawData.created_at?.toDate === 'function') {
-                  rowPayload.created_at = rawData.created_at.toDate().toISOString();
-                } else if (typeof rawData.created_at !== 'string') {
-                  rowPayload.created_at = String(rawData.created_at);
+
+                let resolvedCreatedAt = rawData.created_at;
+                if (resolvedCreatedAt instanceof Timestamp || typeof resolvedCreatedAt?.toDate === 'function') {
+                  resolvedCreatedAt = resolvedCreatedAt.toDate().toISOString();
+                } else if (resolvedCreatedAt !== undefined && resolvedCreatedAt !== null && typeof resolvedCreatedAt !== 'string') {
+                  resolvedCreatedAt = String(resolvedCreatedAt);
                 }
-                for (const strField of ['patient_name', 'posto', 'leito', 'birth_date', 'age', 'gender', 'modo_ventilatorio', 'data_intubacao', 'other_device', 'diagnostico', 'comorbidades', 'created_by', 'creator_name', 'outcome_date', 'data_extubacao']) {
-                  if (strField in rowPayload) continue;
-                  const v = rawData[strField];
-                  if (v === undefined || v === null) continue;
-                  if (typeof v?.toDate === 'function') {
-                    rowPayload[strField] = v.toDate().toISOString();
-                  } else if (typeof v !== 'string') {
-                    rowPayload[strField] = String(v);
+                if (typeof resolvedCreatedAt !== 'string' || resolvedCreatedAt.trim().length < 8) {
+                  resolvedCreatedAt = new Date().toISOString();
+                } else if (resolvedCreatedAt.length > 64) {
+                  resolvedCreatedAt = resolvedCreatedAt.slice(0, 64);
+                }
+                if (resolvedCreatedAt !== rawData.created_at) {
+                  rowPayload.created_at = resolvedCreatedAt;
+                }
+
+                const requiredStrFallbacks: Record<string, { max: number; fallback: string }> = {
+                  patient_name: { max: 200, fallback: 'Paciente' },
+                  posto: { max: 20, fallback: 'A' },
+                  leito: { max: 20, fallback: '1' },
+                };
+                for (const [reqKey, cfg] of Object.entries(requiredStrFallbacks)) {
+                  const candidate = reqKey in rowPayload ? rowPayload[reqKey] : rawData[reqKey];
+                  let strVal = candidate === undefined || candidate === null ? '' : String(candidate).trim();
+                  if (!strVal) strVal = cfg.fallback;
+                  if (strVal.length > cfg.max) strVal = strVal.slice(0, cfg.max);
+                  if (reqKey in rowPayload || strVal !== rawData[reqKey]) {
+                    rowPayload[reqKey] = strVal;
                   }
                 }
+
+                const optStrMaxLengths: Record<string, number> = {
+                  birth_date: 40,
+                  age: 60,
+                  gender: 40,
+                  modo_ventilatorio: 80,
+                  data_intubacao: 64,
+                  other_device: 120,
+                  diagnostico: 3000,
+                  comorbidades: 3000,
+                  created_by: 128,
+                  creator_name: 150,
+                  outcome_date: 64,
+                  data_extubacao: 64,
+                };
+                for (const [strField, maxLen] of Object.entries(optStrMaxLengths)) {
+                  if (strField in rowPayload) {
+                    const pv = rowPayload[strField];
+                    if (pv !== null && pv !== undefined) {
+                      const s = typeof pv?.toDate === 'function' ? pv.toDate().toISOString() : String(pv);
+                      rowPayload[strField] = s.length > maxLen ? s.slice(0, maxLen) : s;
+                    }
+                    continue;
+                  }
+                  const v = rawData[strField];
+                  if (v === undefined || v === null) continue;
+                  if (v instanceof Timestamp || typeof v?.toDate === 'function') {
+                    rowPayload[strField] = v.toDate().toISOString().slice(0, maxLen);
+                  } else if (typeof v !== 'string') {
+                    rowPayload[strField] = String(v).slice(0, maxLen);
+                  } else if (v.length > maxLen) {
+                    rowPayload[strField] = v.slice(0, maxLen);
+                  }
+                }
+
+                for (const boolField of ['is_vm', 'has_cuff']) {
+                  if (boolField in rowPayload) {
+                    const pv = rowPayload[boolField];
+                    if (pv !== null && pv !== undefined && typeof pv !== 'boolean') {
+                      rowPayload[boolField] = Boolean(pv);
+                    }
+                    continue;
+                  }
+                  const v = rawData[boolField];
+                  if (v === undefined || v === null || typeof v === 'boolean') continue;
+                  if (typeof v === 'string') {
+                    const normalized = v.trim().toLowerCase();
+                    if (normalized === '') rowPayload[boolField] = null;
+                    else if (normalized === 'true' || normalized === 'sim' || normalized === '1') rowPayload[boolField] = true;
+                    else if (normalized === 'false' || normalized === 'nao' || normalized === 'não' || normalized === '0') rowPayload[boolField] = false;
+                    else rowPayload[boolField] = Boolean(v);
+                  } else if (typeof v === 'number') {
+                    rowPayload[boolField] = v !== 0;
+                  } else {
+                    rowPayload[boolField] = null;
+                  }
+                }
+
                 for (const intField of ['ims_score', 'mrc_score']) {
                   if (intField in rowPayload) continue;
                   const v = rawData[intField];
                   if (v === undefined || v === null) continue;
-                  if (typeof v !== 'number' || !Number.isInteger(v)) {
+                  if (typeof v === 'string' && v.trim() === '') {
+                    rowPayload[intField] = null;
+                  } else if (typeof v !== 'number' || !Number.isInteger(v)) {
                     const n = Number(v);
                     rowPayload[intField] = Number.isFinite(n) ? Math.round(n) : null;
                   }
                 }
+
                 for (const numField of ['height_cm', 'rima_labial', 'ett_number', 'peso_ideal_estimado', 'vc_ideal_6ml', 'vc_ideal_7ml', 'vc_ideal_8ml']) {
                   if (numField in rowPayload) continue;
                   const v = rawData[numField];
                   if (v === undefined || v === null) continue;
-                  if (typeof v !== 'number' || !Number.isFinite(v)) {
+                  if (typeof v === 'string' && v.trim() === '') {
+                    rowPayload[numField] = null;
+                  } else if (typeof v !== 'number' || !Number.isFinite(v)) {
                     const n = Number(v);
                     rowPayload[numField] = Number.isFinite(n) ? n : null;
                   }
                 }
+
                 if (!('is_active' in rowPayload) && typeof rawData.is_active !== 'boolean') {
                   rowPayload.is_active = Boolean(rawData.is_active ?? true);
                 }
               }
-            } catch {
-              // If pre-read fails, proceed with normal updateDoc so handleFirestoreError surfaces exact error
+            } catch (preReadErr) {
+              console.warn('Admission pre-read normalization skipped:', preReadErr);
             }
           }
 
@@ -928,6 +1011,29 @@ export const createFirestoreClient = () => {
               }
             }
           } catch (error) {
+            if (table === 'admissions') {
+              const mergedShape: Record<string, any> = { ...(rawAdmissionSnapshot || {}), ...rowPayload };
+              const fieldTypes = Object.fromEntries(
+                Object.entries(mergedShape).map(([k, v]) => [
+                  k,
+                  v === null
+                    ? 'null'
+                    : v instanceof Timestamp
+                      ? 'Timestamp'
+                      : typeof v === 'string'
+                        ? `string(${v.length})`
+                        : typeof v,
+                ])
+              );
+              console.error('Admission update diagnostics (PII-free):', {
+                docPath,
+                updatedKeys: Object.keys(rowPayload),
+                rawHasId: rawAdmissionSnapshot ? 'id' in rawAdmissionSnapshot : null,
+                rawIdType: rawAdmissionSnapshot ? typeof rawAdmissionSnapshot.id : null,
+                rawIdMatchesDocId: rawAdmissionSnapshot ? rawAdmissionSnapshot.id === docId : null,
+                fieldTypes,
+              });
+            }
             handleFirestoreError(error, OperationType.UPDATE, docPath);
           }
         }

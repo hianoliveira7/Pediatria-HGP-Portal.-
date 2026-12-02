@@ -580,7 +580,7 @@ service cloud.firestore {
       allow update: if isValidId(admissionId) &&
         isApproved() &&
         isValidAdmission(incoming(), admissionId) &&
-        (!('id' in existing()) || incoming().id == existing().id) &&
+        (!('id' in existing()) || !(existing().id is string) || existing().id != admissionId || incoming().id == existing().id) &&
         (
           ('server_created_at' in existing() && existing().server_created_at is timestamp && incoming().server_created_at == existing().server_created_at) ||
           ((!('server_created_at' in existing()) || !(existing().server_created_at is timestamp)) && incoming().server_created_at == request.time)
@@ -589,11 +589,11 @@ service cloud.firestore {
         (
           isAdmin() ||
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'patient_name', 'posto', 'leito', 'birth_date', 'age', 'height_cm', 'gender',
+            'id', 'patient_name', 'posto', 'leito', 'birth_date', 'age', 'height_cm', 'gender',
             'ims_score', 'mrc_score', 'is_vm', 'modo_ventilatorio', 'data_intubacao',
             'rima_labial', 'ett_number', 'has_cuff', 'other_device', 'diagnostico', 'comorbidades',
             'peso_ideal_estimado', 'vc_ideal_6ml', 'vc_ideal_7ml', 'vc_ideal_8ml',
-            'creator_name', 'is_active', 'outcome_date', 'data_extubacao', 'created_at', 'updated_at'
+            'creator_name', 'is_active', 'outcome_date', 'data_extubacao', 'created_at', 'server_created_at', 'updated_at'
           ])
         );
       allow delete: if isValidId(admissionId) && isApproved();
