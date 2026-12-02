@@ -147,7 +147,52 @@ export const signInWithGoogle = async () => {
   return { user: credential.user, token };
 };
 
+export async function markPresenceOffline(useKeepalive = false) {
+  const user = auth.currentUser;
+  if (!user) return;
+  const uid = user.uid;
+
+  if (useKeepalive) {
+    const token = inMemoryIdToken;
+    if (token && typeof fetch === 'function') {
+      try {
+        const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}/databases/${encodeURIComponent(firebaseConfig.firestoreDatabaseId)}/documents/team_directory/${encodeURIComponent(uid)}?updateMask.fieldPaths=last_seen_at`;
+        void fetch(url, {
+          method: 'PATCH',
+          keepalive: true,
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            fields: {
+              last_seen_at: { nullValue: null },
+            },
+          }),
+        }).catch(() => {});
+      } catch {
+        // Best effort on page unload
+      }
+    }
+    void updateDoc(doc(db, 'team_directory', uid), {
+      last_seen_at: null,
+      updated_at: serverTimestamp(),
+    }).catch(() => {});
+    return;
+  }
+
+  try {
+    await updateDoc(doc(db, 'team_directory', uid), {
+      last_seen_at: null,
+      updated_at: serverTimestamp(),
+    });
+  } catch {
+    // Do not block sign-out if doc doesn't exist or network is offline
+  }
+}
+
 export const signOutFirebase = async () => {
+  await markPresenceOffline(false);
   inMemoryIdToken = null;
   cachedCurrentProfile = null;
   await signOut(auth);

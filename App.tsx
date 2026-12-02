@@ -213,6 +213,8 @@ const App: React.FC = () => {
         setCurrentUser(null);
         setUserRole('user');
         setActiveView('home');
+        setOnlineUserIds(new Set());
+        setAllProfiles([]);
       }
     });
 
@@ -620,6 +622,8 @@ const App: React.FC = () => {
     setCurrentUser(null);
     setUserRole('user');
     setActiveView('home');
+    setOnlineUserIds(new Set());
+    setAllProfiles([]);
   };
 
   if (!isLoggedIn) {

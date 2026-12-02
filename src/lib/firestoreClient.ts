@@ -29,6 +29,7 @@ import {
   subscribeFirebaseAuth,
   getCachedCurrentProfile,
   syncTeamDirectoryEntry,
+  markPresenceOffline,
 } from './firebase.ts';
 
 type FilterSpec = {
@@ -474,8 +475,54 @@ export const createFirestoreClient = () => {
   const activeChannelUnsubscribers = new Map<any, Unsubscribe[]>();
   const presenceSyncCallbacks = new Set<() => void>();
   let presenceStateMap: Record<string, any[]> = {};
+  const rawPresenceEntries = new Map<string, { lastSeenMs: number; iso: string }>();
+  let serverClockOffsetMs = 0;
   let presenceTimer: ReturnType<typeof setInterval> | null = null;
+  let presenceSweepTimer: ReturnType<typeof setInterval> | null = null;
   let presenceUnsubs: Unsubscribe[] = [];
+  let presenceListenersAttached = false;
+
+  const PRESENCE_HEARTBEAT_MS = 20_000;
+  const PRESENCE_TTL_MS = 75_000;
+
+  const notifyPresenceCallbacks = () => {
+    presenceSyncCallbacks.forEach((cb) => {
+      try {
+        cb();
+      } catch (err) {
+        console.error('Presence callback error:', err);
+      }
+    });
+  };
+
+  const recomputePresenceState = (forceNotify = false) => {
+    const nowApprox = Date.now() + serverClockOffsetMs;
+    const cutoff = nowApprox - PRESENCE_TTL_MS;
+    const nextMap: Record<string, any[]> = {};
+
+    rawPresenceEntries.forEach((entry, docId) => {
+      if (entry.lastSeenMs >= cutoff) {
+        nextMap[docId] = [{ online_at: entry.iso }];
+      }
+    });
+
+    const uid = auth.currentUser?.uid;
+    if (uid && !nextMap[uid]) {
+      nextMap[uid] = [{ online_at: new Date().toISOString() }];
+    }
+
+    const prevKeys = Object.keys(presenceStateMap).sort();
+    const nextKeys = Object.keys(nextMap).sort();
+    const changed =
+      forceNotify ||
+      prevKeys.length !== nextKeys.length ||
+      prevKeys.some((k, idx) => k !== nextKeys[idx]);
+
+    presenceStateMap = nextMap;
+    if (changed) {
+      notifyPresenceCallbacks();
+    }
+  };
 
   const updatePresenceMap = async () => {
     const uid = auth.currentUser?.uid;
@@ -492,6 +539,17 @@ export const createFirestoreClient = () => {
     }
   };
 
+  const handleVisibilityOrFocus = () => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      void updatePresenceMap();
+      recomputePresenceState();
+    }
+  };
+
+  const handlePageUnload = () => {
+    void markPresenceOffline(true);
+  };
+
   const ensurePresenceSubscription = () => {
     if (presenceUnsubs.length > 0 || !auth.currentUser) return;
 
@@ -499,33 +557,43 @@ export const createFirestoreClient = () => {
     const unsub = onSnapshot(
       q,
       (snapshot) => {
-        const cutoff = Date.now() - 90_000;
-        const nextMap: Record<string, any[]> = {};
+        const uid = auth.currentUser?.uid;
+        rawPresenceEntries.clear();
         snapshot.docs.forEach((d) => {
           const data = convertFirestoreTimestamps(d.data());
-          if (data.last_seen_at && new Date(data.last_seen_at).getTime() >= cutoff) {
-            nextMap[d.id] = [{ online_at: data.last_seen_at }];
+          if (!data.last_seen_at) return;
+          const ms = new Date(data.last_seen_at).getTime();
+          if (!Number.isFinite(ms)) return;
+          if (d.id === uid && !d.metadata.hasPendingWrites) {
+            const estimatedOffset = ms - Date.now();
+            if (Math.abs(estimatedOffset) < 24 * 60 * 60 * 1000) {
+              serverClockOffsetMs = estimatedOffset;
+            }
           }
+          rawPresenceEntries.set(d.id, { lastSeenMs: ms, iso: String(data.last_seen_at) });
         });
-        if (auth.currentUser?.uid && !nextMap[auth.currentUser.uid]) {
-          nextMap[auth.currentUser.uid] = [{ online_at: new Date().toISOString() }];
-        }
-        presenceStateMap = nextMap;
-        presenceSyncCallbacks.forEach((cb) => {
-          try {
-            cb();
-          } catch (err) {
-            console.error('Presence callback error:', err);
-          }
-        });
+        recomputePresenceState(true);
       },
       (error) => {
         handleFirestoreError(error, OperationType.GET, 'team_directory');
       }
     );
     presenceUnsubs.push(unsub);
-    updatePresenceMap();
-    presenceTimer = setInterval(updatePresenceMap, 30_000);
+    void updatePresenceMap();
+    presenceTimer = setInterval(() => {
+      void updatePresenceMap();
+    }, PRESENCE_HEARTBEAT_MS);
+    presenceSweepTimer = setInterval(() => {
+      recomputePresenceState(false);
+    }, 5_000);
+
+    if (typeof window !== 'undefined' && typeof document !== 'undefined' && !presenceListenersAttached) {
+      document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.addEventListener('focus', handleVisibilityOrFocus);
+      window.addEventListener('pagehide', handlePageUnload);
+      window.addEventListener('beforeunload', handlePageUnload);
+      presenceListenersAttached = true;
+    }
   };
 
   const stopPresenceIfUnused = () => {
@@ -536,6 +604,20 @@ export const createFirestoreClient = () => {
         clearInterval(presenceTimer);
         presenceTimer = null;
       }
+      if (presenceSweepTimer) {
+        clearInterval(presenceSweepTimer);
+        presenceSweepTimer = null;
+      }
+      if (typeof window !== 'undefined' && typeof document !== 'undefined' && presenceListenersAttached) {
+        document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+        window.removeEventListener('focus', handleVisibilityOrFocus);
+        window.removeEventListener('pagehide', handlePageUnload);
+        window.removeEventListener('beforeunload', handlePageUnload);
+        presenceListenersAttached = false;
+      }
+      rawPresenceEntries.clear();
+      presenceStateMap = {};
+      serverClockOffsetMs = 0;
     }
   };
 
